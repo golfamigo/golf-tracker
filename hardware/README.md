@@ -1,10 +1,10 @@
-# HW-1b ｜ Rev.1 單板架構 G1 送審
+# HW-1c ｜ Rev.1 單板架構與 C 案放行條件
 
-**建議送審，未定案，未實測。** 一台腰掛紀錄器、一位使用者。一片自製四層主板，裝 N16 模組、讀卡器、GNSS、IMU、充電與電源管理。外接成品天線、保護電池及溫度探頭，無開發板或另製介面板。板本身保留開發、量測及故障救援介面。
+**產品負責人已選定 C 案，待 [T9](BRINGUP.md) 放行，未實測。** 一台腰掛紀錄器、一位使用者。一片自製四層主板，裝 N16 模組、讀卡器、GNSS、IMU、充電與電源管理。另接 GNSS 與 NFC 成品天線、保護電池及溫度探頭，無開發板或另製介面板。板本身保留開發、量測及故障救援介面。
 
-基準 `main@5be0315`，`role/hardware`。依 [PRD v1.1](../docs/PRD.md)、[工程護欄](../AGENTS.md)、[腳位草案](../shared/hardware_pins.json) draft-phase-3 及 [機構草案](../shared/enclosure_dims.json) draft。兩份 CR 是 G1-01 的合約提案，原始合約仍有效，未鎖 GPIO、板框或孔位。本案止於架構，不含原理圖定稿、佈局、採購或實作驅動。
+基準 `main@27ded51`，`role/hardware`。依 [PRD v1.1](../docs/PRD.md)、[工程護欄](../AGENTS.md)、[腳位草案](../shared/hardware_pins.json) draft-phase-3 及 [機構草案](../shared/enclosure_dims.json) draft。兩份 CR 是 G1-01 的合約提案，原始合約仍有效，未鎖 GPIO、板框或孔位。本案止於架構，不含原理圖定稿、佈局、採購或實作驅動。
 
-**2026-12-17 HW-1b。** [PR #2](https://github.com/golfamigo/golf-tracker/pull/2) 已合入基準。依審核工作者更正，60 × 38 mm 是草案參考，M3 按零件與淨空重新推導。D1、D2、D4 等原裁決維持，詳 [會審紀錄](REVIEW.md)。
+**2026-12-17 HW-1c。** [PR #3](https://github.com/golfamigo/golf-tracker/pull/3) 的三案比較已合入基準。C 使用 ESP32-S3-WROOM-1-N16，PCB 68 × 44 × 1.6 mm，外殼 85 × 50 × 24 mm，含閉合背夾約厚 30 mm。[機構變更申請](CR-ME.md) 只提 C 的差異。機構另案維護 enclosure_dims，硬體簽核 pcb 與電氣欄位。
 
 ## 系統方塊圖
 
@@ -15,8 +15,8 @@ flowchart TB
     TEMP["貼芯 NTC · TS 與 CE 溫窗"] --> CHG
     CHG -->|OUT · J_SYS| DC["TPS63020 升降壓"]
     DC -->|J_AON| AON["常開 3.3 V"]
-    AON -->|J_M| CPU["ESP32-S3-WROOM-1-N16 或 1U-N16<br/>16 MB Flash · 無 PSRAM"]
-    CPU --- WIFI["A 板載天線 / B 外接 2.4 GHz 天線"]
+    AON -->|J_M| CPU["ESP32-S3-WROOM-1-N16<br/>16 MB Flash · 無 PSRAM"]
+    CPU --- WIFI["C 板載 2.4 GHz 天線"]
     AON -->|J_BK| BK["GNSS VBAT"]
     AON --> SW["三個 TPS22918<br/>N、I 共使能 · G 獨立"]
     CPU -->|HOLD / G_EN| SW
@@ -42,13 +42,13 @@ flowchart TB
 
 ## M3 家用 Wi-Fi 天線與佩戴尺寸
 
-建議先用同一塊板對照 **A 與 C**。C 沿用 A 的板載天線，外形與 B 同樣薄，無須另裝 Wi-Fi 天線。C 的淨空小於原廠建議，審核工作者接受列為候選，須通過家用 1 m、3 m 對照實測。三案均為規格書估算，未實測，腰掛尺寸未定案。
+C 沿用 A 的板載天線，外形與 B 同樣薄。因天線淨空低於建議，完整裝殼後須在 USB 充電中通過 1 m、3 m 各平放與直立的四組驗證。A、B 保留作為退路。C 未通過則退回 A 或 B，尺寸變更重新交產品負責人決定。下表均為規格書估算。
 
 | 方案 | PCB 長 × 寬 × 厚 mm | 最大殼外形 mm | 含背夾厚約 mm |
 |---|---|---|---:|
 | A · ESP32-S3-WROOM-1-N16 | 68 × 44 × 1.6 | 95 × 54 × 37 | 41 |
 | B · ESP32-S3-WROOM-1U-N16 ＋ AIWF017 | 60 × 44 × 1.6 | 85 × 50 × 24 | 30 |
-| C · ESP32-S3-WROOM-1-N16 薄殼 | 68 × 44 × 1.6 | 85 × 50 × 24 | 30 |
+| **C · 已選定，待 T9 放行** · ESP32-S3-WROOM-1-N16 薄殼 | 68 × 44 × 1.6 | 85 × 50 × 24 | 30 |
 
 [下載 1:1 試戴圖（A4 PDF）](M3-size.pdf) · 參見 [尺寸推算、射頻、裝配與成本](M3.md)、[供料及原廠證據](BOM.md)、[電池及六小時保留 10%](POWER.md) 與 [T8、T9](BRINGUP.md)。整機驗證包括電池、扣環及充電線，記錄 RSSI、重傳率與逐筆 ACK，另驗 USB 匯出。
 
