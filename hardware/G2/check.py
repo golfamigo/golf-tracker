@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -48,6 +49,12 @@ def attributes(rows):
     for kind, a in rows.values():
         if kind == "ATTR":
             host = a["parentId"]
+            if a["key"] == "NO_CONNECT":
+                component, pin = host.split("-")
+                require(rows[component][0] == "COMPONENT" and pin and a["value"] == "yes", host)
+                require(not out[host], "duplicate NC")
+                out[host]["NO_CONNECT"] = "yes"
+                continue
             require(host in rows and a["key"] not in out[host], "orphan / duplicate attribute")
             out[host][a["key"]] = a["value"]
     return out
@@ -66,7 +73,7 @@ def extract(docs):
                     require(rows[pid][0] == "PART", "missing part")
                     num = attrs[child]["Pin Number"]
                     require(num not in pins, "duplicate physical pin")
-                    pins[num] = (pid, attrs[child]["Pin Name"], b["x"], b["y"])
+                    pins[num] = (pid, attrs[child]["Pin Name"], b["x"], b["y"], child)
             symbols[key] = pins
         elif kind == "DEVICE":
             devices[key] = meta["attributes"]
@@ -88,13 +95,14 @@ def extract(docs):
             used.add(w)
             x, y = b["startX"], b["startY"]
             ex, ey = b["endX"], b["endY"]
-            require(y == ey and abs(x - ex) == 32, "unexpected segment")
+            require(y == ey and abs(x - ex) == 30 and not (x % 10 or ex % 10 or y % 10), "unexpected segment")
             points = {(p, y) for p in range(min(x, ex), max(x, ex) + 1)}
             require(endpoints.isdisjoint(points), "overlapping wires")
             endpoints.update(points)
             wire[x, y] = attrs[w]["NET"]
         require(len(used) == sum(t == "WIRE" for t, _ in rows.values()), "empty wire")
         pads = set()
+        nc = {k for k, a in attrs.items() if "NO_CONNECT" in a}
         for child, (kind, b) in rows.items():
             if kind != "COMPONENT":
                 continue
@@ -105,16 +113,21 @@ def extract(docs):
             for k in ("Symbol", "Manufacturer Part", "Supplier Part", "Origin Footprint"):
                 require(dev[k] == a[k], ref + " " + k)
             parts[ref] = (i, a)
-            for pin, (pid, name, dx, dy) in symbols[a["Symbol"]].items():
+            for pin, (pid, name, dx, dy, pin_id) in symbols[a["Symbol"]].items():
                 pos = (b["x"] + dx, b["y"] + dy)
                 require(pos not in pads and pid == b["partId"], ref + " pad " + pin)
                 pads.add(pos)
                 net = wire.pop(pos, "-")
                 require(net != "-" or pos not in endpoints, "pin on segment")
+                if net == "-":
+                    key = child + "-" + pin_id
+                    require(key in nc, ref + "." + pin + " missing NC")
+                    nc.remove(key)
                 label = ref + "." + pin
                 terminals[label] = (str(i), ref, pin, name, net)
                 if net != "-":
                     nets[net].add(label)
+        require(not nc, "orphan NC")
         require(not wire, "unconnected wire on sheet " + str(i))
     for k, v in nets.items():
         require(len(v) > 1, "orphan net " + k)
@@ -124,6 +137,27 @@ def extract(docs):
 def rows_csv(name):
     with (ROOT / name).open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def check_protel(parts, nets):
+    """Compare all physical endpoints against the desktop editor's Protel2 export."""
+    data = (ROOT / "EasyEDA-Protel2.net").read_text("utf8")
+    require(data.startswith("PROTEL NETLIST 2.0\n"), "Protel header")
+    refs = re.findall(r"^DESIGNATOR\n([^\n]+)\n", data, re.M)
+    require(Counter(refs) == Counter(parts.keys()), "Protel references")
+    groups = {}
+    for body in re.findall(r"^\(\n(.*?)\n\)$", data, re.M | re.S):
+        name, *connections = body.splitlines()
+        endpoints = [s.split()[0].replace("-", ".", 1) for s in connections]
+        require(name not in groups and len(set(endpoints)) == len(endpoints), name)
+        groups[name] = set(endpoints)
+    require(groups == nets, "native Protel2 endpoints")
+    package_rows = rows_csv("library-pads.csv")
+    require(len(package_rows) == 64, "library inventory")
+    by_code = {r["JLC"]: r for r in package_rows}
+    require(set(by_code) == {a["Supplier Part"] for _, a in parts.values() if a["Supplier Part"]},
+            "supplier coverage")
+    return by_code
 
 
 def check():
@@ -144,6 +178,7 @@ def check():
         elif line and mode == "*PART*":
             refs.add(line.split()[0])
     require(refs == set(parts) and got == nets and mode == "*END*", "PADS export")
+    vendor = check_protel(parts, nets)
     bought = Counter()
     for b in rows_csv("BOM.csv"):
         if b["Fit"] == "EXTERNAL":
@@ -153,9 +188,17 @@ def check():
         for ref in group:
             a = parts[ref][1]
             for field, attr in [("MPN", "Manufacturer Part"), ("JLC", "Supplier Part"),
-                                ("Package", "Origin Footprint"), ("Fit", "Population")]:
+                                ("Fit", "Population")]:
                 require(a[attr] == b[field], ref + " " + field)
             if b["Fit"] != "PCB":
+                lib = vendor[b["JLC"]]
+                require(lib["MPN"] == b["MPN"] and lib["Package"] == b["Package"], ref)
+                if lib["Result"] == "MATCH":
+                    actual = {k.split(".")[1] for k, row in terms.items() if row[1] == ref}
+                    require(actual == set(lib["Pads"].split()), ref + " library pads")
+                    require(lib["Footprint"] == a["Origin Footprint"], ref + " footprint")
+                else:
+                    require(lib["Result"] == "NOT_FOUND" and b["JLC"] == "C2890108", ref)
                 require(b["JLC"] and int(b["Stock"]) >= len(group), ref + " snapshot")
             bought[ref] += 1
     require(bought == Counter(parts.keys()), "BOM coverage")
@@ -197,9 +240,13 @@ def check():
         "R84": ("INT1", "INT_I"), "R89": ("PWM", "PWM_B"),
     }.items():
         require(tuple(terms[a + "." + p][-1] for p in "12") == b, a + " isolation")
-        require(parts[a][1]["Value"] == "0", a + " resistance")
+        require(parts[a][1]["Value"] == "0Ω", a + " resistance")
     for ref, mapping in {
-        "J1": {"A6": "DP_C", "B6": "DP_C", "A7": "DM_C", "B7": "DM_C"},
+        "J1": {"A6": "DP_C", "B6": "DP_C", "A7": "DM_C", "B7": "DM_C",
+               "A1B12": "GND", "B1A12": "GND", "A4B9": "VRAW", "B4A9": "VRAW",
+               "1": "GND", "2": "GND", "3": "GND", "4": "GND"},
+        "J2": {1: "PACK", 3: "GND", 4: "-", 5: "-"},
+        "J5": {1: "GND", 2: "COAX", 3: "GND"},
         "U2": {4: "CE_N", 5: "EN2_B", 6: "EN1_B"},
         "U11": {27: "IRQ_N", 29: "BSS_N", 30: "SCK_N", 31: "MOSI_N", 32: "MISO_N"},
         "U12": {2: "TXD_G", 3: "RXD_G", 4: "PPS_G", 8: "G", 14: "VCC_RF"},

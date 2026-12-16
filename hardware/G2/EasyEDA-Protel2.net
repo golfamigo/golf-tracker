@@ -1,0 +1,14729 @@
+PROTEL NETLIST 2.0
+[
+DESIGNATOR
+J1
+FOOTPRINT
+USB-C_SMD-TYPE-C-31-M-12_1
+PARTTYPE
+TYPE-C-31-M-12
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+J1
+Device
+TYPE-C-31-M-12
+PCB Layer
+Default
+Symbol
+TYPE-C-31-M-12
+Name
+TYPE-C-31-M-12
+Manufacturer Part
+TYPE-C-31-M-12
+Manufacturer
+韩国韩荣
+Supplier Part
+C165948
+Origin Footprint
+USB-C_SMD-TYPE-C-31-M-12_1
+Supplier
+LCSC
+Supplier Footprint
+SMD
+Unique ID
+d4a310e8fcc612f6
+Population
+FIT
+Function
+USB2 Type C sink
+Value
+TYPE-C-31-M-12
+
+*
+]
+[
+DESIGNATOR
+R1
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF5101T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R1
+Device
+0603WAF5101T5E
+PCB Layer
+Default
+Symbol
+0603WAF5101T5E
+Name
+5.1kΩ
+Manufacturer Part
+0603WAF5101T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23186
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+5.1kΩ
+Unique ID
+7ecb0aea3126aa1c
+Population
+FIT
+Function
+UFP Rd
+Drawing Value
+5k1
+
+*
+]
+[
+DESIGNATOR
+D1
+FOOTPRINT
+SOD-523
+PARTTYPE
+PESD5V0X1UB-P
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+D1
+Device
+PESD5V0X1UB-P
+PCB Layer
+Default
+Symbol
+PESD5V0X1UB-P
+Name
+PESD5V0X1UB-P
+Manufacturer Part
+PESD5V0X1UB-P
+Manufacturer
+TECH PUBLIC
+Supplier Part
+C2890108
+Origin Footprint
+SOD-523
+Unique ID
+c58e40f33a8b058a
+Population
+FIT
+Function
+5V ESD clamp
+Value
+PESD5V0X1UB-P
+
+*
+]
+[
+DESIGNATOR
+R2
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF5101T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R2
+Device
+0603WAF5101T5E
+PCB Layer
+Default
+Symbol
+0603WAF5101T5E
+Name
+5.1kΩ
+Manufacturer Part
+0603WAF5101T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23186
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+5.1kΩ
+Unique ID
+359839079b6be08b
+Population
+FIT
+Function
+UFP Rd
+Drawing Value
+5k1
+
+*
+]
+[
+DESIGNATOR
+D2
+FOOTPRINT
+SOD-523
+PARTTYPE
+PESD5V0X1UB-P
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+D2
+Device
+PESD5V0X1UB-P
+PCB Layer
+Default
+Symbol
+PESD5V0X1UB-P
+Name
+PESD5V0X1UB-P
+Manufacturer Part
+PESD5V0X1UB-P
+Manufacturer
+TECH PUBLIC
+Supplier Part
+C2890108
+Origin Footprint
+SOD-523
+Unique ID
+8eb93ceaf4a2aadb
+Population
+FIT
+Function
+5V ESD clamp
+Value
+PESD5V0X1UB-P
+
+*
+]
+[
+DESIGNATOR
+F1
+FOOTPRINT
+F1206
+PARTTYPE
+ASMD1206-075
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+F1
+Device
+ASMD1206-075
+PCB Layer
+Default
+Symbol
+ASMD1206-075
+Name
+ASMD1206-075
+Manufacturer Part
+ASMD1206-075
+Manufacturer
+JDTfuse(集电通)
+Supplier Part
+C135339
+Origin Footprint
+F1206
+Supplier
+LCSC
+Supplier Footprint
+1206
+Unique ID
+879f0bb963a1c946
+Population
+FIT
+Function
+Resettable input fuse
+Value
+750mA  6V
+
+*
+]
+[
+DESIGNATOR
+D3
+FOOTPRINT
+SOD-123FL_L2.7-W1.8-LS3.8-RD
+PARTTYPE
+SMF5.0A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+D3
+Device
+SMF5.0A
+PCB Layer
+Default
+Symbol
+SMF5.0A
+Name
+SMF5.0A
+Manufacturer Part
+SMF5.0A
+Manufacturer
+R+O(宏嘉诚)
+Supplier Part
+C19077497
+Origin Footprint
+SOD-123FL_L2.7-W1.8-LS3.8-RD
+Supplier
+LCSC
+Supplier Footprint
+SOD-123FL
+Unique ID
+43347658674d23d0
+Population
+FIT
+Function
+VBUS surge clamp
+Value
+SMF5.0A
+
+*
+]
+[
+DESIGNATOR
+R3
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R3
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+01b0eed23385da56
+Population
+FIT
+Function
+J_USB current break
+Drawing Value
+0  J_USB
+
+*
+]
+[
+DESIGNATOR
+C1
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A225KO8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C1
+Device
+CL10A225KO8NNNC
+PCB Layer
+Default
+Symbol
+CL10A225KO8NNNC
+Name
+2.2uF
+Manufacturer Part
+CL10A225KO8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C23630
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+2.2uF
+Unique ID
+e66aca2495f1c62a
+Population
+FIT
+Function
+BQ input
+Drawing Value
+2u2
+
+*
+]
+[
+DESIGNATOR
+TP1
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP1
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+40cd95b72051f63a
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP2
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP2
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+a5b06d189d3f89eb
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP3
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP3
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+ead6d70547d20fc8
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP4
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP4
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+f7befd167e3e5c26
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP5
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP5
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+2e5eff66931bde58
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP6
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP6
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+9ddbc61617ce9762
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP7
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP7
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+8da5d7288cbad340
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U1
+FOOTPRINT
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL
+PARTTYPE
+USBLC6-2SC6
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U1
+Device
+USBLC6-2SC6
+PCB Layer
+Default
+Symbol
+USBLC6-2SC6
+Name
+USBLC6-2SC6
+Manufacturer Part
+USBLC6-2SC6
+Manufacturer
+ST(意法半导体)
+Supplier Part
+C7519
+Origin Footprint
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-6L
+Unique ID
+50e0cd0e06a49566
+Population
+FIT
+Function
+USB low C protection
+Value
+USBLC6-2SC6
+
+*
+]
+[
+DESIGNATOR
+R4
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R4
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+1bb00a7eca92fb0d
+Population
+FIT
+Function
+Isolate USB_DM
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+C2
+FOOTPRINT
+C0402
+PARTTYPE
+0402CG2R2C500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+C2
+Device
+0402CG2R2C500NT
+PCB Layer
+Default
+Symbol
+0402CG2R2C500NT
+Name
+2.2pF
+Manufacturer Part
+0402CG2R2C500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C1559
+Origin Footprint
+C0402
+Supplier
+LCSC
+Supplier Footprint
+0402
+Value
+2.2pF
+Unique ID
+13cf6ee5d1ee9e43
+Population
+DNP
+Function
+USB tuning only
+Drawing Value
+2p2  DNP
+
+*
+]
+[
+DESIGNATOR
+R5
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R5
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+438ebb7f812a8c65
+Population
+FIT
+Function
+Isolate USB_DP
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+C3
+FOOTPRINT
+C0402
+PARTTYPE
+0402CG2R2C500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+C3
+Device
+0402CG2R2C500NT
+PCB Layer
+Default
+Symbol
+0402CG2R2C500NT
+Name
+2.2pF
+Manufacturer Part
+0402CG2R2C500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C1559
+Origin Footprint
+C0402
+Supplier
+LCSC
+Supplier Footprint
+0402
+Value
+2.2pF
+Unique ID
+1b0619ad93ab290c
+Population
+DNP
+Function
+USB tuning only
+Drawing Value
+2p2  DNP
+
+*
+]
+[
+DESIGNATOR
+J2
+FOOTPRINT
+CONN-SMD_2.0-32-WT
+PARTTYPE
+2.0-2A-WT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+J2
+Device
+2.0-2A-WT
+PCB Layer
+Default
+Symbol
+2.0-2A-WT
+Name
+2.0-2A-WT
+Manufacturer Part
+2.0-2A-WT
+Manufacturer
+CAX(创都)
+Supplier Part
+C722680
+Origin Footprint
+CONN-SMD_2.0-32-WT
+Supplier
+LCSC
+Supplier Footprint
+SMD,P=2mm,卧贴
+Unique ID
+97cd2180dd1a4d9b
+Population
+FIT
+Function
+PCM battery
+Value
+PH 2.0  2A
+
+*
+]
+[
+DESIGNATOR
+Q1
+FOOTPRINT
+SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3401A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q1
+Device
+AO3401A
+PCB Layer
+Default
+Symbol
+AO3401A
+Name
+AO3401A
+Manufacturer Part
+AO3401A
+Manufacturer
+AOS
+Supplier Part
+C15127
+Origin Footprint
+SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+1de68a3c24ad189b
+Population
+FIT
+Function
+Reverse block input
+Value
+AO3401A PMOS
+
+*
+]
+[
+DESIGNATOR
+Q2
+FOOTPRINT
+SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3401A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q2
+Device
+AO3401A
+PCB Layer
+Default
+Symbol
+AO3401A
+Name
+AO3401A
+Manufacturer Part
+AO3401A
+Manufacturer
+AOS
+Supplier Part
+C15127
+Origin Footprint
+SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+40c1722f8dc9d34f
+Population
+FIT
+Function
+Reverse block output
+Value
+AO3401A PMOS
+
+*
+]
+[
+DESIGNATOR
+Q3
+FOOTPRINT
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3400A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q3
+Device
+AO3400A
+PCB Layer
+Default
+Symbol
+AO3400A
+Name
+AO3400A
+Manufacturer Part
+AO3400A
+Manufacturer
+AOS
+Supplier Part
+C20917
+Origin Footprint
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+9b9b951499548e22
+Population
+FIT
+Function
+Valid polarity
+Value
+AO3400A NMOS
+
+*
+]
+[
+DESIGNATOR
+R6
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R6
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+c686cb6630040987
+Population
+FIT
+Function
+Off by default
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R7
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R7
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+060f6d0d280bbab2
+Population
+FIT
+Function
+Absent pack
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R8
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R8
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+e25effdf6ad246c6
+Population
+FIT
+Function
+J_BAT current break
+Drawing Value
+0  J_BAT
+
+*
+]
+[
+DESIGNATOR
+C4
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A106KP8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C4
+Device
+CL10A106KP8NNNC
+PCB Layer
+Default
+Symbol
+CL10A106KP8NNNC
+Name
+10uF
+Manufacturer Part
+CL10A106KP8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C19702
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10uF
+Unique ID
+6b567a85cb8f754f
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10u
+
+*
+]
+[
+DESIGNATOR
+TP8
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP8
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+58ad2d36d699d87d
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP9
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP9
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+a5096a833985e1e0
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP10
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP10
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+9287047a6cc08f2e
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP11
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP11
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+3223fdc2c44abb96
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U2
+FOOTPRINT
+QFN-16_L3.0-W3.0-P0.50-TL-EP1.7
+PARTTYPE
+BQ24074RGTR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U2
+Device
+BQ24074RGTR
+PCB Layer
+Default
+Symbol
+BQ24074RGTR
+Name
+BQ24074RGTR
+Manufacturer Part
+BQ24074RGTR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C54313
+Origin Footprint
+QFN-16_L3.0-W3.0-P0.50-TL-EP1.7
+Supplier
+LCSC
+Supplier Footprint
+QFN-16-EP(3x3)
+Unique ID
+33b9e2c33fd1adb9
+Population
+FIT
+Function
+Power path / ITERM open
+Value
+BQ24074RGTR
+
+*
+]
+[
+DESIGNATOR
+C5
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A106KP8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C5
+Device
+CL10A106KP8NNNC
+PCB Layer
+Default
+Symbol
+CL10A106KP8NNNC
+Name
+10uF
+Manufacturer Part
+CL10A106KP8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C19702
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10uF
+Unique ID
+ec807808dc16447e
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10u
+
+*
+]
+[
+DESIGNATOR
+RT1
+FOOTPRINT
+RES-TH_BD2.8_NTC-10K
+PARTTYPE
+MF52B 103F3435-100
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+RT1
+Device
+MF52B 103F3435-100
+PCB Layer
+Default
+Symbol
+MF52B 103F3435-100
+Name
+MF52B 103F3435-100
+Manufacturer Part
+MF52B 103F3435-100
+Manufacturer
+时恒
+Supplier Part
+C394020
+Origin Footprint
+RES-TH_BD2.8_NTC-10K
+Supplier
+LCSC
+Supplier Footprint
+-
+Unique ID
+ddb088fe5fffde26
+Population
+HAND
+Function
+Cell contact primary
+Value
+10k B3435
+
+*
+]
+[
+DESIGNATOR
+R9
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R9
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+0fa48773835ba1cd
+Population
+FIT
+Function
+Disable charge
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R10
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R10
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+291cfd10cf8b40d5
+Population
+FIT
+Function
+Status bias
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R11
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R11
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+ab7803391c955ba1
+Population
+FIT
+Function
+Status bias
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+TP12
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP12
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+35ff710c93088547
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP13
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP13
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+c69de4f4d1438900
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP14
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP14
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+5362572d38bde9d7
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP15
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP15
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+77849354e08f1196
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R12
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF3901T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R12
+Device
+0603WAF3901T5E
+PCB Layer
+Default
+Symbol
+0603WAF3901T5E
+Name
+3.9kΩ
+Manufacturer Part
+0603WAF3901T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23018
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+3.9kΩ
+Unique ID
+baefae78fe7f792a
+Population
+FIT
+Function
+BQ ILIM
+Drawing Value
+3k9
+
+*
+]
+[
+DESIGNATOR
+R13
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF3001T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R13
+Device
+0603WAF3001T5E
+PCB Layer
+Default
+Symbol
+0603WAF3001T5E
+Name
+3kΩ
+Manufacturer Part
+0603WAF3001T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C4211
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+3kΩ
+Unique ID
+6d41acfc7c55917b
+Population
+FIT
+Function
+BQ ISET
+Drawing Value
+3k
+
+*
+]
+[
+DESIGNATOR
+R14
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF6802T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R14
+Device
+0603WAF6802T5E
+PCB Layer
+Default
+Symbol
+0603WAF6802T5E
+Name
+68kΩ
+Manufacturer Part
+0603WAF6802T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23231
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+68kΩ
+Unique ID
+697088c5deaa013c
+Population
+FIT
+Function
+BQ TMR
+Drawing Value
+68k
+
+*
+]
+[
+DESIGNATOR
+R15
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R15
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+44776cb62a424dfc
+Population
+FIT
+Function
+Isolate EN1_B
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R16
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R16
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+c30f12275ede2cbc
+Population
+FIT
+Function
+USB100 on reset
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+TP16
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP16
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+9b117d9304ad5a01
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R17
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R17
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+e18eaac8eecf93e0
+Population
+FIT
+Function
+Isolate EN2_B
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R18
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R18
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+f527b907971e51cd
+Population
+FIT
+Function
+USB100 on reset
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+TP17
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP17
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+85b6017b3ed11f67
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U3
+FOOTPRINT
+TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+PARTTYPE
+TLV6700DDCR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U3
+Device
+TLV6700DDCR
+PCB Layer
+Default
+Symbol
+TLV6700DDCR
+Name
+TLV6700DDCR
+Manufacturer Part
+TLV6700DDCR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C2868382
+Origin Footprint
+TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+Supplier
+LCSC
+Supplier Footprint
+TSOT-23-6
+Unique ID
+dbf1be0c698ff9d1
+Population
+FIT
+Function
+Cell charge window
+Value
+TLV6700DDCR
+
+*
+]
+[
+DESIGNATOR
+C6
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C6
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+cd37ff35554205c6
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+R19
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1002T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R19
+Device
+0603WAF1002T5E
+PCB Layer
+Default
+Symbol
+0603WAF1002T5E
+Name
+10kΩ
+Manufacturer Part
+0603WAF1002T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25804
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10kΩ
+Unique ID
+13c02257ee35a1d4
+Population
+FIT
+Function
+Probe feed
+Drawing Value
+10k
+
+*
+]
+[
+DESIGNATOR
+R20
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF3301T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R20
+Device
+0603WAF3301T5E
+PCB Layer
+Default
+Symbol
+0603WAF3301T5E
+Name
+3.3kΩ
+Manufacturer Part
+0603WAF3301T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22978
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+3.3kΩ
+Unique ID
+0653184e501332ce
+Population
+FIT
+Function
+Probe feed
+Drawing Value
+3k3
+
+*
+]
+[
+DESIGNATOR
+RT2
+FOOTPRINT
+RES-TH_BD2.8_NTC-10K
+PARTTYPE
+MF52B 103F3435-100
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+RT2
+Device
+MF52B 103F3435-100
+PCB Layer
+Default
+Symbol
+MF52B 103F3435-100
+Name
+MF52B 103F3435-100
+Manufacturer Part
+MF52B 103F3435-100
+Manufacturer
+时恒
+Supplier Part
+C394020
+Origin Footprint
+RES-TH_BD2.8_NTC-10K
+Supplier
+LCSC
+Supplier Footprint
+-
+Unique ID
+77134ae13bc69fb8
+Population
+HAND
+Function
+Cell contact window
+Value
+10k B3435
+
+*
+]
+[
+DESIGNATOR
+R21
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF3903T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R21
+Device
+0603WAF3903T5E
+PCB Layer
+Default
+Symbol
+0603WAF3903T5E
+Name
+390kΩ
+Manufacturer Part
+0603WAF3903T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23150
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+390kΩ
+Unique ID
+8b2e24ac905637c0
+Population
+FIT
+Function
+Cold scaler
+Drawing Value
+390k
+
+*
+]
+[
+DESIGNATOR
+R22
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2203T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R22
+Device
+0603WAF2203T5E
+PCB Layer
+Default
+Symbol
+0603WAF2203T5E
+Name
+220kΩ
+Manufacturer Part
+0603WAF2203T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22961
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220kΩ
+Unique ID
+6d1f51b31bebc210
+Population
+FIT
+Function
+Cold scaler
+Drawing Value
+220k
+
+*
+]
+[
+DESIGNATOR
+R23
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2203T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R23
+Device
+0603WAF2203T5E
+PCB Layer
+Default
+Symbol
+0603WAF2203T5E
+Name
+220kΩ
+Manufacturer Part
+0603WAF2203T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22961
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220kΩ
+Unique ID
+e862c3d5b0d4fcab
+Population
+FIT
+Function
+Cold scaler
+Drawing Value
+220k
+
+*
+]
+[
+DESIGNATOR
+R24
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R24
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+9112e4944f020fc4
+Population
+FIT
+Function
+Window pull
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R25
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1004T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R25
+Device
+0603WAF1004T5E
+PCB Layer
+Default
+Symbol
+0603WAF1004T5E
+Name
+1MΩ
+Manufacturer Part
+0603WAF1004T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22935
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1MΩ
+Unique ID
+22ded723b59386d2
+Population
+FIT
+Function
+Gate bleed
+Drawing Value
+1M
+
+*
+]
+[
+DESIGNATOR
+C7
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C7
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+3227033e2c462171
+Population
+FIT
+Function
+Window delay
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+Q4
+FOOTPRINT
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3400A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q4
+Device
+AO3400A
+PCB Layer
+Default
+Symbol
+AO3400A
+Name
+AO3400A
+Manufacturer Part
+AO3400A
+Manufacturer
+AOS
+Supplier Part
+C20917
+Origin Footprint
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+0313e71b3caae7ef
+Population
+FIT
+Function
+Both valid enable
+Value
+AO3400A NMOS
+
+*
+]
+[
+DESIGNATOR
+U4
+FOOTPRINT
+SOT-23-6_L2.9-W1.7-P0.95-LS2.8-BL
+PARTTYPE
+TLV3012BIDBVR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U4
+Device
+TLV3012BIDBVR
+PCB Layer
+Default
+Symbol
+TLV3012BIDBVR
+Name
+TLV3012BIDBVR
+Manufacturer Part
+TLV3012BIDBVR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C20345924
+Origin Footprint
+SOT-23-6_L2.9-W1.7-P0.95-LS2.8-BL
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-6
+Unique ID
+28efdb3d96228911
+Population
+FIT
+Function
+UV supervisor + NTC reference
+Value
+TLV3012B
+
+*
+]
+[
+DESIGNATOR
+C8
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C8
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+5a98582652a3042d
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C9
+FOOTPRINT
+C0603
+PARTTYPE
+CL10B102KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C9
+Device
+CL10B102KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10B102KB8NNNC
+Name
+1nF
+Manufacturer Part
+CL10B102KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1588
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1nF
+Unique ID
+fd14dac643a71bc8
+Population
+FIT
+Function
+REF bypass
+Drawing Value
+1n
+
+*
+]
+[
+DESIGNATOR
+R26
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R26
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+c14c4ef40569a764
+Population
+FIT
+Function
+UV feedback network
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R27
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF6802T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R27
+Device
+0603WAF6802T5E
+PCB Layer
+Default
+Symbol
+0603WAF6802T5E
+Name
+68kΩ
+Manufacturer Part
+0603WAF6802T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23231
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+68kΩ
+Unique ID
+b4670044b0d5a346
+Population
+FIT
+Function
+UV feedback network
+Drawing Value
+68k
+
+*
+]
+[
+DESIGNATOR
+R28
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF5101T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R28
+Device
+0603WAF5101T5E
+PCB Layer
+Default
+Symbol
+0603WAF5101T5E
+Name
+5.1kΩ
+Manufacturer Part
+0603WAF5101T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23186
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+5.1kΩ
+Unique ID
+88a870a1e9cef164
+Population
+FIT
+Function
+UV feedback network
+Drawing Value
+5k1
+
+*
+]
+[
+DESIGNATOR
+R29
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R29
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+205e167ad99814b5
+Population
+FIT
+Function
+UV feedback network
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R30
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1004T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R30
+Device
+0603WAF1004T5E
+PCB Layer
+Default
+Symbol
+0603WAF1004T5E
+Name
+1MΩ
+Manufacturer Part
+0603WAF1004T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22935
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1MΩ
+Unique ID
+3738c0a04c107d8e
+Population
+FIT
+Function
+UV feedback network
+Drawing Value
+1M
+
+*
+]
+[
+DESIGNATOR
+R31
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R31
+Device
+0603WAF2003T5E
+PCB Layer
+Default
+Symbol
+0603WAF2003T5E
+Name
+200kΩ
+Manufacturer Part
+0603WAF2003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25811
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+200kΩ
+Unique ID
+21b492167f6ea768
+Population
+FIT
+Function
+UV feedback network
+Drawing Value
+200k
+
+*
+]
+[
+DESIGNATOR
+TP18
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP18
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+3ffdc64df90c0403
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP19
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP19
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+deabace5bb3abb13
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP20
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP20
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+091b4ee0eb94563b
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+Q5
+FOOTPRINT
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3400A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q5
+Device
+AO3400A
+PCB Layer
+Default
+Symbol
+AO3400A
+Name
+AO3400A
+Manufacturer Part
+AO3400A
+Manufacturer
+AOS
+Supplier Part
+C20917
+Origin Footprint
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+c6829ce86cd163e7
+Population
+FIT
+Function
+Isolated inversion
+Value
+AO3400A NMOS
+
+*
+]
+[
+DESIGNATOR
+R32
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R32
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+d3880e0c29cfab43
+Population
+FIT
+Function
+Clamp on by default
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+Q6
+FOOTPRINT
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3400A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q6
+Device
+AO3400A
+PCB Layer
+Default
+Symbol
+AO3400A
+Name
+AO3400A
+Manufacturer Part
+AO3400A
+Manufacturer
+AOS
+Supplier Part
+C20917
+Origin Footprint
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+94de3c1f3a8ae1ba
+Population
+FIT
+Function
+Open drain EN lock
+Value
+AO3400A NMOS
+
+*
+]
+[
+DESIGNATOR
+R33
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R33
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+de86186635d8c24d
+Population
+FIT
+Function
+J_UNLOCK service only
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+TP21
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP21
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+756c246dc5459f6d
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP22
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP22
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+95df60a2e5769e26
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP23
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP23
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+6e5f7f9f649c06c3
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP24
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP24
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+95ae9ce0a631d3e8
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP25
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP25
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+45f60f05bc5ad100
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP26
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP26
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+c3d48cc4353ee398
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R34
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R34
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+024c3569f7fa52f1
+Population
+FIT
+Function
+J_SYS current break
+Drawing Value
+0  J_SYS
+
+*
+]
+[
+DESIGNATOR
+U5
+FOOTPRINT
+VSON-14_L4.0-W3.0-P0.50-BL-EP_TI_DSJ
+PARTTYPE
+TPS63020DSJR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U5
+Device
+TPS63020DSJR
+PCB Layer
+Default
+Symbol
+TPS63020DSJR
+Name
+TPS63020DSJR
+Manufacturer Part
+TPS63020DSJR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C15483
+Origin Footprint
+VSON-14_L4.0-W3.0-P0.50-BL-EP_TI_DSJ
+Supplier
+LCSC
+Supplier Footprint
+VSON-14-EP(3x4)
+Unique ID
+cf14cdbcf6edc2b0
+Population
+FIT
+Function
+3.3V PFM
+Value
+TPS63020DSJR
+
+*
+]
+[
+DESIGNATOR
+L1
+FOOTPRINT
+IND-SMD_L4.0-W4.0_YSMC0420V
+PARTTYPE
+YSMC0420V-1R5M
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+L1
+Device
+YSMC0420V-1R5M
+PCB Layer
+Default
+Symbol
+YSMC0420V-1R5M
+Name
+YSMC0420V-1R5M
+Manufacturer Part
+YSMC0420V-1R5M
+Manufacturer
+YJYCOIN(益嘉源)
+Supplier Part
+C19630740
+Origin Footprint
+IND-SMD_L4.0-W4.0_YSMC0420V
+Supplier
+LCSC
+Supplier Footprint
+SMD,4x4mm
+Unique ID
+a7a502836ab958b9
+Population
+FIT
+Function
+Energy storage
+Value
+1u5  6A
+
+*
+]
+[
+DESIGNATOR
+R35
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R35
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+8913059c0f2dbd76
+Population
+FIT
+Function
+Enable link
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R36
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1004T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R36
+Device
+0603WAF1004T5E
+PCB Layer
+Default
+Symbol
+0603WAF1004T5E
+Name
+1MΩ
+Manufacturer Part
+0603WAF1004T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22935
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1MΩ
+Unique ID
+aa84c0ad21ad1ef5
+Population
+FIT
+Function
+EN default
+Drawing Value
+1M
+
+*
+]
+[
+DESIGNATOR
+R37
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R37
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+f1ab5c52f5c093e2
+Population
+FIT
+Function
+PG bias
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+TP27
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP27
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+a93731a2ff9706a0
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP28
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP28
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+3866f0075ce4b061
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP29
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP29
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+0182ffcb796e15d2
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP30
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP30
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+fb0bfb91e0ff7d60
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+C10
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C10
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+70c7bfa0e00c57e2
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C11
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A106KP8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C11
+Device
+CL10A106KP8NNNC
+PCB Layer
+Default
+Symbol
+CL10A106KP8NNNC
+Name
+10uF
+Manufacturer Part
+CL10A106KP8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C19702
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10uF
+Unique ID
+23a08f026cb3e707
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10u
+
+*
+]
+[
+DESIGNATOR
+C12
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A106KP8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C12
+Device
+CL10A106KP8NNNC
+PCB Layer
+Default
+Symbol
+CL10A106KP8NNNC
+Name
+10uF
+Manufacturer Part
+CL10A106KP8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C19702
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10uF
+Unique ID
+b8a52b2b145f5e03
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10u
+
+*
+]
+[
+DESIGNATOR
+C13
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A226MAQNNNE
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C13
+Device
+CL21A226MAQNNNE
+PCB Layer
+Default
+Symbol
+CL21A226MAQNNNE
+Name
+22uF
+Manufacturer Part
+CL21A226MAQNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C45783
+Origin Footprint
+C0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+22uF
+Unique ID
+5bcc339de788aad9
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+22u
+
+*
+]
+[
+DESIGNATOR
+C14
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A226MAQNNNE
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C14
+Device
+CL21A226MAQNNNE
+PCB Layer
+Default
+Symbol
+CL21A226MAQNNNE
+Name
+22uF
+Manufacturer Part
+CL21A226MAQNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C45783
+Origin Footprint
+C0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+22uF
+Unique ID
+65acc06259e6b6d9
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+22u
+
+*
+]
+[
+DESIGNATOR
+C15
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A226MAQNNNE
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C15
+Device
+CL21A226MAQNNNE
+PCB Layer
+Default
+Symbol
+CL21A226MAQNNNE
+Name
+22uF
+Manufacturer Part
+CL21A226MAQNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C45783
+Origin Footprint
+C0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+22uF
+Unique ID
+6f1116e59dd3eebf
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+22u
+
+*
+]
+[
+DESIGNATOR
+R38
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1004T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R38
+Device
+0603WAF1004T5E
+PCB Layer
+Default
+Symbol
+0603WAF1004T5E
+Name
+1MΩ
+Manufacturer Part
+0603WAF1004T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22935
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1MΩ
+Unique ID
+fc3e901a45806141
+Population
+FIT
+Function
+FB upper
+Drawing Value
+1M
+
+*
+]
+[
+DESIGNATOR
+R39
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1203T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R39
+Device
+0603WAF1203T5E
+PCB Layer
+Default
+Symbol
+0603WAF1203T5E
+Name
+120kΩ
+Manufacturer Part
+0603WAF1203T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25808
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+120kΩ
+Unique ID
+35cb19ac9777806c
+Population
+FIT
+Function
+FB upper
+Drawing Value
+120k
+
+*
+]
+[
+DESIGNATOR
+R40
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R40
+Device
+0603WAF2003T5E
+PCB Layer
+Default
+Symbol
+0603WAF2003T5E
+Name
+200kΩ
+Manufacturer Part
+0603WAF2003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25811
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+200kΩ
+Unique ID
+db21704a669178d2
+Population
+FIT
+Function
+FB lower
+Drawing Value
+200k
+
+*
+]
+[
+DESIGNATOR
+R41
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R41
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+8074bca424d3ab44
+Population
+FIT
+Function
+J_AON current break
+Drawing Value
+0  J_AON
+
+*
+]
+[
+DESIGNATOR
+TP31
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP31
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+01d495e46185a27c
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP32
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP32
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+d61558efde885116
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP33
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP33
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+95ad4d212e9d56c3
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U6
+FOOTPRINT
+SOT-23-6_L2.9-W1.7-P0.95-LS2.8-BL
+PARTTYPE
+TLV3012BIDBVR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U6
+Device
+TLV3012BIDBVR
+PCB Layer
+Default
+Symbol
+TLV3012BIDBVR
+Name
+TLV3012BIDBVR
+Manufacturer Part
+TLV3012BIDBVR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C20345924
+Origin Footprint
+SOT-23-6_L2.9-W1.7-P0.95-LS2.8-BL
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-6
+Unique ID
+aa0a3af64d2bc515
+Population
+FIT
+Function
+VBUS to IO2
+Value
+TLV3012B
+
+*
+]
+[
+DESIGNATOR
+C16
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C16
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+d842fd5ec2d764b5
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C17
+FOOTPRINT
+C0603
+PARTTYPE
+CL10B102KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C17
+Device
+CL10B102KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10B102KB8NNNC
+Name
+1nF
+Manufacturer Part
+CL10B102KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1588
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1nF
+Unique ID
+1c68621594cb7fab
+Population
+FIT
+Function
+REF bypass
+Drawing Value
+1n
+
+*
+]
+[
+DESIGNATOR
+R42
+FOOTPRINT
+R0603
+PARTTYPE
+PTFR0603B270KP9
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R42
+Device
+PTFR0603B270KP9
+PCB Layer
+Default
+Symbol
+PTFR0603B270KP9
+Name
+270kΩ
+Manufacturer Part
+PTFR0603B270KP9
+Manufacturer
+RESI(开步睿思)
+Supplier Part
+C351662
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+270kΩ
+Unique ID
+397cf91126d8d86b
+Population
+FIT
+Function
+VBUS threshold
+Drawing Value
+270k 0.1%
+
+*
+]
+[
+DESIGNATOR
+R43
+FOOTPRINT
+R0603
+PARTTYPE
+FRH0603B1003TS
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R43
+Device
+FRH0603B1003TS
+PCB Layer
+Default
+Symbol
+FRH0603B1003TS
+Name
+100kΩ
+Manufacturer Part
+FRH0603B1003TS
+Manufacturer
+FOJAN(富捷)
+Supplier Part
+C51048211
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+34663d67a765c09f
+Population
+FIT
+Function
+VBUS threshold
+Drawing Value
+100k 0.1%
+
+*
+]
+[
+DESIGNATOR
+Q7
+FOOTPRINT
+SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3401A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q7
+Device
+AO3401A
+PCB Layer
+Default
+Symbol
+AO3401A
+Name
+AO3401A
+Manufacturer Part
+AO3401A
+Manufacturer
+AOS
+Supplier Part
+C15127
+Origin Footprint
+SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+22e66fd1b9992011
+Population
+FIT
+Function
+ADC high side
+Value
+AO3401A PMOS
+
+*
+]
+[
+DESIGNATOR
+R44
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R44
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+0304a1cd6364f821
+Population
+FIT
+Function
+ADC off default
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+Q8
+FOOTPRINT
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3400A
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Q8
+Device
+AO3400A
+PCB Layer
+Default
+Symbol
+AO3400A
+Name
+AO3400A
+Manufacturer Part
+AO3400A
+Manufacturer
+AOS
+Supplier Part
+C20917
+Origin Footprint
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23
+Unique ID
+e76ebbd8e1ba160e
+Population
+FIT
+Function
+Enable with MCU
+Value
+AO3400A NMOS
+
+*
+]
+[
+DESIGNATOR
+R45
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2203T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R45
+Device
+0603WAF2203T5E
+PCB Layer
+Default
+Symbol
+0603WAF2203T5E
+Name
+220kΩ
+Manufacturer Part
+0603WAF2203T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22961
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220kΩ
+Unique ID
+7e81f467e7aefd40
+Population
+FIT
+Function
+ADC upper
+Drawing Value
+220k
+
+*
+]
+[
+DESIGNATOR
+R46
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2203T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R46
+Device
+0603WAF2203T5E
+PCB Layer
+Default
+Symbol
+0603WAF2203T5E
+Name
+220kΩ
+Manufacturer Part
+0603WAF2203T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22961
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220kΩ
+Unique ID
+20167f800cc8fcd4
+Population
+FIT
+Function
+ADC lower
+Drawing Value
+220k
+
+*
+]
+[
+DESIGNATOR
+C18
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C18
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+200dfccf437757be
+Population
+FIT
+Function
+ADC acquisition
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+TP34
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP34
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+8021f36b3a7c3a59
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U7
+FOOTPRINT
+WIRELM-SMD_ESP32-S3-WROOM-1
+PARTTYPE
+ESP32-S3-WROOM-1-N16
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U7
+Device
+ESP32-S3-WROOM-1-N16
+PCB Layer
+Default
+Symbol
+ESP32-S3-WROOM-1-N16
+Name
+2.4GHz
+Manufacturer Part
+ESP32-S3-WROOM-1-N16
+Manufacturer
+ESPRESSIF(乐鑫)
+Supplier Part
+C2913199
+Origin Footprint
+WIRELM-SMD_ESP32-S3-WROOM-1
+Supplier
+LCSC
+Supplier Footprint
+SMD,25.5x18mm
+Value
+2.4GHz
+Unique ID
+bbdb39d0440f338a
+Population
+FIT
+Function
+C / 16 MB / PCB antenna
+Drawing Value
+ESP32-S3-WROOM-1-N16
+
+*
+]
+[
+DESIGNATOR
+R47
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R47
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+13126e92d0afcf79
+Population
+FIT
+Function
+J_M current break
+Drawing Value
+0  J_M
+
+*
+]
+[
+DESIGNATOR
+C19
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A226MAQNNNE
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C19
+Device
+CL21A226MAQNNNE
+PCB Layer
+Default
+Symbol
+CL21A226MAQNNNE
+Name
+22uF
+Manufacturer Part
+CL21A226MAQNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C45783
+Origin Footprint
+C0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+22uF
+Unique ID
+c5ab9d911dc080ae
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+22u
+
+*
+]
+[
+DESIGNATOR
+C20
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A226MAQNNNE
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C20
+Device
+CL21A226MAQNNNE
+PCB Layer
+Default
+Symbol
+CL21A226MAQNNNE
+Name
+22uF
+Manufacturer Part
+CL21A226MAQNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C45783
+Origin Footprint
+C0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+22uF
+Unique ID
+26bc9a1e97088699
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+22u
+
+*
+]
+[
+DESIGNATOR
+C21
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C21
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+ee52ce17ad7d5549
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+C22
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C22
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+2396f57558afef0d
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+R48
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1002T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R48
+Device
+0603WAF1002T5E
+PCB Layer
+Default
+Symbol
+0603WAF1002T5E
+Name
+10kΩ
+Manufacturer Part
+0603WAF1002T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25804
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10kΩ
+Unique ID
+48bf6abdd05ff063
+Population
+FIT
+Function
+EN bias
+Drawing Value
+10k
+
+*
+]
+[
+DESIGNATOR
+C23
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C23
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+9fd10be18ef97131
+Population
+FIT
+Function
+EN delay
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+R49
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1002T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R49
+Device
+0603WAF1002T5E
+PCB Layer
+Default
+Symbol
+0603WAF1002T5E
+Name
+10kΩ
+Manufacturer Part
+0603WAF1002T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25804
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10kΩ
+Unique ID
+bdca4161d94249b7
+Population
+FIT
+Function
+SPI boot
+Drawing Value
+10k
+
+*
+]
+[
+DESIGNATOR
+R50
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1002T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R50
+Device
+0603WAF1002T5E
+PCB Layer
+Default
+Symbol
+0603WAF1002T5E
+Name
+10kΩ
+Manufacturer Part
+0603WAF1002T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25804
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10kΩ
+Unique ID
+b8edda67559b457c
+Population
+FIT
+Function
+Strap low
+Drawing Value
+10k
+
+*
+]
+[
+DESIGNATOR
+R51
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1002T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R51
+Device
+0603WAF1002T5E
+PCB Layer
+Default
+Symbol
+0603WAF1002T5E
+Name
+10kΩ
+Manufacturer Part
+0603WAF1002T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25804
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10kΩ
+Unique ID
+ce7a6113720ad894
+Population
+FIT
+Function
+Strap low
+Drawing Value
+10k
+
+*
+]
+[
+DESIGNATOR
+TP35
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP35
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+8958ace8fbb16189
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP36
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP36
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+86b27cfe7f2a3d04
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP37
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP37
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+f63a42c4619a6982
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+J3
+FOOTPRINT
+Exposed pad
+PARTTYPE
+UART0  /  POGO
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+J3
+Device
+UART0  /  POGO
+PCB Layer
+Default
+Symbol
+UART0  /  POGO
+Name
+UART0  /  POGO
+Manufacturer Part
+UART0  /  POGO
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+7c37f139b9c3dadc
+Population
+PCB
+Function
+Fixture pads only
+Value
+UART0  /  POGO
+
+*
+]
+[
+DESIGNATOR
+TP38
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP38
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+cd54015888c3bc0a
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP39
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP39
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+b1f88e11b92a51c5
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP40
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP40
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+cc9e949abebeaaef
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP41
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP41
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+d6157d01ee1d9319
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP42
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP42
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+28740ce0748080c9
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP43
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP43
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+377f448b7972ed98
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP44
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP44
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+800a027e2efbf365
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP45
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP45
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+0bdfb955cff49108
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R52
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R52
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+335df67caeb2e35a
+Population
+FIT
+Function
+J_N current break
+Drawing Value
+0  J_N
+
+*
+]
+[
+DESIGNATOR
+U8
+FOOTPRINT
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+PARTTYPE
+TPS22918DBVR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U8
+Device
+TPS22918DBVR
+PCB Layer
+Default
+Symbol
+TPS22918DBVR
+Name
+TPS22918DBVR
+Manufacturer Part
+TPS22918DBVR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C131941
+Origin Footprint
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-6
+Unique ID
+7262803fe1c23cb8
+Population
+FIT
+Function
+Soft start N
+Value
+TPS22918DBVR
+
+*
+]
+[
+DESIGNATOR
+C24
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C24
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+9efec6c5236f0719
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+R53
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R53
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+7dd2defaf63b6918
+Population
+FIT
+Function
+Isolate N_ON
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R54
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R54
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+57a605bd78c1e434
+Population
+FIT
+Function
+Domain default off
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+C25
+FOOTPRINT
+C0603
+PARTTYPE
+CL10B102KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C25
+Device
+CL10B102KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10B102KB8NNNC
+Name
+1nF
+Manufacturer Part
+CL10B102KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1588
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1nF
+Unique ID
+48505773d49624a1
+Population
+FIT
+Function
+Ramp control
+Drawing Value
+1n
+
+*
+]
+[
+DESIGNATOR
+R55
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R55
+Device
+0603WAF1000T5E
+PCB Layer
+Default
+Symbol
+0603WAF1000T5E
+Name
+100Ω
+Manufacturer Part
+0603WAF1000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22775
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100Ω
+Unique ID
+b998e9825eb45df0
+Population
+FIT
+Function
+Removable QOD
+Drawing Value
+100
+
+*
+]
+[
+DESIGNATOR
+C26
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C26
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+16cdae5733c81811
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+TP46
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP46
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+1df1ef473c815660
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP47
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP47
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+5c68bfe73b1f4508
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP48
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP48
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+dc2eeafaf5f6266b
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP49
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP49
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+ae25ef8ff6139cd9
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R56
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R56
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+31cfa3bf5535019d
+Population
+FIT
+Function
+J_I current break
+Drawing Value
+0  J_I
+
+*
+]
+[
+DESIGNATOR
+U9
+FOOTPRINT
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+PARTTYPE
+TPS22918DBVR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U9
+Device
+TPS22918DBVR
+PCB Layer
+Default
+Symbol
+TPS22918DBVR
+Name
+TPS22918DBVR
+Manufacturer Part
+TPS22918DBVR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C131941
+Origin Footprint
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-6
+Unique ID
+c3d8d6cf43bf0cc4
+Population
+FIT
+Function
+Soft start I
+Value
+TPS22918DBVR
+
+*
+]
+[
+DESIGNATOR
+C27
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C27
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+b3697bdc69231480
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+R57
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R57
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+0a0c64a7d0708307
+Population
+FIT
+Function
+Isolate I_ON
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R58
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R58
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+1811ec5a5cd4fa02
+Population
+FIT
+Function
+Domain default off
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+C28
+FOOTPRINT
+C0603
+PARTTYPE
+CL10B102KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C28
+Device
+CL10B102KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10B102KB8NNNC
+Name
+1nF
+Manufacturer Part
+CL10B102KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1588
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1nF
+Unique ID
+82ccd404d9b5e9b0
+Population
+FIT
+Function
+Ramp control
+Drawing Value
+1n
+
+*
+]
+[
+DESIGNATOR
+R59
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R59
+Device
+0603WAF1000T5E
+PCB Layer
+Default
+Symbol
+0603WAF1000T5E
+Name
+100Ω
+Manufacturer Part
+0603WAF1000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22775
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100Ω
+Unique ID
+46c45a863d5be2d0
+Population
+FIT
+Function
+Removable QOD
+Drawing Value
+100
+
+*
+]
+[
+DESIGNATOR
+C29
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C29
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+b4a550de59ca785a
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+TP50
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP50
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+812dfdbe32c7797a
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP51
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP51
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+473fdcaaa144ade7
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP52
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP52
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+4795f64d9580a31a
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP53
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP53
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+b7fd78cd05be91af
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R60
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R60
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+59ed41ad60f3bccf
+Population
+FIT
+Function
+J_G current break
+Drawing Value
+0  J_G
+
+*
+]
+[
+DESIGNATOR
+U10
+FOOTPRINT
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+PARTTYPE
+TPS22918DBVR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U10
+Device
+TPS22918DBVR
+PCB Layer
+Default
+Symbol
+TPS22918DBVR
+Name
+TPS22918DBVR
+Manufacturer Part
+TPS22918DBVR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C131941
+Origin Footprint
+SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-6
+Unique ID
+f49c97392afcef6b
+Population
+FIT
+Function
+Soft start G
+Value
+TPS22918DBVR
+
+*
+]
+[
+DESIGNATOR
+C30
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C30
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+8dd1228309e32c5c
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+R61
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R61
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+fcdd09ead6db560c
+Population
+FIT
+Function
+Isolate G_ON
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R62
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R62
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+c3db859e37f11281
+Population
+FIT
+Function
+Domain default off
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+C31
+FOOTPRINT
+C0603
+PARTTYPE
+CL10B102KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C31
+Device
+CL10B102KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10B102KB8NNNC
+Name
+1nF
+Manufacturer Part
+CL10B102KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1588
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1nF
+Unique ID
+c836a71e8365b8b3
+Population
+FIT
+Function
+Ramp control
+Drawing Value
+1n
+
+*
+]
+[
+DESIGNATOR
+R63
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R63
+Device
+0603WAF1000T5E
+PCB Layer
+Default
+Symbol
+0603WAF1000T5E
+Name
+100Ω
+Manufacturer Part
+0603WAF1000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22775
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100Ω
+Unique ID
+ddf8b0d2cbc55c1c
+Population
+FIT
+Function
+Removable QOD
+Drawing Value
+100
+
+*
+]
+[
+DESIGNATOR
+C32
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C32
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+e5f1caeadffd700a
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+TP54
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP54
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+e0044af458408a63
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP55
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP55
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+12468be245494e9a
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP56
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP56
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+be59a38b5e6b5b00
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP57
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP57
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+685f4fa88e318dff
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U11
+FOOTPRINT
+VFQFPN-32_L5.0-W5.0-P0.50-TL-EP3.5
+PARTTYPE
+ST25R3916B-AQWT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U11
+Device
+ST25R3916B-AQWT
+PCB Layer
+Default
+Symbol
+ST25R3916B-AQWT
+Name
+13.56MHz
+Manufacturer Part
+ST25R3916B-AQWT
+Manufacturer
+ST(意法半导体)
+Supplier Part
+C5267436
+Origin Footprint
+VFQFPN-32_L5.0-W5.0-P0.50-TL-EP3.5
+Supplier
+LCSC
+Supplier Footprint
+VFQFPN-32L(5x5)
+Value
+13.56MHz
+Unique ID
+725a3681e8b7e79a
+Population
+FIT
+Function
+13.56 MHz reader
+Drawing Value
+ST25R3916B-AQWT
+
+*
+]
+[
+DESIGNATOR
+Y1
+FOOTPRINT
+CRYSTAL-SMD_4P-L3.2-W2.5-BL_SIT8008BI
+PARTTYPE
+SX32Y027120BC1T001
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+Y1
+Device
+SX32Y027120BC1T001
+PCB Layer
+Default
+Symbol
+SX32Y027120BC1T001
+Name
+27.12MHz
+Manufacturer Part
+SX32Y027120BC1T001
+Manufacturer
+TKD(泰晶)
+Supplier Part
+C337682
+Origin Footprint
+CRYSTAL-SMD_4P-L3.2-W2.5-BL_SIT8008BI
+Supplier
+LCSC
+Supplier Footprint
+SMD3225-4P
+Value
+27.12MHz
+Unique ID
+92e2cd008320f123
+Population
+FIT
+Function
+Reader reference
+Drawing Value
+27.12MHz  CL12p
+
+*
+]
+[
+DESIGNATOR
+C33
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C180JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C33
+Device
+CL10C180JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C180JB8NNNC
+Name
+18pF
+Manufacturer Part
+CL10C180JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1647
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+18pF
+Unique ID
+31d0944b4acc7fed
+Population
+FIT
+Function
+Crystal load
+Drawing Value
+18p
+
+*
+]
+[
+DESIGNATOR
+C34
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C180JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C34
+Device
+CL10C180JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C180JB8NNNC
+Name
+18pF
+Manufacturer Part
+CL10C180JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1647
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+18pF
+Unique ID
+f68c81f62f347af2
+Population
+FIT
+Function
+Crystal load
+Drawing Value
+18p
+
+*
+]
+[
+DESIGNATOR
+C35
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C35
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+371b4daca3804639
+Population
+FIT
+Function
+VDD_IO bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C36
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C36
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+4e24694bfafee3a7
+Population
+FIT
+Function
+VDD bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C37
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C37
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+a8bdf8422612cf15
+Population
+FIT
+Function
+VDD_TX bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C38
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A106KP8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C38
+Device
+CL10A106KP8NNNC
+PCB Layer
+Default
+Symbol
+CL10A106KP8NNNC
+Name
+10uF
+Manufacturer Part
+CL10A106KP8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C19702
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10uF
+Unique ID
+30e4b1aeaa48df4a
+Population
+FIT
+Function
+RF pulse bulk
+Drawing Value
+10u
+
+*
+]
+[
+DESIGNATOR
+C39
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A225KO8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C39
+Device
+CL10A225KO8NNNC
+PCB Layer
+Default
+Symbol
+CL10A225KO8NNNC
+Name
+2.2uF
+Manufacturer Part
+CL10A225KO8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C23630
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+2.2uF
+Unique ID
+9cd34f9f35753c1a
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+2u2
+
+*
+]
+[
+DESIGNATOR
+C40
+FOOTPRINT
+C0603
+PARTTYPE
+0603B103K500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C40
+Device
+0603B103K500NT
+PCB Layer
+Default
+Symbol
+0603B103K500NT
+Name
+10nF
+Manufacturer Part
+0603B103K500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C57112
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10nF
+Unique ID
+31eb702fbf078f50
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10n
+
+*
+]
+[
+DESIGNATOR
+C41
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A225KO8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C41
+Device
+CL10A225KO8NNNC
+PCB Layer
+Default
+Symbol
+CL10A225KO8NNNC
+Name
+2.2uF
+Manufacturer Part
+CL10A225KO8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C23630
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+2.2uF
+Unique ID
+a1005b629b6f0862
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+2u2
+
+*
+]
+[
+DESIGNATOR
+C42
+FOOTPRINT
+C0603
+PARTTYPE
+0603B103K500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C42
+Device
+0603B103K500NT
+PCB Layer
+Default
+Symbol
+0603B103K500NT
+Name
+10nF
+Manufacturer Part
+0603B103K500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C57112
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10nF
+Unique ID
+f92b49de46b02a55
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10n
+
+*
+]
+[
+DESIGNATOR
+C43
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A225KO8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C43
+Device
+CL10A225KO8NNNC
+PCB Layer
+Default
+Symbol
+CL10A225KO8NNNC
+Name
+2.2uF
+Manufacturer Part
+CL10A225KO8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C23630
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+2.2uF
+Unique ID
+07ba1e7bc0f02675
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+2u2
+
+*
+]
+[
+DESIGNATOR
+C44
+FOOTPRINT
+C0603
+PARTTYPE
+0603B103K500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C44
+Device
+0603B103K500NT
+PCB Layer
+Default
+Symbol
+0603B103K500NT
+Name
+10nF
+Manufacturer Part
+0603B103K500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C57112
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10nF
+Unique ID
+4d192dabb41ddcbd
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10n
+
+*
+]
+[
+DESIGNATOR
+C45
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A105KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C45
+Device
+CL10A105KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Name
+1uF
+Manufacturer Part
+CL10A105KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15849
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1uF
+Unique ID
+6f828ded68491c04
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+1u
+
+*
+]
+[
+DESIGNATOR
+C46
+FOOTPRINT
+C0603
+PARTTYPE
+0603B103K500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C46
+Device
+0603B103K500NT
+PCB Layer
+Default
+Symbol
+0603B103K500NT
+Name
+10nF
+Manufacturer Part
+0603B103K500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C57112
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10nF
+Unique ID
+2711fefb86a13f13
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10n
+
+*
+]
+[
+DESIGNATOR
+C47
+FOOTPRINT
+C0603
+PARTTYPE
+CL10B223KB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C47
+Device
+CL10B223KB8NNNC
+PCB Layer
+Default
+Symbol
+CL10B223KB8NNNC
+Name
+22nF
+Manufacturer Part
+CL10B223KB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C21122
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+22nF
+Unique ID
+4bc90e91e0dcc7e6
+Population
+FIT
+Function
+AWS supply
+Drawing Value
+22n
+
+*
+]
+[
+DESIGNATOR
+TP58
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP58
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+d137e219c8a4e73b
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP59
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP59
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+c8ce7ff1465fa5b3
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R64
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R64
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+0d99be22cd29b3ca
+Population
+FIT
+Function
+Isolate BSS_N
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R65
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R65
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+f0d0fcdc9c8a5558
+Population
+FIT
+Function
+Isolate SCK_N
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R66
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R66
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+44091abfd4659bea
+Population
+FIT
+Function
+Isolate MOSI_N
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R67
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R67
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+d2f4668e3b1a4810
+Population
+FIT
+Function
+Isolate MISO_N
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R68
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R68
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+5773b654bd3a7191
+Population
+FIT
+Function
+Isolate IRQ_N
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R69
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF4702T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R69
+Device
+0603WAF4702T5E
+PCB Layer
+Default
+Symbol
+0603WAF4702T5E
+Name
+47kΩ
+Manufacturer Part
+0603WAF4702T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25819
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+47kΩ
+Unique ID
+b9cecb4648325b25
+Population
+FIT
+Function
+Deselect
+Drawing Value
+47k
+
+*
+]
+[
+DESIGNATOR
+R70
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R70
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+e8266a0610ab5149
+Population
+FIT
+Function
+Wake idle
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+TP60
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP60
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+3bf33abff766b21d
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP61
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP61
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+f25b26810a50e571
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP62
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP62
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+87e1d496c4c18916
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP63
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP63
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+66efa26c9ec39166
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP64
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP64
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+a0ff59742274347f
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP65
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP65
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+cd8e1c175f4a83e9
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+L2
+FOOTPRINT
+IND-SMD_YWIF1608-R27K
+PARTTYPE
+YWIF1608-R27K
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+L2
+Device
+YWIF1608-R27K
+PCB Layer
+Default
+Symbol
+YWIF1608-R27K
+Name
+270nH
+Manufacturer Part
+YWIF1608-R27K
+Manufacturer
+YJYCOIN(益嘉源)
+Supplier Part
+C22447676
+Origin Footprint
+IND-SMD_YWIF1608-R27K
+Supplier
+LCSC
+Supplier Footprint
+SMD,1.8x1.2mm
+Value
+270nH
+Unique ID
+95d65aaf6e52ebff
+Population
+FIT
+Function
+EMC filter
+Drawing Value
+270n  700mA
+
+*
+]
+[
+DESIGNATOR
+C48
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C331JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C48
+Device
+CL10C331JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C331JB8NNNC
+Name
+330pF
+Manufacturer Part
+CL10C331JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1664
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+330pF
+Unique ID
+2810496203adfd51
+Population
+FIT
+Function
+EMC shunt
+Drawing Value
+330p
+
+*
+]
+[
+DESIGNATOR
+C49
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C470JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C49
+Device
+CL10C470JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C470JB8NNNC
+Name
+47pF
+Manufacturer Part
+CL10C470JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1671
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+47pF
+Unique ID
+174a155e87de6cbf
+Population
+FIT
+Function
+Series match
+Drawing Value
+47p
+
+*
+]
+[
+DESIGNATOR
+C50
+FOOTPRINT
+C0603
+PARTTYPE
+0603CG4R7C500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C50
+Device
+0603CG4R7C500NT
+PCB Layer
+Default
+Symbol
+0603CG4R7C500NT
+Name
+4.7pF
+Manufacturer Part
+0603CG4R7C500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C1669
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+4.7pF
+Unique ID
+f64aecc414761794
+Population
+FIT
+Function
+Series match
+Drawing Value
+4p7
+
+*
+]
+[
+DESIGNATOR
+C51
+FOOTPRINT
+C0603
+PARTTYPE
+0603CG221J101NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C51
+Device
+0603CG221J101NT
+PCB Layer
+Default
+Symbol
+0603CG221J101NT
+Name
+220pF
+Manufacturer Part
+0603CG221J101NT
+Manufacturer
+FH(风华)
+Supplier Part
+C20616241
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220pF
+Unique ID
+944ea590a702620a
+Population
+FIT
+Function
+Parallel match
+Drawing Value
+220p
+
+*
+]
+[
+DESIGNATOR
+R71
+FOOTPRINT
+R1206
+PARTTYPE
+1206W4F100KT5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R71
+Device
+1206W4F100KT5E
+PCB Layer
+Default
+Symbol
+1206W4F100KT5E
+Name
+1Ω
+Manufacturer Part
+1206W4F100KT5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17928
+Origin Footprint
+R1206
+Supplier
+LCSC
+Supplier Footprint
+1206
+Value
+1Ω
+Unique ID
+82aeb06c416b95b4
+Population
+FIT
+Function
+Loop damping
+Drawing Value
+1
+
+*
+]
+[
+DESIGNATOR
+C52
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C100JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C52
+Device
+CL10C100JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C100JB8NNNC
+Name
+10pF
+Manufacturer Part
+CL10C100JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1634
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10pF
+Unique ID
+2119ffcf920bea97
+Population
+FIT
+Function
+Sense coupling
+Drawing Value
+10p
+
+*
+]
+[
+DESIGNATOR
+C53
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C101JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C53
+Device
+CL10C101JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C101JB8NNNC
+Name
+100pF
+Manufacturer Part
+CL10C101JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C14858
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100pF
+Unique ID
+567ab5c6dad3e5c3
+Population
+FIT
+Function
+Sense divider
+Drawing Value
+100p
+
+*
+]
+[
+DESIGNATOR
+L3
+FOOTPRINT
+IND-SMD_YWIF1608-R27K
+PARTTYPE
+YWIF1608-R27K
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+L3
+Device
+YWIF1608-R27K
+PCB Layer
+Default
+Symbol
+YWIF1608-R27K
+Name
+270nH
+Manufacturer Part
+YWIF1608-R27K
+Manufacturer
+YJYCOIN(益嘉源)
+Supplier Part
+C22447676
+Origin Footprint
+IND-SMD_YWIF1608-R27K
+Supplier
+LCSC
+Supplier Footprint
+SMD,1.8x1.2mm
+Value
+270nH
+Unique ID
+7b9b840168b3e226
+Population
+FIT
+Function
+EMC filter
+Drawing Value
+270n  700mA
+
+*
+]
+[
+DESIGNATOR
+C54
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C331JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C54
+Device
+CL10C331JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C331JB8NNNC
+Name
+330pF
+Manufacturer Part
+CL10C331JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1664
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+330pF
+Unique ID
+3e421e46030b2119
+Population
+FIT
+Function
+EMC shunt
+Drawing Value
+330p
+
+*
+]
+[
+DESIGNATOR
+C55
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C470JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C55
+Device
+CL10C470JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C470JB8NNNC
+Name
+47pF
+Manufacturer Part
+CL10C470JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1671
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+47pF
+Unique ID
+58ad9c33bc1ad507
+Population
+FIT
+Function
+Series match
+Drawing Value
+47p
+
+*
+]
+[
+DESIGNATOR
+C56
+FOOTPRINT
+C0603
+PARTTYPE
+0603CG4R7C500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C56
+Device
+0603CG4R7C500NT
+PCB Layer
+Default
+Symbol
+0603CG4R7C500NT
+Name
+4.7pF
+Manufacturer Part
+0603CG4R7C500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C1669
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+4.7pF
+Unique ID
+4dc91933e14ab25f
+Population
+FIT
+Function
+Series match
+Drawing Value
+4p7
+
+*
+]
+[
+DESIGNATOR
+C57
+FOOTPRINT
+C0603
+PARTTYPE
+0603CG221J101NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C57
+Device
+0603CG221J101NT
+PCB Layer
+Default
+Symbol
+0603CG221J101NT
+Name
+220pF
+Manufacturer Part
+0603CG221J101NT
+Manufacturer
+FH(风华)
+Supplier Part
+C20616241
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220pF
+Unique ID
+44acd121161cbca5
+Population
+FIT
+Function
+Parallel match
+Drawing Value
+220p
+
+*
+]
+[
+DESIGNATOR
+R72
+FOOTPRINT
+R1206
+PARTTYPE
+1206W4F100KT5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R72
+Device
+1206W4F100KT5E
+PCB Layer
+Default
+Symbol
+1206W4F100KT5E
+Name
+1Ω
+Manufacturer Part
+1206W4F100KT5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17928
+Origin Footprint
+R1206
+Supplier
+LCSC
+Supplier Footprint
+1206
+Value
+1Ω
+Unique ID
+f530c98e9883eb37
+Population
+FIT
+Function
+Loop damping
+Drawing Value
+1
+
+*
+]
+[
+DESIGNATOR
+C58
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C100JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C58
+Device
+CL10C100JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C100JB8NNNC
+Name
+10pF
+Manufacturer Part
+CL10C100JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C1634
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10pF
+Unique ID
+e94627369f20f398
+Population
+FIT
+Function
+Sense coupling
+Drawing Value
+10p
+
+*
+]
+[
+DESIGNATOR
+C59
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C101JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C59
+Device
+CL10C101JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C101JB8NNNC
+Name
+100pF
+Manufacturer Part
+CL10C101JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C14858
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100pF
+Unique ID
+aa458de6042eb9b6
+Population
+FIT
+Function
+Sense divider
+Drawing Value
+100p
+
+*
+]
+[
+DESIGNATOR
+J4
+FOOTPRINT
+Exposed pad
+PARTTYPE
+FXC.24.B.dg
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+J4
+Device
+FXC.24.B.dg
+PCB Layer
+Default
+Symbol
+FXC.24.B.dg
+Name
+FXC.24.B.dg
+Manufacturer Part
+FXC.24.B.dg
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+e1badd752e858860
+Population
+PCB
+Function
+Loop lands
+Value
+FXC.24.B.dg
+
+*
+]
+[
+DESIGNATOR
+U12
+FOOTPRINT
+GPSM-SMD_ATGM336H-TR
+PARTTYPE
+ATGM336H-5N31
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U12
+Device
+ATGM336H-5N31
+PCB Layer
+Default
+Symbol
+ATGM336H-5N31
+Name
+ATGM336H-5N31
+Manufacturer Part
+ATGM336H-5N31
+Manufacturer
+杭州中科微
+Supplier Part
+C90770
+Origin Footprint
+GPSM-SMD_ATGM336H-TR
+Supplier
+LCSC
+Supplier Footprint
+SMD,10.1x9.7mm
+Unique ID
+8068b6d2ece75581
+Population
+FIT
+Function
+GNSS main
+Value
+ATGM336H-5N31
+
+*
+]
+[
+DESIGNATOR
+R73
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1002T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R73
+Device
+0603WAF1002T5E
+PCB Layer
+Default
+Symbol
+0603WAF1002T5E
+Name
+10kΩ
+Manufacturer Part
+0603WAF1002T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25804
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10kΩ
+Unique ID
+572969d1780b7377
+Population
+FIT
+Function
+ON_OFF high
+Drawing Value
+10k
+
+*
+]
+[
+DESIGNATOR
+C60
+FOOTPRINT
+C0603
+PARTTYPE
+CL10A106KP8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C60
+Device
+CL10A106KP8NNNC
+PCB Layer
+Default
+Symbol
+CL10A106KP8NNNC
+Name
+10uF
+Manufacturer Part
+CL10A106KP8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C19702
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10uF
+Unique ID
+3774082f6b3d6c73
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+10u
+
+*
+]
+[
+DESIGNATOR
+C61
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C61
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+c05ee42917ebb0f9
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+R74
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R74
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+5a39e3a3b09dceb7
+Population
+FIT
+Function
+J_BK current break
+Drawing Value
+0  J_BK
+
+*
+]
+[
+DESIGNATOR
+C62
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C62
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+ec8e70fc3d219e57
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+TP66
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP66
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+f10dc8223c528cf8
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP67
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP67
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+e3d2f96aa49a6c49
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP68
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP68
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+32094196764800f9
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R75
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R75
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+930e6a8ef7f34ff2
+Population
+FIT
+Function
+J_ANT current break
+Drawing Value
+0  J_ANT
+
+*
+]
+[
+DESIGNATOR
+C63
+FOOTPRINT
+C0603
+PARTTYPE
+0603B103K500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C63
+Device
+0603B103K500NT
+PCB Layer
+Default
+Symbol
+0603B103K500NT
+Name
+10nF
+Manufacturer Part
+0603B103K500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C57112
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+10nF
+Unique ID
+7d314b414f1a5a66
+Population
+FIT
+Function
+Bias filter
+Drawing Value
+10n
+
+*
+]
+[
+DESIGNATOR
+C64
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C101JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C64
+Device
+CL10C101JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C101JB8NNNC
+Name
+100pF
+Manufacturer Part
+CL10C101JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C14858
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100pF
+Unique ID
+a8669c9c99a940ca
+Population
+FIT
+Function
+RF bypass
+Drawing Value
+100p
+
+*
+]
+[
+DESIGNATOR
+L4
+FOOTPRINT
+L0402
+PARTTYPE
+LQW15AN47NJ00D
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+L4
+Device
+LQW15AN47NJ00D
+PCB Layer
+Default
+Symbol
+LQW15AN47NJ00D
+Name
+47nH
+Manufacturer Part
+LQW15AN47NJ00D
+Manufacturer
+muRata(村田)
+Supplier Part
+C192855
+Origin Footprint
+L0402
+Supplier
+LCSC
+Supplier Footprint
+0402
+Value
+47nH
+Unique ID
+247f43e297021d40
+Population
+FIT
+Function
+GNSS bias tee
+Drawing Value
+47n  210mA
+
+*
+]
+[
+DESIGNATOR
+C65
+FOOTPRINT
+C0603
+PARTTYPE
+CL10C101JB8NNNC
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C65
+Device
+CL10C101JB8NNNC
+PCB Layer
+Default
+Symbol
+CL10C101JB8NNNC
+Name
+100pF
+Manufacturer Part
+CL10C101JB8NNNC
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C14858
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100pF
+Unique ID
+927e9c6459c77657
+Population
+FIT
+Function
+DC block
+Drawing Value
+100p
+
+*
+]
+[
+DESIGNATOR
+C66
+FOOTPRINT
+C0402
+PARTTYPE
+0402CG2R2C500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+C66
+Device
+0402CG2R2C500NT
+PCB Layer
+Default
+Symbol
+0402CG2R2C500NT
+Name
+2.2pF
+Manufacturer Part
+0402CG2R2C500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C1559
+Origin Footprint
+C0402
+Supplier
+LCSC
+Supplier Footprint
+0402
+Value
+2.2pF
+Unique ID
+75e726816cd8dd17
+Population
+DNP
+Function
+RF tuning
+Drawing Value
+2p2  DNP
+
+*
+]
+[
+DESIGNATOR
+C67
+FOOTPRINT
+C0402
+PARTTYPE
+0402CG2R2C500NT
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+C67
+Device
+0402CG2R2C500NT
+PCB Layer
+Default
+Symbol
+0402CG2R2C500NT
+Name
+2.2pF
+Manufacturer Part
+0402CG2R2C500NT
+Manufacturer
+FH(风华)
+Supplier Part
+C1559
+Origin Footprint
+C0402
+Supplier
+LCSC
+Supplier Footprint
+0402
+Value
+2.2pF
+Unique ID
+408439a0b1d0e75b
+Population
+DNP
+Function
+RF tuning
+Drawing Value
+2p2  DNP
+
+*
+]
+[
+DESIGNATOR
+D4
+FOOTPRINT
+SOD-523
+PARTTYPE
+PESD5V0X1UB-P
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+D4
+Device
+PESD5V0X1UB-P
+PCB Layer
+Default
+Symbol
+PESD5V0X1UB-P
+Name
+PESD5V0X1UB-P
+Manufacturer Part
+PESD5V0X1UB-P
+Manufacturer
+TECH PUBLIC
+Supplier Part
+C2890108
+Origin Footprint
+SOD-523
+Unique ID
+247295a32d547508
+Population
+FIT
+Function
+5V ESD clamp
+Value
+PESD5V0X1UB-P
+
+*
+]
+[
+DESIGNATOR
+J5
+FOOTPRINT
+ANT-SMD_UFL-R-SMT-1-10
+PARTTYPE
+U.FL-R-SMT-1(10)
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+J5
+Device
+U.FL-R-SMT-1(10)
+PCB Layer
+Default
+Symbol
+U.FL-R-SMT-1(10)
+Name
+6GHz
+Manufacturer Part
+U.FL-R-SMT-1(10)
+Manufacturer
+HRS(广濑)
+Supplier Part
+C88373
+Origin Footprint
+ANT-SMD_UFL-R-SMT-1-10
+Supplier
+LCSC
+Supplier Footprint
+SMD
+Value
+6GHz
+Unique ID
+a4b921d8ea428244
+Population
+FIT
+Function
+AP.12F cable
+Drawing Value
+U.FL-R-SMT-1(10)
+
+*
+]
+[
+DESIGNATOR
+TP69
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP69
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+7a21023927bc8276
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP70
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP70
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+f392048c4f874c0d
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP71
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP71
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+2b44cb0d14723159
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R76
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R76
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+10059429d4e26326
+Population
+FIT
+Function
+Isolate RXD_G
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R77
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R77
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+c0cdd542a623d6a4
+Population
+FIT
+Function
+Isolate TXD_G
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R78
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R78
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+12d5bc94527a913e
+Population
+FIT
+Function
+Isolate PPS_G
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R79
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R79
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+195aedea5dc81d6c
+Population
+FIT
+Function
+PPS idle
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+TP72
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP72
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+73f40bdd11152e20
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP73
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP73
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+8802ccff187ee29f
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP74
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP74
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+84413cf65df403ca
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP75
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP75
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+dec782b9e540a0dc
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP76
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP76
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+580f7a9832624fd1
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+U13
+FOOTPRINT
+LGA-12_L2.0-W2.0-P0.50-BL
+PARTTYPE
+LIS2DW12TR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U13
+Device
+LIS2DW12TR
+PCB Layer
+Default
+Symbol
+LIS2DW12TR
+Name
+LIS2DW12TR
+Manufacturer Part
+LIS2DW12TR
+Manufacturer
+ST(意法半导体)
+Supplier Part
+C189624
+Origin Footprint
+LGA-12_L2.0-W2.0-P0.50-BL
+Supplier
+LCSC
+Supplier Footprint
+LGA-12(2x2)
+Unique ID
+16a5909af1c877cc
+Population
+FIT
+Function
+Low power motion
+Value
+LIS2DW12TR
+
+*
+]
+[
+DESIGNATOR
+R80
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R80
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+6a2bf461d9dd1a92
+Population
+FIT
+Function
+Isolate SDA_I
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R81
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF4701T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R81
+Device
+0603WAF4701T5E
+PCB Layer
+Default
+Symbol
+0603WAF4701T5E
+Name
+4.7kΩ
+Manufacturer Part
+0603WAF4701T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23162
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+4.7kΩ
+Unique ID
+a99d7b38eb095604
+Population
+FIT
+Function
+I2C pull-up
+Drawing Value
+4k7
+
+*
+]
+[
+DESIGNATOR
+R82
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R82
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+fe18d710bd6c818a
+Population
+FIT
+Function
+Isolate SCL_I
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R83
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF4701T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R83
+Device
+0603WAF4701T5E
+PCB Layer
+Default
+Symbol
+0603WAF4701T5E
+Name
+4.7kΩ
+Manufacturer Part
+0603WAF4701T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C23162
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+4.7kΩ
+Unique ID
+ab3c251e159ff66f
+Population
+FIT
+Function
+I2C pull-up
+Drawing Value
+4k7
+
+*
+]
+[
+DESIGNATOR
+R84
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R84
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+1878f1fa750c861e
+Population
+FIT
+Function
+Isolate INT_I
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R85
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R85
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+ad2a7bc19872956a
+Population
+FIT
+Function
+Wake idle
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+C68
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C68
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+9cbdd5c0763e2d74
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+C69
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C69
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+51c849127029c5aa
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+TP77
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP77
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+850d9df535c3fb02
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP78
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP78
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+6b3ce187559c50f8
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP79
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP79
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+0eaadfe7186e15b5
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+SW1
+FOOTPRINT
+SW-SMD_L3.9-W3.0-P4.45
+PARTTYPE
+TS-1088-AR02016
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+SW1
+Device
+TS-1088-AR02016
+PCB Layer
+Default
+Symbol
+TS-1088-AR02016
+Name
+TS-1088-AR02016
+Manufacturer Part
+TS-1088-AR02016
+Manufacturer
+XUNPU(讯普)
+Supplier Part
+C720477
+Origin Footprint
+SW-SMD_L3.9-W3.0-P4.45
+Supplier
+LCSC
+Supplier Footprint
+SMD,4x3mm
+Unique ID
+cb8517a3379f8f14
+Population
+FIT
+Function
+Momentary key
+Value
+TS-1088-AR02016
+
+*
+]
+[
+DESIGNATOR
+D5
+FOOTPRINT
+SOD-523
+PARTTYPE
+PESD5V0X1UB-P
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+D5
+Device
+PESD5V0X1UB-P
+PCB Layer
+Default
+Symbol
+PESD5V0X1UB-P
+Name
+PESD5V0X1UB-P
+Manufacturer Part
+PESD5V0X1UB-P
+Manufacturer
+TECH PUBLIC
+Supplier Part
+C2890108
+Origin Footprint
+SOD-523
+Unique ID
+68d6fe28ae8e55ab
+Population
+FIT
+Function
+5V ESD clamp
+Value
+PESD5V0X1UB-P
+
+*
+]
+[
+DESIGNATOR
+R86
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1001T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R86
+Device
+0603WAF1001T5E
+PCB Layer
+Default
+Symbol
+0603WAF1001T5E
+Name
+1kΩ
+Manufacturer Part
+0603WAF1001T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21190
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+1kΩ
+Unique ID
+63a57437e45384e6
+Population
+FIT
+Function
+Key filter
+Drawing Value
+1k
+
+*
+]
+[
+DESIGNATOR
+R87
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R87
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+6b9953509b234b96
+Population
+FIT
+Function
+Key released
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+C70
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C70
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+58dfeb7a02374b88
+Population
+FIT
+Function
+Key filter
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+TP80
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP80
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+770c985477d78ee5
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP81
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP81
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+3c531e790a987945
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+R88
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R88
+Device
+0805W8F0000T5E
+PCB Layer
+Default
+Symbol
+0805W8F0000T5E
+Name
+0Ω
+Manufacturer Part
+0805W8F0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C17477
+Origin Footprint
+R0805
+Supplier
+LCSC
+Supplier Footprint
+0805
+Value
+0Ω
+Unique ID
+3cb620ce7f5a84a2
+Population
+FIT
+Function
+J_BZ current break
+Drawing Value
+0  J_BZ
+
+*
+]
+[
+DESIGNATOR
+U14
+FOOTPRINT
+SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL
+PARTTYPE
+SN74LVC1G125DBVR
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+U14
+Device
+SN74LVC1G125DBVR
+PCB Layer
+Default
+Symbol
+SN74LVC1G125DBVR
+Name
+SN74LVC1G125DBVR
+Manufacturer Part
+SN74LVC1G125DBVR
+Manufacturer
+TI(德州仪器)
+Supplier Part
+C23654
+Origin Footprint
+SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL
+Supplier
+LCSC
+Supplier Footprint
+SOT-23-5
+Unique ID
+396933fbd162ab5d
+Population
+FIT
+Function
+Piezo buffer
+Value
+SN74LVC1G125
+
+*
+]
+[
+DESIGNATOR
+C71
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+C71
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Name
+100nF
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+Origin Footprint
+C0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100nF
+Unique ID
+d7b9b02785204817
+Population
+FIT
+Function
+Local bypass
+Drawing Value
+100n
+
+*
+]
+[
+DESIGNATOR
+R89
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF0000T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R89
+Device
+0603WAF0000T5E
+PCB Layer
+Default
+Symbol
+0603WAF0000T5E
+Name
+0Ω
+Manufacturer Part
+0603WAF0000T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21189
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+0Ω
+Unique ID
+8ca7be54cf56e250
+Population
+FIT
+Function
+Isolate PWM_B
+Drawing Value
+0
+
+*
+]
+[
+DESIGNATOR
+R90
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1003T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R90
+Device
+0603WAF1003T5E
+PCB Layer
+Default
+Symbol
+0603WAF1003T5E
+Name
+100kΩ
+Manufacturer Part
+0603WAF1003T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C25803
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+100kΩ
+Unique ID
+f74e62c06238bd08
+Population
+FIT
+Function
+PWM idle
+Drawing Value
+100k
+
+*
+]
+[
+DESIGNATOR
+R91
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF2200T5E
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+R91
+Device
+0603WAF2200T5E
+PCB Layer
+Default
+Symbol
+0603WAF2200T5E
+Name
+220Ω
+Manufacturer Part
+0603WAF2200T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C22962
+Origin Footprint
+R0603
+Supplier
+LCSC
+Supplier Footprint
+0603
+Value
+220Ω
+Unique ID
+bcaac5f0a3a2b782
+Population
+FIT
+Function
+Piezo edge limit
+Drawing Value
+220
+
+*
+]
+[
+DESIGNATOR
+BZ1
+FOOTPRINT
+BUZ-SMD_2P-L12.0-W12.0-L_PKLCS1212E4001-R1
+PARTTYPE
+PKLCS1212E4001-R1
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Designator
+BZ1
+Device
+PKLCS1212E4001-R1
+PCB Layer
+Default
+Symbol
+PKLCS1212E4001-R1
+Name
+4kHz
+Manufacturer Part
+PKLCS1212E4001-R1
+Manufacturer
+muRata(村田)
+Supplier Part
+C113159
+Origin Footprint
+BUZ-SMD_2P-L12.0-W12.0-L_PKLCS1212E4001-R1
+Supplier
+LCSC
+Supplier Footprint
+SMD,12x12mm
+Value
+4kHz
+Unique ID
+5267cabcca9a8069
+Population
+FIT
+Function
+Passive piezo
+Drawing Value
+PKLCS1212E4001-R1
+
+*
+]
+[
+DESIGNATOR
+TP82
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP82
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+690505f70f5fed82
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP83
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP83
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+d75e79606df31bc4
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP84
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP84
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+d0afee2b801c0f7f
+Population
+PCB
+Function
+Test access
+
+*
+]
+[
+DESIGNATOR
+TP85
+FOOTPRINT
+Exposed pad
+PARTTYPE
+Test point
+DESCRIPTION
+undefined
+Component Kind
+Standard
+Add into BOM
+no
+Convert to PCB
+yes
+Designator
+TP85
+Device
+Test point
+PCB Layer
+Default
+Symbol
+Test point
+Name
+Test point
+Manufacturer Part
+Probe
+Manufacturer
+PCB
+Supplier Part
+
+Origin Footprint
+Exposed pad
+Unique ID
+f12b8cffda35e51b
+Population
+PCB
+Function
+Test access
+
+*
+]
+(
+GND
+J1-A1B12 TYPE-C-31-M-12-GND Passive
+J1-B1A12 TYPE-C-31-M-12-GND Passive
+J1-1 TYPE-C-31-M-12-SH Passive
+J1-2 TYPE-C-31-M-12-SH Passive
+J1-3 TYPE-C-31-M-12-SH Passive
+J1-4 TYPE-C-31-M-12-SH Passive
+R1-2 0603WAF5101T5E-2 Passive
+D1-2 PESD5V0X1UB-P-A Passive
+R2-2 0603WAF5101T5E-2 Passive
+D2-2 PESD5V0X1UB-P-A Passive
+D3-2 SMF5.0A-A Passive
+C1-2 CL10A225KO8NNNC-2 Passive
+TP7-1 Test point-PAD Passive
+U1-2 USBLC6-2SC6-GND Passive
+C2-2 0402CG2R2C500NT-2 Passive
+C3-2 0402CG2R2C500NT-2 Passive
+J2-3 2.0-2A-WT-PACK- Passive
+Q3-2 AO3400A-S Passive
+R7-2 0603WAF1003T5E-2 Passive
+C4-2 CL10A106KP8NNNC-2 Passive
+TP11-1 Test point-PAD Passive
+U2-8 BQ24074RGTR-VSS Passive
+U2-17 BQ24074RGTR-EP Passive
+C5-2 CL10A106KP8NNNC-2 Passive
+RT1-2 MF52B 103F3435-100-2 Passive
+R12-2 0603WAF3901T5E-2 Passive
+R13-2 0603WAF3001T5E-2 Passive
+R14-2 0603WAF6802T5E-2 Passive
+R16-2 0603WAF1003T5E-2 Passive
+R18-2 0603WAF1003T5E-2 Passive
+U3-2 TLV6700DDCR-GND Passive
+C6-2 CC0603KRX7R9BB104-2 Passive
+RT2-2 MF52B 103F3435-100-2 Passive
+R23-2 0603WAF2203T5E-2 Passive
+R25-2 0603WAF1004T5E-2 Passive
+C7-2 CC0603KRX7R9BB104-2 Passive
+Q4-2 AO3400A-S Passive
+U4-2 TLV3012BIDBVR-V- Passive
+C8-2 CC0603KRX7R9BB104-2 Passive
+C9-2 CL10B102KB8NNNC-2 Passive
+R29-2 0603WAF1003T5E-2 Passive
+Q5-2 AO3400A-S Passive
+Q6-2 AO3400A-S Passive
+TP26-1 Test point-PAD Passive
+U5-2 TPS63020DSJR-GND Passive
+U5-13 TPS63020DSJR-PS_SYNC Passive
+U5-15 TPS63020DSJR-PGND Passive
+R36-2 0603WAF1004T5E-2 Passive
+C10-2 CC0603KRX7R9BB104-2 Passive
+C11-2 CL10A106KP8NNNC-2 Passive
+C12-2 CL10A106KP8NNNC-2 Passive
+C13-2 CL21A226MAQNNNE-2 Passive
+C14-2 CL21A226MAQNNNE-2 Passive
+C15-2 CL21A226MAQNNNE-2 Passive
+R40-2 0603WAF2003T5E-2 Passive
+TP33-1 Test point-PAD Passive
+U6-2 TLV3012BIDBVR-V- Passive
+C16-2 CC0603KRX7R9BB104-2 Passive
+C17-2 CL10B102KB8NNNC-2 Passive
+R43-2 FRH0603B1003TS-2 Passive
+Q8-2 AO3400A-S Passive
+R46-2 0603WAF2203T5E-2 Passive
+C18-2 CC0603KRX7R9BB104-2 Passive
+U7-1 ESP32-S3-WROOM-1-N16-GND Passive
+U7-40 ESP32-S3-WROOM-1-N16-GND Passive
+U7-41 ESP32-S3-WROOM-1-N16-EP Passive
+C19-2 CL21A226MAQNNNE-2 Passive
+C20-2 CL21A226MAQNNNE-2 Passive
+C21-2 CL10A105KB8NNNC-2 Passive
+C22-2 CC0603KRX7R9BB104-2 Passive
+C23-2 CL10A105KB8NNNC-2 Passive
+R50-2 0603WAF1002T5E-2 Passive
+R51-2 0603WAF1002T5E-2 Passive
+TP37-1 Test point-PAD Passive
+J3-1 UART0  /  POGO-GND Passive
+TP45-1 Test point-PAD Passive
+U8-2 TPS22918DBVR-GND Passive
+C24-2 CL10A105KB8NNNC-2 Passive
+R54-2 0603WAF1003T5E-2 Passive
+C25-2 CL10B102KB8NNNC-2 Passive
+C26-2 CL10A105KB8NNNC-2 Passive
+TP49-1 Test point-PAD Passive
+U9-2 TPS22918DBVR-GND Passive
+C27-2 CL10A105KB8NNNC-2 Passive
+R58-2 0603WAF1003T5E-2 Passive
+C28-2 CL10B102KB8NNNC-2 Passive
+C29-2 CL10A105KB8NNNC-2 Passive
+TP53-1 Test point-PAD Passive
+U10-2 TPS22918DBVR-GND Passive
+C30-2 CL10A105KB8NNNC-2 Passive
+R62-2 0603WAF1003T5E-2 Passive
+C31-2 CL10B102KB8NNNC-2 Passive
+C32-2 CL10A105KB8NNNC-2 Passive
+TP57-1 Test point-PAD Passive
+U11-6 ST25R3916B-AQWT-GND_D Passive
+U11-12 ST25R3916B-AQWT-GND_DR1 Passive
+U11-16 ST25R3916B-AQWT-GND_DR2 Passive
+U11-20 ST25R3916B-AQWT-I2C_EN Passive
+U11-21 ST25R3916B-AQWT-VSS Passive
+U11-26 ST25R3916B-AQWT-GND_A Passive
+U11-33 ST25R3916B-AQWT-EP Passive
+Y1-2 SX32Y027120BC1T001-CASE Passive
+Y1-4 SX32Y027120BC1T001-CASE Passive
+C33-2 CL10C180JB8NNNC-2 Passive
+C34-2 CL10C180JB8NNNC-2 Passive
+C35-2 CC0603KRX7R9BB104-2 Passive
+C36-2 CC0603KRX7R9BB104-2 Passive
+C37-2 CC0603KRX7R9BB104-2 Passive
+C38-2 CL10A106KP8NNNC-2 Passive
+C39-2 CL10A225KO8NNNC-2 Passive
+C40-2 0603B103K500NT-2 Passive
+C41-2 CL10A225KO8NNNC-2 Passive
+C42-2 0603B103K500NT-2 Passive
+C43-2 CL10A225KO8NNNC-2 Passive
+C44-2 0603B103K500NT-2 Passive
+C45-2 CL10A105KB8NNNC-2 Passive
+C46-2 0603B103K500NT-2 Passive
+C47-2 CL10B223KB8NNNC-2 Passive
+TP59-1 Test point-PAD Passive
+R70-2 0603WAF1003T5E-2 Passive
+TP65-1 Test point-PAD Passive
+C48-2 CL10C331JB8NNNC-2 Passive
+C51-2 0603CG221J101NT-2 Passive
+C53-2 CL10C101JB8NNNC-2 Passive
+C54-2 CL10C331JB8NNNC-2 Passive
+C57-2 0603CG221J101NT-2 Passive
+C59-2 CL10C101JB8NNNC-2 Passive
+U12-1 ATGM336H-5N31-GND Passive
+U12-10 ATGM336H-5N31-GND Passive
+U12-12 ATGM336H-5N31-GND Passive
+C60-2 CL10A106KP8NNNC-2 Passive
+C61-2 CC0603KRX7R9BB104-2 Passive
+C62-2 CC0603KRX7R9BB104-2 Passive
+TP68-1 Test point-PAD Passive
+C63-2 0603B103K500NT-2 Passive
+C64-2 CL10C101JB8NNNC-2 Passive
+C66-2 0402CG2R2C500NT-2 Passive
+C67-2 0402CG2R2C500NT-2 Passive
+D4-2 PESD5V0X1UB-P-A Passive
+J5-1 U.FL-R-SMT-1(10)-SH Passive
+J5-3 U.FL-R-SMT-1(10)-SH Passive
+TP71-1 Test point-PAD Passive
+R79-2 0603WAF1003T5E-2 Passive
+TP76-1 Test point-PAD Passive
+U13-6 LIS2DW12TR-GND Passive
+U13-7 LIS2DW12TR-RES Passive
+U13-8 LIS2DW12TR-GND Passive
+R85-2 0603WAF1003T5E-2 Passive
+C68-2 CC0603KRX7R9BB104-2 Passive
+C69-2 CC0603KRX7R9BB104-2 Passive
+D5-2 PESD5V0X1UB-P-A Passive
+R87-2 0603WAF1003T5E-2 Passive
+C70-2 CC0603KRX7R9BB104-2 Passive
+TP81-1 Test point-PAD Passive
+U14-1 SN74LVC1G125DBVR-OE_N Passive
+U14-3 SN74LVC1G125DBVR-GND Passive
+C71-2 CC0603KRX7R9BB104-2 Passive
+R90-2 0603WAF1003T5E-2 Passive
+BZ1-2 PKLCS1212E4001-R1-N Passive
+TP85-1 Test point-PAD Passive
+)
+(
+VRAW
+J1-A4B9 TYPE-C-31-M-12-VBUS Passive
+J1-B4A9 TYPE-C-31-M-12-VBUS Passive
+F1-1 ASMD1206-075-1 Passive
+TP1-1 Test point-PAD Passive
+)
+(
+CC1
+J1-A5 TYPE-C-31-M-12-CC1 Passive
+R1-1 0603WAF5101T5E-1 Passive
+D1-1 PESD5V0X1UB-P-K Passive
+TP4-1 Test point-PAD Passive
+)
+(
+DP_C
+J1-A6 TYPE-C-31-M-12-DP1 Passive
+J1-B6 TYPE-C-31-M-12-DP2 Passive
+U1-3 USBLC6-2SC6-IO2 Passive
+U1-4 USBLC6-2SC6-IO2 Passive
+R5-1 0603WAF0000T5E-1 Passive
+)
+(
+DM_C
+J1-A7 TYPE-C-31-M-12-DM1 Passive
+J1-B7 TYPE-C-31-M-12-DM2 Passive
+U1-1 USBLC6-2SC6-IO1 Passive
+U1-6 USBLC6-2SC6-IO1 Passive
+R4-1 0603WAF0000T5E-1 Passive
+)
+(
+CC2
+J1-B5 TYPE-C-31-M-12-CC2 Passive
+R2-1 0603WAF5101T5E-1 Passive
+D2-1 PESD5V0X1UB-P-K Passive
+TP5-1 Test point-PAD Passive
+)
+(
+VBUS
+F1-2 ASMD1206-075-2 Passive
+D3-1 SMF5.0A-K Passive
+R3-1 0805W8F0000T5E-1 Passive
+TP2-1 Test point-PAD Passive
+U1-5 USBLC6-2SC6-VBUS Passive
+R42-1 PTFR0603B270KP9-1 Passive
+)
+(
+USB_IN
+R3-2 0805W8F0000T5E-2 Passive
+C1-1 CL10A225KO8NNNC-1 Passive
+TP3-1 Test point-PAD Passive
+U2-13 BQ24074RGTR-IN Passive
+)
+(
+DET
+TP6-1 Test point-PAD Passive
+U6-1 TLV3012BIDBVR-OUT Passive
+U7-38 ESP32-S3-WROOM-1-N16-IO2 Passive
+)
+(
+USB_DM
+R4-2 0603WAF0000T5E-2 Passive
+C2-1 0402CG2R2C500NT-1 Passive
+U7-13 ESP32-S3-WROOM-1-N16-IO19 Passive
+)
+(
+USB_DP
+R5-2 0603WAF0000T5E-2 Passive
+C3-1 0402CG2R2C500NT-1 Passive
+U7-14 ESP32-S3-WROOM-1-N16-IO20 Passive
+)
+(
+PACK
+J2-1 2.0-2A-WT-PACK+ Passive
+Q1-3 AO3401A-D Passive
+Q3-1 AO3400A-G Passive
+R7-1 0603WAF1003T5E-1 Passive
+)
+(
+PGATE
+Q1-1 AO3401A-G Passive
+Q2-1 AO3401A-G Passive
+Q3-3 AO3400A-D Passive
+R6-2 0603WAF1003T5E-2 Passive
+TP10-1 Test point-PAD Passive
+)
+(
+PAIR
+Q1-2 AO3401A-S Passive
+Q2-2 AO3401A-S Passive
+R6-1 0603WAF1003T5E-1 Passive
+)
+(
+P_SAFE
+Q2-3 AO3401A-D Passive
+R8-1 0805W8F0000T5E-1 Passive
+TP8-1 Test point-PAD Passive
+)
+(
+BAT
+R8-2 0805W8F0000T5E-2 Passive
+C4-1 CL10A106KP8NNNC-1 Passive
+TP9-1 Test point-PAD Passive
+U2-2 BQ24074RGTR-BAT Passive
+U2-3 BQ24074RGTR-BAT Passive
+R26-1 0603WAF1003T5E-1 Passive
+Q7-2 AO3401A-S Passive
+R44-2 0603WAF1003T5E-2 Passive
+)
+(
+TS
+U2-1 BQ24074RGTR-TS Passive
+RT1-1 MF52B 103F3435-100-1 Passive
+TP14-1 Test point-PAD Passive
+)
+(
+CE_N
+U2-4 BQ24074RGTR-CE_N Passive
+R9-1 0603WAF1003T5E-1 Passive
+TP15-1 Test point-PAD Passive
+Q4-3 AO3400A-D Passive
+)
+(
+EN2_B
+U2-5 BQ24074RGTR-EN2 Passive
+R17-2 0603WAF0000T5E-2 Passive
+R18-1 0603WAF1003T5E-1 Passive
+TP17-1 Test point-PAD Passive
+)
+(
+EN1_B
+U2-6 BQ24074RGTR-EN1 Passive
+R15-2 0603WAF0000T5E-2 Passive
+R16-1 0603WAF1003T5E-1 Passive
+TP16-1 Test point-PAD Passive
+)
+(
+PG_N
+U2-7 BQ24074RGTR-PGOOD_N Passive
+R11-1 0603WAF1003T5E-1 Passive
+TP13-1 Test point-PAD Passive
+)
+(
+CHG_N
+U2-9 BQ24074RGTR-CHG_N Passive
+R10-1 0603WAF1003T5E-1 Passive
+TP12-1 Test point-PAD Passive
+)
+(
+OUT
+U2-10 BQ24074RGTR-OUT Passive
+U2-11 BQ24074RGTR-OUT Passive
+C5-1 CL10A106KP8NNNC-1 Passive
+R9-2 0603WAF1003T5E-2 Passive
+R10-2 0603WAF1003T5E-2 Passive
+R11-2 0603WAF1003T5E-2 Passive
+U3-5 TLV6700DDCR-VDD Passive
+C6-1 CC0603KRX7R9BB104-1 Passive
+R24-2 0603WAF1003T5E-2 Passive
+U4-6 TLV3012BIDBVR-V+ Passive
+C8-1 CC0603KRX7R9BB104-1 Passive
+R34-1 0805W8F0000T5E-1 Passive
+TP29-1 Test point-PAD Passive
+)
+(
+ILIM
+U2-12 BQ24074RGTR-ILIM Passive
+R12-1 0603WAF3901T5E-1 Passive
+)
+(
+TMR
+U2-14 BQ24074RGTR-TMR Passive
+R14-1 0603WAF6802T5E-1 Passive
+)
+(
+ISET
+U2-16 BQ24074RGTR-ISET Passive
+R13-1 0603WAF3001T5E-1 Passive
+)
+(
+EN1
+R15-1 0603WAF0000T5E-1 Passive
+U7-23 ESP32-S3-WROOM-1-N16-IO21 Passive
+)
+(
+EN2
+R17-1 0603WAF0000T5E-1 Passive
+U7-31 ESP32-S3-WROOM-1-N16-IO38 Passive
+)
+(
+W_OK
+U3-1 TLV6700DDCR-OUTA Passive
+U3-6 TLV6700DDCR-OUTB Passive
+R24-1 0603WAF1003T5E-1 Passive
+R25-1 0603WAF1004T5E-1 Passive
+C7-1 CC0603KRX7R9BB104-1 Passive
+Q4-1 AO3400A-G Passive
+TP23-1 Test point-PAD Passive
+)
+(
+TS2
+U3-3 TLV6700DDCR-INA+ Passive
+R20-2 0603WAF3301T5E-2 Passive
+RT2-1 MF52B 103F3435-100-1 Passive
+R21-1 0603WAF3903T5E-1 Passive
+TP21-1 Test point-PAD Passive
+)
+(
+TCOLD
+U3-4 TLV6700DDCR-INB- Passive
+R21-2 0603WAF3903T5E-2 Passive
+R22-1 0603WAF2203T5E-1 Passive
+TP22-1 Test point-PAD Passive
+)
+(
+REF_UV
+R19-1 0603WAF1002T5E-1 Passive
+U4-4 TLV3012BIDBVR-IN- Passive
+U4-5 TLV3012BIDBVR-REF Passive
+C9-1 CL10B102KB8NNNC-1 Passive
+TP19-1 Test point-PAD Passive
+)
+(
+NTC_TOP
+R19-2 0603WAF1002T5E-2 Passive
+R20-1 0603WAF3301T5E-1 Passive
+)
+(
+TC_DIV
+R22-2 0603WAF2203T5E-2 Passive
+R23-1 0603WAF2203T5E-1 Passive
+)
+(
+BAT_OK
+U4-1 TLV3012BIDBVR-OUT Passive
+R31-2 0603WAF2003T5E-2 Passive
+TP20-1 Test point-PAD Passive
+Q5-1 AO3400A-G Passive
+)
+(
+UV_P
+U4-3 TLV3012BIDBVR-IN+ Passive
+R28-2 0603WAF5101T5E-2 Passive
+R29-1 0603WAF1003T5E-1 Passive
+R30-1 0603WAF1004T5E-1 Passive
+TP18-1 Test point-PAD Passive
+)
+(
+UV_A
+R26-2 0603WAF1003T5E-2 Passive
+R27-1 0603WAF6802T5E-1 Passive
+)
+(
+UV_B
+R27-2 0603WAF6802T5E-2 Passive
+R28-1 0603WAF5101T5E-1 Passive
+)
+(
+UV_FB
+R30-2 0603WAF1004T5E-2 Passive
+R31-1 0603WAF2003T5E-1 Passive
+)
+(
+UV_BAD
+Q5-3 AO3400A-D Passive
+R32-1 0603WAF1003T5E-1 Passive
+Q6-1 AO3400A-G Passive
+TP24-1 Test point-PAD Passive
+)
+(
+M
+R32-2 0603WAF1003T5E-2 Passive
+U6-6 TLV3012BIDBVR-V+ Passive
+C16-1 CC0603KRX7R9BB104-1 Passive
+Q8-1 AO3400A-G Passive
+U7-2 ESP32-S3-WROOM-1-N16-3V3 Passive
+R47-2 0805W8F0000T5E-2 Passive
+C19-1 CL21A226MAQNNNE-1 Passive
+C20-1 CL21A226MAQNNNE-1 Passive
+C21-1 CL10A105KB8NNNC-1 Passive
+C22-1 CC0603KRX7R9BB104-1 Passive
+R48-2 0603WAF1002T5E-2 Passive
+R49-2 0603WAF1002T5E-2 Passive
+TP35-1 Test point-PAD Passive
+J3-2 UART0  /  POGO-VREF Passive
+SW1-1 TS-1088-AR02016-NO Passive
+)
+(
+EN_LOCK
+Q6-3 AO3400A-D Passive
+R33-1 0603WAF0000T5E-1 Passive
+TP25-1 Test point-PAD Passive
+)
+(
+EN
+R33-2 0603WAF0000T5E-2 Passive
+U7-3 ESP32-S3-WROOM-1-N16-EN Passive
+R48-1 0603WAF1002T5E-1 Passive
+C23-1 CL10A105KB8NNNC-1 Passive
+J3-6 UART0  /  POGO-EN Passive
+TP38-1 Test point-PAD Passive
+)
+(
+SYS
+R34-2 0805W8F0000T5E-2 Passive
+U5-10 TPS63020DSJR-VIN Passive
+U5-11 TPS63020DSJR-VIN Passive
+R35-2 0603WAF0000T5E-2 Passive
+TP30-1 Test point-PAD Passive
+C11-1 CL10A106KP8NNNC-1 Passive
+C12-1 CL10A106KP8NNNC-1 Passive
+)
+(
+VINA
+U5-1 TPS63020DSJR-VINA Passive
+C10-1 CC0603KRX7R9BB104-1 Passive
+)
+(
+FB
+U5-3 TPS63020DSJR-FB Passive
+R39-2 0603WAF1203T5E-2 Passive
+R40-1 0603WAF2003T5E-1 Passive
+)
+(
+REG
+U5-4 TPS63020DSJR-VOUT Passive
+U5-5 TPS63020DSJR-VOUT Passive
+R37-2 0603WAF1003T5E-2 Passive
+C13-1 CL21A226MAQNNNE-1 Passive
+C14-1 CL21A226MAQNNNE-1 Passive
+C15-1 CL21A226MAQNNNE-1 Passive
+R38-1 0603WAF1004T5E-1 Passive
+R41-1 0805W8F0000T5E-1 Passive
+TP31-1 Test point-PAD Passive
+)
+(
+LX2
+U5-6 TPS63020DSJR-L2 Passive
+U5-7 TPS63020DSJR-L2 Passive
+L1-2 YSMC0420V-1R5M-2 Passive
+)
+(
+LX1
+U5-8 TPS63020DSJR-L1 Passive
+U5-9 TPS63020DSJR-L1 Passive
+L1-1 YSMC0420V-1R5M-1 Passive
+)
+(
+BUCK_EN
+U5-12 TPS63020DSJR-EN Passive
+R35-1 0603WAF0000T5E-1 Passive
+R36-1 0603WAF1004T5E-1 Passive
+TP27-1 Test point-PAD Passive
+)
+(
+DC_PG
+U5-14 TPS63020DSJR-PG Passive
+R37-1 0603WAF1003T5E-1 Passive
+TP28-1 Test point-PAD Passive
+)
+(
+FB_T
+R38-2 0603WAF1004T5E-2 Passive
+R39-1 0603WAF1203T5E-1 Passive
+)
+(
+AON
+R41-2 0805W8F0000T5E-2 Passive
+TP32-1 Test point-PAD Passive
+R47-1 0805W8F0000T5E-1 Passive
+R52-1 0805W8F0000T5E-1 Passive
+R56-1 0805W8F0000T5E-1 Passive
+R60-1 0805W8F0000T5E-1 Passive
+R74-1 0805W8F0000T5E-1 Passive
+R88-1 0805W8F0000T5E-1 Passive
+)
+(
+VB_P
+U6-3 TLV3012BIDBVR-IN+ Passive
+R42-2 PTFR0603B270KP9-2 Passive
+R43-1 FRH0603B1003TS-1 Passive
+)
+(
+REF_V
+U6-4 TLV3012BIDBVR-IN- Passive
+U6-5 TLV3012BIDBVR-REF Passive
+C17-1 CL10B102KB8NNNC-1 Passive
+)
+(
+ADC_GATE
+Q7-1 AO3401A-G Passive
+R44-1 0603WAF1003T5E-1 Passive
+Q8-3 AO3400A-D Passive
+)
+(
+ADC_TOP
+Q7-3 AO3401A-D Passive
+R45-1 0603WAF2203T5E-1 Passive
+)
+(
+ADC
+R45-2 0603WAF2203T5E-2 Passive
+R46-1 0603WAF2203T5E-1 Passive
+C18-1 CC0603KRX7R9BB104-1 Passive
+TP34-1 Test point-PAD Passive
+U7-39 ESP32-S3-WROOM-1-N16-IO1 Passive
+)
+(
+KEY
+U7-4 ESP32-S3-WROOM-1-N16-IO4 Passive
+TP43-1 Test point-PAD Passive
+R86-2 0603WAF1001T5E-2 Passive
+R87-1 0603WAF1003T5E-1 Passive
+C70-1 CC0603KRX7R9BB104-1 Passive
+)
+(
+INT1
+U7-5 ESP32-S3-WROOM-1-N16-IO5 Passive
+R84-1 0603WAF0000T5E-1 Passive
+)
+(
+IRQ
+U7-6 ESP32-S3-WROOM-1-N16-IO6 Passive
+R68-1 0603WAF0000T5E-1 Passive
+)
+(
+PPS
+U7-7 ESP32-S3-WROOM-1-N16-IO7 Passive
+R78-1 0603WAF0000T5E-1 Passive
+)
+(
+G_EN
+U7-8 ESP32-S3-WROOM-1-N16-IO15 Passive
+R61-1 0603WAF0000T5E-1 Passive
+TP75-1 Test point-PAD Passive
+)
+(
+HOLD
+U7-9 ESP32-S3-WROOM-1-N16-IO16 Passive
+TP44-1 Test point-PAD Passive
+R53-1 0603WAF0000T5E-1 Passive
+R57-1 0603WAF0000T5E-1 Passive
+)
+(
+GN_TX
+U7-10 ESP32-S3-WROOM-1-N16-IO17 Passive
+R76-1 0603WAF0000T5E-1 Passive
+)
+(
+GN_RX
+U7-11 ESP32-S3-WROOM-1-N16-IO18 Passive
+R77-1 0603WAF0000T5E-1 Passive
+)
+(
+SDA
+U7-12 ESP32-S3-WROOM-1-N16-IO8 Passive
+R80-1 0603WAF0000T5E-1 Passive
+)
+(
+STR46
+U7-16 ESP32-S3-WROOM-1-N16-IO46 Passive
+R51-1 0603WAF1002T5E-1 Passive
+J3-7 UART0  /  POGO-IO46 Passive
+TP40-1 Test point-PAD Passive
+)
+(
+SCL
+U7-17 ESP32-S3-WROOM-1-N16-IO9 Passive
+R82-1 0603WAF0000T5E-1 Passive
+)
+(
+BSS
+U7-18 ESP32-S3-WROOM-1-N16-IO10 Passive
+R64-1 0603WAF0000T5E-1 Passive
+)
+(
+MOSI
+U7-19 ESP32-S3-WROOM-1-N16-IO11 Passive
+R66-1 0603WAF0000T5E-1 Passive
+)
+(
+SCK
+U7-20 ESP32-S3-WROOM-1-N16-IO12 Passive
+R65-1 0603WAF0000T5E-1 Passive
+)
+(
+MISO
+U7-21 ESP32-S3-WROOM-1-N16-IO13 Passive
+R67-1 0603WAF0000T5E-1 Passive
+)
+(
+PWM
+U7-22 ESP32-S3-WROOM-1-N16-IO14 Passive
+R89-1 0603WAF0000T5E-1 Passive
+)
+(
+STR45
+U7-26 ESP32-S3-WROOM-1-N16-IO45 Passive
+R50-1 0603WAF1002T5E-1 Passive
+TP36-1 Test point-PAD Passive
+)
+(
+BOOT
+U7-27 ESP32-S3-WROOM-1-N16-IO0 Passive
+R49-1 0603WAF1002T5E-1 Passive
+J3-5 UART0  /  POGO-BOOT Passive
+TP39-1 Test point-PAD Passive
+)
+(
+RX0
+U7-36 ESP32-S3-WROOM-1-N16-RXD0 Passive
+J3-4 UART0  /  POGO-RX0 Passive
+TP41-1 Test point-PAD Passive
+)
+(
+TX0
+U7-37 ESP32-S3-WROOM-1-N16-TXD0 Passive
+J3-3 UART0  /  POGO-TX0 Passive
+TP42-1 Test point-PAD Passive
+)
+(
+N_IN
+R52-2 0805W8F0000T5E-2 Passive
+U8-1 TPS22918DBVR-VIN Passive
+C24-1 CL10A105KB8NNNC-1 Passive
+TP46-1 Test point-PAD Passive
+)
+(
+N_ON
+U8-3 TPS22918DBVR-ON Passive
+R53-2 0603WAF0000T5E-2 Passive
+R54-1 0603WAF1003T5E-1 Passive
+TP47-1 Test point-PAD Passive
+)
+(
+N_CT
+U8-4 TPS22918DBVR-CT Passive
+C25-1 CL10B102KB8NNNC-1 Passive
+)
+(
+N_Q
+U8-5 TPS22918DBVR-QOD Passive
+R55-1 0603WAF1000T5E-1 Passive
+)
+(
+N
+U8-6 TPS22918DBVR-VOUT Passive
+R55-2 0603WAF1000T5E-2 Passive
+C26-1 CL10A105KB8NNNC-1 Passive
+TP48-1 Test point-PAD Passive
+U11-1 ST25R3916B-AQWT-VDD_IO Passive
+U11-8 ST25R3916B-AQWT-VDD Passive
+U11-10 ST25R3916B-AQWT-VDD_TX Passive
+C35-1 CC0603KRX7R9BB104-1 Passive
+C36-1 CC0603KRX7R9BB104-1 Passive
+C37-1 CC0603KRX7R9BB104-1 Passive
+C38-1 CL10A106KP8NNNC-1 Passive
+R69-2 0603WAF4702T5E-2 Passive
+)
+(
+I_IN
+R56-2 0805W8F0000T5E-2 Passive
+U9-1 TPS22918DBVR-VIN Passive
+C27-1 CL10A105KB8NNNC-1 Passive
+TP50-1 Test point-PAD Passive
+)
+(
+I_ON
+U9-3 TPS22918DBVR-ON Passive
+R57-2 0603WAF0000T5E-2 Passive
+R58-1 0603WAF1003T5E-1 Passive
+TP51-1 Test point-PAD Passive
+)
+(
+I_CT
+U9-4 TPS22918DBVR-CT Passive
+C28-1 CL10B102KB8NNNC-1 Passive
+)
+(
+I_Q
+U9-5 TPS22918DBVR-QOD Passive
+R59-1 0603WAF1000T5E-1 Passive
+)
+(
+I
+U9-6 TPS22918DBVR-VOUT Passive
+R59-2 0603WAF1000T5E-2 Passive
+C29-1 CL10A105KB8NNNC-1 Passive
+TP52-1 Test point-PAD Passive
+U13-2 LIS2DW12TR-CS Passive
+U13-3 LIS2DW12TR-SA0 Passive
+U13-9 LIS2DW12TR-VDD Passive
+U13-10 LIS2DW12TR-VDD_IO Passive
+R81-2 0603WAF4701T5E-2 Passive
+R83-2 0603WAF4701T5E-2 Passive
+C68-1 CC0603KRX7R9BB104-1 Passive
+C69-1 CC0603KRX7R9BB104-1 Passive
+)
+(
+G_IN
+R60-2 0805W8F0000T5E-2 Passive
+U10-1 TPS22918DBVR-VIN Passive
+C30-1 CL10A105KB8NNNC-1 Passive
+TP54-1 Test point-PAD Passive
+)
+(
+G_ON
+U10-3 TPS22918DBVR-ON Passive
+R61-2 0603WAF0000T5E-2 Passive
+R62-1 0603WAF1003T5E-1 Passive
+TP55-1 Test point-PAD Passive
+)
+(
+G_CT
+U10-4 TPS22918DBVR-CT Passive
+C31-1 CL10B102KB8NNNC-1 Passive
+)
+(
+G_Q
+U10-5 TPS22918DBVR-QOD Passive
+R63-1 0603WAF1000T5E-1 Passive
+)
+(
+G
+U10-6 TPS22918DBVR-VOUT Passive
+R63-2 0603WAF1000T5E-2 Passive
+C32-1 CL10A105KB8NNNC-1 Passive
+TP56-1 Test point-PAD Passive
+U12-8 ATGM336H-5N31-VCC Passive
+R73-2 0603WAF1002T5E-2 Passive
+C60-1 CL10A106KP8NNNC-1 Passive
+C61-1 CC0603KRX7R9BB104-1 Passive
+)
+(
+VD_D
+U11-3 ST25R3916B-AQWT-VDD_D Passive
+C39-1 CL10A225KO8NNNC-1 Passive
+C40-1 0603B103K500NT-1 Passive
+)
+(
+XTO
+U11-4 ST25R3916B-AQWT-XTO Passive
+Y1-3 SX32Y027120BC1T001-X2 Passive
+C34-1 CL10C180JB8NNNC-1 Passive
+)
+(
+XTI
+U11-5 ST25R3916B-AQWT-XTI Passive
+Y1-1 SX32Y027120BC1T001-X1 Passive
+C33-1 CL10C180JB8NNNC-1 Passive
+)
+(
+VD_A
+U11-7 ST25R3916B-AQWT-VDD_A Passive
+C41-1 CL10A225KO8NNNC-1 Passive
+C42-1 0603B103K500NT-1 Passive
+)
+(
+VD_RF
+U11-9 ST25R3916B-AQWT-VDD_RF Passive
+U11-14 ST25R3916B-AQWT-VDD_DR Passive
+C43-1 CL10A225KO8NNNC-1 Passive
+C44-1 0603B103K500NT-1 Passive
+TP58-1 Test point-PAD Passive
+)
+(
+VD_AM
+U11-11 ST25R3916B-AQWT-VDD_AM Passive
+C47-1 CL10B223KB8NNNC-1 Passive
+)
+(
+RFO1
+U11-13 ST25R3916B-AQWT-RFO1 Passive
+L2-1 YWIF1608-R27K-1 Passive
+)
+(
+RFO2
+U11-15 ST25R3916B-AQWT-RFO2 Passive
+L3-1 YWIF1608-R27K-1 Passive
+)
+(
+RFI1
+U11-22 ST25R3916B-AQWT-RFI1 Passive
+C52-2 CL10C100JB8NNNC-2 Passive
+C53-1 CL10C101JB8NNNC-1 Passive
+)
+(
+RFI2
+U11-23 ST25R3916B-AQWT-RFI2 Passive
+C58-2 CL10C100JB8NNNC-2 Passive
+C59-1 CL10C101JB8NNNC-1 Passive
+)
+(
+AGDC
+U11-24 ST25R3916B-AQWT-AGDC Passive
+C45-1 CL10A105KB8NNNC-1 Passive
+C46-1 0603B103K500NT-1 Passive
+)
+(
+IRQ_N
+U11-27 ST25R3916B-AQWT-IRQ Passive
+R68-2 0603WAF0000T5E-2 Passive
+R70-1 0603WAF1003T5E-1 Passive
+TP64-1 Test point-PAD Passive
+)
+(
+BSS_N
+U11-29 ST25R3916B-AQWT-BSS Passive
+R64-2 0603WAF0000T5E-2 Passive
+R69-1 0603WAF4702T5E-1 Passive
+TP60-1 Test point-PAD Passive
+)
+(
+SCK_N
+U11-30 ST25R3916B-AQWT-SCLK Passive
+R65-2 0603WAF0000T5E-2 Passive
+TP61-1 Test point-PAD Passive
+)
+(
+MOSI_N
+U11-31 ST25R3916B-AQWT-MOSI Passive
+R66-2 0603WAF0000T5E-2 Passive
+TP62-1 Test point-PAD Passive
+)
+(
+MISO_N
+U11-32 ST25R3916B-AQWT-MISO Passive
+R67-2 0603WAF0000T5E-2 Passive
+TP63-1 Test point-PAD Passive
+)
+(
+EMC1
+L2-2 YWIF1608-R27K-2 Passive
+C48-1 CL10C331JB8NNNC-1 Passive
+C49-1 CL10C470JB8NNNC-1 Passive
+C50-1 0603CG4R7C500NT-1 Passive
+)
+(
+MAT1
+C49-2 CL10C470JB8NNNC-2 Passive
+C50-2 0603CG4R7C500NT-2 Passive
+C51-1 0603CG221J101NT-1 Passive
+R71-1 1206W4F100KT5E-1 Passive
+C52-1 CL10C100JB8NNNC-1 Passive
+)
+(
+ANT1
+R71-2 1206W4F100KT5E-2 Passive
+J4-1 FXC.24.B.dg-END1 Passive
+)
+(
+EMC2
+L3-2 YWIF1608-R27K-2 Passive
+C54-1 CL10C331JB8NNNC-1 Passive
+C55-1 CL10C470JB8NNNC-1 Passive
+C56-1 0603CG4R7C500NT-1 Passive
+)
+(
+MAT2
+C55-2 CL10C470JB8NNNC-2 Passive
+C56-2 0603CG4R7C500NT-2 Passive
+C57-1 0603CG221J101NT-1 Passive
+R72-1 1206W4F100KT5E-1 Passive
+C58-1 CL10C100JB8NNNC-1 Passive
+)
+(
+ANT2
+R72-2 1206W4F100KT5E-2 Passive
+J4-2 FXC.24.B.dg-END2 Passive
+)
+(
+TXD_G
+U12-2 ATGM336H-5N31-TXD0 Passive
+R77-2 0603WAF0000T5E-2 Passive
+TP73-1 Test point-PAD Passive
+)
+(
+RXD_G
+U12-3 ATGM336H-5N31-RXD0 Passive
+R76-2 0603WAF0000T5E-2 Passive
+TP72-1 Test point-PAD Passive
+)
+(
+PPS_G
+U12-4 ATGM336H-5N31-PPS Passive
+R78-2 0603WAF0000T5E-2 Passive
+R79-1 0603WAF1003T5E-1 Passive
+TP74-1 Test point-PAD Passive
+)
+(
+GN_RUN
+U12-5 ATGM336H-5N31-ON_OFF Passive
+R73-1 0603WAF1002T5E-1 Passive
+)
+(
+GBAT
+U12-6 ATGM336H-5N31-VBAT Passive
+R74-2 0805W8F0000T5E-2 Passive
+C62-1 CC0603KRX7R9BB104-1 Passive
+TP66-1 Test point-PAD Passive
+)
+(
+GN_RST
+U12-9 ATGM336H-5N31-nRESET Passive
+TP67-1 Test point-PAD Passive
+)
+(
+RF_IN
+U12-11 ATGM336H-5N31-RF_IN Passive
+C65-2 CL10C101JB8NNNC-2 Passive
+C67-1 0402CG2R2C500NT-1 Passive
+)
+(
+VCC_RF
+U12-14 ATGM336H-5N31-VCC_RF Passive
+R75-1 0805W8F0000T5E-1 Passive
+TP69-1 Test point-PAD Passive
+)
+(
+RFBIAS
+R75-2 0805W8F0000T5E-2 Passive
+C63-1 0603B103K500NT-1 Passive
+C64-1 CL10C101JB8NNNC-1 Passive
+L4-1 LQW15AN47NJ00D-1 Passive
+TP70-1 Test point-PAD Passive
+)
+(
+COAX
+L4-2 LQW15AN47NJ00D-2 Passive
+C65-1 CL10C101JB8NNNC-1 Passive
+C66-1 0402CG2R2C500NT-1 Passive
+D4-1 PESD5V0X1UB-P-K Passive
+J5-2 U.FL-R-SMT-1(10)-CENTER Passive
+)
+(
+SCL_I
+U13-1 LIS2DW12TR-SCL Passive
+R82-2 0603WAF0000T5E-2 Passive
+R83-1 0603WAF4701T5E-1 Passive
+TP78-1 Test point-PAD Passive
+)
+(
+SDA_I
+U13-4 LIS2DW12TR-SDA Passive
+R80-2 0603WAF0000T5E-2 Passive
+R81-1 0603WAF4701T5E-1 Passive
+TP77-1 Test point-PAD Passive
+)
+(
+INT_I
+U13-12 LIS2DW12TR-INT1 Passive
+R84-2 0603WAF0000T5E-2 Passive
+R85-1 0603WAF1003T5E-1 Passive
+TP79-1 Test point-PAD Passive
+)
+(
+SW_KEY
+SW1-2 TS-1088-AR02016-COM Passive
+D5-1 PESD5V0X1UB-P-K Passive
+R86-1 0603WAF1001T5E-1 Passive
+TP80-1 Test point-PAD Passive
+)
+(
+BZ
+R88-2 0805W8F0000T5E-2 Passive
+U14-5 SN74LVC1G125DBVR-VCC Passive
+C71-1 CC0603KRX7R9BB104-1 Passive
+TP82-1 Test point-PAD Passive
+)
+(
+PWM_B
+U14-2 SN74LVC1G125DBVR-A Passive
+R89-2 0603WAF0000T5E-2 Passive
+R90-1 0603WAF1003T5E-1 Passive
+TP83-1 Test point-PAD Passive
+)
+(
+DRV
+U14-4 SN74LVC1G125DBVR-Y Passive
+R91-1 0603WAF2200T5E-1 Passive
+TP84-1 Test point-PAD Passive
+)
+(
+SOUND
+R91-2 0603WAF2200T5E-2 Passive
+BZ1-1 PKLCS1212E4001-R1-P Passive
+)

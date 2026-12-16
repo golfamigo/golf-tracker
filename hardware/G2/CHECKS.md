@@ -59,5 +59,5 @@ J3 七點順序見[會審](REVIEW.md)。EN、BOOT、46、RX0、TX0 各有 TP38�
 
 在專案根目錄依序執行 `python -I hardware/G2/check.py`、`python -I hardware/G2/estimates.py`、`python -I hardware/energy.py`。第一項直接讀 EasyEDA 封裝，從符號端點與命名線段還原網路，核對腳表、網表、BOM 和合約，限本版未旋轉、單線段標籤畫法。第二、三項為估算，不能取代電路模擬與實測。
 
-- [EasyEDA 格式工具](https://github.com/easyeda/easyeda-format-skill/tree/dd668f5ba5148365c89df0b45d5afc5e60ce8404) 對內含 epru 跑 `validate-source.js` 及 `validateFormat`，146 份文件、8,773 筆記錄，8,627 筆非文件頭圖元均通過。專案封裝參考 [epro2 說明](https://github.com/eggfly/easyeda-agent-skills/blob/main/spec/epro2-format.md)。A3 PDF 由來源圖元繪出，十頁已轉圖檢視。共 289 個位號、682 腳，27 NC、655 個接線端、133 個網，21 功能 GPIO 加四個救援 GPIO。沒有 PCB 文件。
-- 本機未安裝 EasyEDA Pro 桌面編輯器，尚未驗證 GUI 匯入、跨頁同名網、原生 ERC 和原廠封裝映射。自建符號用實體腳號，EP 編為末腳，J3/J4/TP 為自訂焊盤。Package 與 Origin Footprint 是封裝規格，尚未綁製造庫 footprint UUID。轉板前必須在 Pro 開檔、執行 ERC，匯出網表與本版逐端對照，核對連接器合併腳、屏蔽、EP、二極體方向及測點。若不一致即退回 G2，禁止據手繪預覽另行佈線。
+- [EasyEDA 格式工具](https://github.com/easyeda/easyeda-format-skill/tree/dd668f5ba5148365c89df0b45d5afc5e60ce8404) 對內含 epru 跑 `validate-source.js` 及 `validateFormat`，146 份文件、9,317 筆記錄，9,171 筆非文件頭圖元均通過。專案封裝參考 [epro2 說明](https://github.com/eggfly/easyeda-agent-skills/blob/main/spec/epro2-format.md)。A3 PDF 由來源圖元繪出，十頁已轉圖檢視。共 289 個位號、680 腳，29 NC、651 個接線端、133 個網，21 功能 GPIO 加四個救援 GPIO。沒有 PCB 文件。
+- 已在 EasyEDA Pro 4.1.128 桌面版匯入並重開，兩次原生嚴格 DRC 都回傳 true，錯誤及警告皆為 0。[原生 Protel2](EasyEDA-Protel2.net) 與來源重建接線逐端相符。見[原生驗證紀錄](NATIVE.md)。已核 63 組料號焊盤集合，未綁製造庫 UUID。D1/2/4/5 與自訂焊盤仍需實體封裝確認。
