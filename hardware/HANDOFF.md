@@ -4,7 +4,7 @@
 
 ## 版本與範圍
 
-- `role/hardware` 專屬 Worktree。基準 [main@27ded51](https://github.com/golfamigo/golf-tracker/commit/27ded519df5ad9ebcf58cc0c44fd5c0c8e15177b) 已合入 [PR #3](https://github.com/golfamigo/golf-tracker/pull/3) 的三案比較。HW-1c R1 由 golfamigo 送往 main。交接版本以本次 PR 最新提交為準。
+- `role/hardware` 專屬 Worktree。基準 [main@27ded51](https://github.com/golfamigo/golf-tracker/commit/27ded519df5ad9ebcf58cc0c44fd5c0c8e15177b) 已合入 [PR #3](https://github.com/golfamigo/golf-tracker/pull/3) 的三案比較。HW-1c R1 的 [主要提交 2efb24a](https://github.com/golfamigo/golf-tracker/commit/2efb24aa55a98cdf2306b0feee6272ea1815c58f) 由 golfamigo 以 [PR #4](https://github.com/golfamigo/golf-tracker/pull/4) 送往 main。後續提交只補此交接單，審核以最新提交為準。
 - PRD v1.1、hardware_pins 為 draft-phase-3、enclosure_dims 為 draft，API 1.1 與事件欄位不變。僅修改 hardware/ 文件，未改 shared、韌體或 CAD。無原理圖定稿、佈局、下單或部署。
 
 ## 交付與驗收證據
@@ -18,7 +18,7 @@
 
 ## 驗證與交接狀態
 
-- Windows、PowerShell、Python 3，單一前景指令鏈。核對 T9 分組、六項數值與不等號、缺測及重測規則，並檢查五份 shared JSON、API 冪等鍵、機構草案與 C 尺寸推算、GPIO 及測試項、Markdown 表格與連結、公開路徑、Git 差異。檢查只驗文件與計算。
+- Windows、PowerShell、Python 3，單一前景指令鏈。核對 T9 分組、六項數值與不等號、缺測及重測規則，並檢查五份 shared JSON、API 冪等鍵、機構草案與 C 尺寸推算、GPIO 及測試項、Markdown 表格與連結、公開路徑、Git 差異。檢查通過，涵蓋 9 份 Markdown、87 個相對連結及 6 份變更文件。結果只驗證文件與計算。
 - 未執行韌體、軟體與 CAD 建置，本機未用 Docker。尚無實板、外殼及鏈路量測資料，T1–T9 均未實測。NFC 成品面 ≤1.5 mm、T8 六小時且餘量 ≥10%、USB 匯出、隔離及 UART0 救援均須另驗。
 - 交接時未合入主線。僅 GitHub 在有效核准與適用檢查通過後自動合併，合併後另記主線提交。無另留的未提交設計成果。
 
