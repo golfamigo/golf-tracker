@@ -1,6 +1,6 @@
 name: Enable reviewed merges
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, reopened, ready_for_review, synchronize]
 permissions: {}
@@ -10,7 +10,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'golfamigo' &&
       !github.event.pull_request.draft &&
-      contains(fromJSON('["role/hardware","role/software","role/firmware","role/mechanical","role/reviewer"]'), github.head_ref)
+      contains(fromJSON('["role/hardware","role/software","role/firmware","role/mechanical","role/reviewer"]'), github.event.pull_request.head.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
