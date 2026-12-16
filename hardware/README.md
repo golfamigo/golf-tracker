@@ -82,4 +82,4 @@ flowchart TB
 
 - [料件、替代及原廠依據](BOM.md) · [續航和電氣邊界](POWER.md) · [重算腳本](energy.py)
 - [測點、隔離、救援及 T1–T9](BRINGUP.md) · [腳位與電源 CR](CR-PINS.md) · [機構配合 CR](CR-ME.md)
-- [逐項會審及問題裁決清單](REVIEW.md)
+- [逐項會審及問題裁決清單](REVIEW.md) · [交接](HANDOFF.md)
