@@ -1,0 +1,4 @@
+*.epro2 binary
+*.pdf binary
+*.net text eol=lf
+*.csv text eol=lf

@@ -1,8 +1,14 @@
-# HW-1c ｜ Rev.1 單板架構與 C 案放行條件
+# HW-2 ｜ Rev.1 C 案原理圖（G2 送審）
+
+[EasyEDA Pro 原始專案](G2/GolfRev1.epro2) · [十頁 PDF](G2/GolfRev1.pdf) · [網表](G2/GolfRev1.net) · [實體腳表](G2/pins.csv) · [BOM CSV](G2/BOM.csv)
+
+[逐頁電路與計算](G2/DESIGN.md) · [自查及重現](G2/CHECKS.md) · [韌體逐腳及機構意見](G2/REVIEW.md) · [問題單](G2/ISSUES.md) · [交接](HANDOFF.md)
+
+G2 以原始專案為唯一電路來源。PDF 和網表供核閱。已做格式和連接檢查，EasyEDA Pro 桌面開檔、原生 ERC、封裝綁定仍待確認，尚不可轉板。
 
 **產品負責人已選定 C 案，待 [T9](BRINGUP.md) 放行，未實測。** 一台腰掛紀錄器、一位使用者。一片自製四層主板，裝 N16 模組、讀卡器、GNSS、IMU、充電與電源管理。另接 GNSS 與 NFC 成品天線、保護電池及溫度探頭，無開發板或另製介面板。板本身保留開發、量測及故障救援介面。
 
-基準 `main@27ded51`，`role/hardware`。依 [PRD v1.1](../docs/PRD.md)、[工程護欄](../AGENTS.md)、[腳位草案](../shared/hardware_pins.json) draft-phase-3 及 [機構草案](../shared/enclosure_dims.json) draft。兩份 CR 是 G1-01 的合約提案，原始合約仍有效，未鎖 GPIO、板框或孔位。本案止於架構，不含原理圖定稿、佈局、採購或實作驅動。
+基準 `main@52a98d4`，`role/hardware`，依 [PRD v1.1](../docs/PRD.md) 與[工程護欄](../AGENTS.md)。本 PR 將[腳位合約](../shared/hardware_pins.json) 由 draft-phase-3 升至 2.0.0，合入後生效。只以 C 案 68 × 44 mm 為板框基準，[機構合約](../shared/enclosure_dims.json) 留給機構另案維護。未佈局、未投板、未採購。
 
 **2026-12-17 HW-1c。** [PR #3](https://github.com/golfamigo/golf-tracker/pull/3) 的三案比較已合入基準。C 使用 ESP32-S3-WROOM-1-N16，PCB 68 × 44 × 1.6 mm，外殼 85 × 50 × 24 mm，含閉合背夾約厚 30 mm。[機構變更申請](CR-ME.md) 只提 C 的差異。機構另案維護 enclosure_dims，硬體簽核 pcb 與電氣欄位。
 

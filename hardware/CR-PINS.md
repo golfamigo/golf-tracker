@@ -23,14 +23,14 @@
 | F13 | imu.i2c_scl | 9 | 開漏雙向 | 同 F12，先 100 kHz，CS 與 SA0 均接 I，7-bit 0x19，避免內拉直流（D2） |
 | F14 | imu.int | 5 | 入 | INT1 推挽高有效、鎖存、弱下拉，淺睡電平喚醒 |
 | F15 | passive_buzzer_pwm | 14 | 出 | LEDC → 3.3 V 緩衝驅動被動壓電，100 kΩ 下拉，睡眠低 |
-| F16 | power.pwr_key | 4 | 入 | 常開按鍵接 AON，高有效，100 kΩ 下拉，RTC 喚醒後確認長按 |
+| F16 | power.pwr_key | 4 | 入 | 常開按鍵接 M（R47 後），高有效，100 kΩ 下拉，RTC 喚醒後確認長按 |
 | F17 | power.pwr_hold | 16 | 出 | 高保持 N 及 I 兩開關開啟，100 kΩ 下拉。**不切 MCU**，關機靠深睡 |
-| F18 | power.vbus_det | 2 | 入 | VBUS 比較器推挽，5 V 有效輸出 AON 高，RTC 喚醒，拔除低 |
+| F18 | power.vbus_det | 2 | 入 | VBUS 比較器推挽，5 V 有效輸出 M 高，RTC 喚醒，拔除低 |
 | F19 | power.battery_adc | 1 | 類比入 | ADC1_CH0，受保護電池端 220 kΩ / 220 kΩ 加 100 nF，4.20 V → 2.10 V，校準衰減後量測 |
 | F20 | power.usb_en1 | 21 | 出 | 新增，BQ24074 EN1，外下拉，重置低 |
 | F21 | power.usb_en2 | 38 | 出 | 新增，BQ24074 EN2，外下拉，重置低 |
 
-新增 `service`，`uart0_tx=43`、`uart0_rx=44`、`boot=0`、`reset="EN"`（非 GPIO）、`download_low=46`、`vref="sense_only_3v3"`，J3 只供治具。保留 strap 0/3/45/46，不用 26–37（含模組內部匯流排與其他記憶體變體）、39–42 JTAG。GPIO46 維持低或原生下拉。只用內部時基，不裝 32.768 kHz 晶體，故 15/16 可提用。SPI 先 1 MHz，mode 1，I2C_EN 接低。GNSS 預設 9600 8N1、1 Hz，核對到貨版本。ADC 等待至少 5τ ≈ 55 ms（含公差先等 70 ms） 後多筆校準，對照 BAT 測點，電量欄位為 mV。分壓在 AON 消失時須隔離，避免經 ADC 反灌。
+新增 `service`，`uart0_tx=43`、`uart0_rx=44`、`boot=0`、`reset="EN"`（非 GPIO）、`download_low=46`、`vref="sense_only_3v3"`，J3 只供治具。保留 strap 0/3/45/46，不用 26–37（含模組內部匯流排與其他記憶體變體）、39–42 JTAG。GPIO46 維持低或原生下拉。只用內部時基，不裝 32.768 kHz 晶體，故 15/16 可提用。SPI 先 1 MHz，mode 1，I2C_EN 接低。GNSS 預設 9600 8N1、1 Hz，核對到貨版本。ADC 等待至少 5τ ≈ 55 ms（含公差先等 70 ms）後多筆校準，對照 BAT 測點，電量欄位為 mV。Q7/Q8 在 M 消失時隔離分壓，避免經 ADC 反灌。
 
 ## 電源狀態審查面
 
@@ -47,6 +47,10 @@
 - EN1/EN2 按此順序，00 為 USB100，10 為 USB500，11 為 suspend，01 為外阻限流，正常流程不用。切換按 00 ↔ 10 ↔ 11，避免過渡到 01，硬體 ILIM 亦設保守上限。未知充電器一律 00，以電池補峰值。重啟、拔線回 00，休眠保持適用的電平。未接電池不保證由 100 mA 冷啟，救援用獨立限流電源。
 - 相關依據見 [料件與規格](BOM.md) 及 [驗證方式](BRINGUP.md)。GPIO19/20 的內建 PHY 供 OTG 裝置用，CDC 與唯讀 MSC 共存，不依賴 USB Serial/JTAG 同時可用。
 - D1 由韌體另案關閉開機自啟，現有建置旗標本 PR 未變更。D± 各自的 0 Ω 選焊位可拆離或改配阻尼，不另拉支線。D2 依 [LIS2DW12 DS11811 表 2 及 I²C 章](https://www.st.com/resource/en/datasheet/lis2dw12.pdf)，SA0 拉到感測器的 I 域，斷 I 時不得由 AON 反灌。D4 由硬體先保證安全預充，韌體只在 MCU 放行後決定同步及重試。
+
+## G2 共審
+
+[逐腳會審與硬體處置](G2/REVIEW.md) 適用 2.0.0。下方 G1-01 表保留歷次決策。
 
 ## 相容、生效與回復
 

@@ -184,6 +184,39 @@ def check():
                      "U13.3": "I", "U13.2": "I", "U11.20": "GND", "U2.15": "-",
                      "U8.3": "N_ON", "U9.3": "I_ON", "U10.3": "G_ON"}.items():
         require(terms[pin][-1] == net, pin)
+    for a, b in {
+        "R4": ("DM_C", "USB_DM"), "R5": ("DP_C", "USB_DP"),
+        "R15": ("EN1", "EN1_B"), "R17": ("EN2", "EN2_B"),
+        "R33": ("EN_LOCK", "EN"), "R53": ("HOLD", "N_ON"),
+        "R57": ("HOLD", "I_ON"), "R61": ("G_EN", "G_ON"),
+        "R64": ("BSS", "BSS_N"), "R65": ("SCK", "SCK_N"),
+        "R66": ("MOSI", "MOSI_N"), "R67": ("MISO", "MISO_N"),
+        "R68": ("IRQ", "IRQ_N"), "R76": ("GN_TX", "RXD_G"),
+        "R77": ("GN_RX", "TXD_G"), "R78": ("PPS", "PPS_G"),
+        "R80": ("SDA", "SDA_I"), "R82": ("SCL", "SCL_I"),
+        "R84": ("INT1", "INT_I"), "R89": ("PWM", "PWM_B"),
+    }.items():
+        require(tuple(terms[a + "." + p][-1] for p in "12") == b, a + " isolation")
+        require(parts[a][1]["Value"] == "0", a + " resistance")
+    for ref, mapping in {
+        "J1": {"A6": "DP_C", "B6": "DP_C", "A7": "DM_C", "B7": "DM_C"},
+        "U2": {4: "CE_N", 5: "EN2_B", 6: "EN1_B"},
+        "U11": {27: "IRQ_N", 29: "BSS_N", 30: "SCK_N", 31: "MOSI_N", 32: "MISO_N"},
+        "U12": {2: "TXD_G", 3: "RXD_G", 4: "PPS_G", 8: "G", 14: "VCC_RF"},
+        "U13": {1: "SCL_I", 4: "SDA_I", 12: "INT_I"},
+        "U14": {2: "PWM_B", 4: "DRV"}, "U6": {1: "DET", 6: "M"},
+        "SW1": {1: "M", 2: "SW_KEY"}, "R86": {1: "SW_KEY", 2: "KEY"},
+        "R45": {1: "ADC_TOP", 2: "ADC"}, "R46": {1: "ADC", 2: "GND"},
+        "J3": dict(enumerate("GND M TX0 RX0 BOOT EN STR46".split(), 1))
+    }.items():
+        for pad, net in mapping.items():
+            require(terms[f"{ref}.{pad}"][-1] == net, f"{ref}.{pad} endpoint")
+    bridges = {a["Function"].split()[0] for _, a in parts.values()
+               if a["Function"].endswith("current break")}
+    require(bridges == {"J_" + k for k in "USB BAT SYS AON M N I G BK ANT BZ".split()},
+            "measurement bridges")
+    for i in range(1, 86):
+        require(f"TP{i}.1" in terms and terms[f"TP{i}.1"][-1] != "-", f"TP{i}")
     print(f"{len(parts)} parts, {len(terms)} pins, {len(nets)} nets, {len(assigned)} GPIO")
     print(SOURCE.name, hashlib.sha256(SOURCE.read_bytes()).hexdigest())
 
