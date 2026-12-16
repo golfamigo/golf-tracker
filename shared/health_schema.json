@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GET /health v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message", "status", "postgresql", "postgis_version"],
+  "properties": {
+    "message": {"const": "Hello Golf Tracker"},
+    "status": {"enum": ["ok", "degraded"]},
+    "postgresql": {"enum": ["connected", "unavailable", "unconfigured"]},
+    "postgis_version": {"type": ["string", "null"], "minLength": 1}
+  },
+  "if": {"properties": {"status": {"const": "ok"}}},
+  "then": {"properties": {"postgresql": {"const": "connected"}, "postgis_version": {"type": "string"}}},
+  "else": {"properties": {"postgis_version": {"type": "null"}}}
+}

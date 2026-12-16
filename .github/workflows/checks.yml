@@ -1,0 +1,37 @@
+name: Project checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: golf-contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate public files and JSON contracts
+        run: |
+          python3 -I - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+
+          for name in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0"):
+              if not name:
+                  continue
+              p = Path(name)
+              if (p.name.startswith(".env") and p.name != ".env.example") or p.suffix.lower() in {".pem", ".key", ".p12", ".pfx"} or name == "docs/audit.md":
+                  raise SystemExit("Private file in change set")
+          for path in Path("shared").rglob("*.json"):
+              json.loads(path.read_text(encoding="utf8"))
+          for name in ("event_schema", "api_contract", "health_schema", "hardware_pins", "enclosure_dims"):
+              assert isinstance(json.loads(Path("shared", name + ".json").read_text()), dict)
+          PY
+      - name: Check shell syntax and Compose configuration
+        run: |
+          bash -n scripts/check_env.sh
+          docker compose config --quiet

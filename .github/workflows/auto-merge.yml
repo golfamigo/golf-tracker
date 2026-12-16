@@ -1,0 +1,31 @@
+name: Enable reviewed merges
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+permissions: {}
+jobs:
+  enable:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'golfamigo' &&
+      !github.event.pull_request.draft &&
+      contains(fromJSON('["role/hardware","role/software","role/firmware","role/mechanical","role/reviewer"]'), github.head_ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # No checkout or execution of PR content in this privileged workflow.
+      - name: Enable native auto-merge subject to protected main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_ID: ${{ github.event.pull_request.node_id }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .protected | grep -qx true
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.auto_merge == null')" = true ]; then
+            gh api graphql -f id="$PR_ID" -f query='mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:MERGE}){pullRequest{number}}}'
+          fi

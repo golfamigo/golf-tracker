@@ -1,0 +1,45 @@
+{
+  "status": "draft-phase-3",
+  "mcu": "ESP32-S3-WROOM-1-N16",
+  "flash_mb": 16,
+  "usb_otg": {
+    "dm": 19,
+    "dp": 20,
+    "functions": [
+      "MSC",
+      "CDC/WebSerial"
+    ]
+  },
+  "nfc": {
+    "part": "ST25R3916B",
+    "spi": {
+      "sck": null,
+      "mosi": null,
+      "miso": null,
+      "cs": null
+    },
+    "lpcd_irq": null
+  },
+  "gnss": {
+    "part": "ATGM336H-5N-31",
+    "uart_tx": null,
+    "uart_rx": null,
+    "pps": null,
+    "en": null,
+    "v_bckp": true
+  },
+  "imu": {
+    "part": "LIS2DW12",
+    "i2c_sda": null,
+    "i2c_scl": null,
+    "int": null
+  },
+  "passive_buzzer_pwm": null,
+  "power": {
+    "pwr_key": null,
+    "pwr_hold": null,
+    "vbus_det": null,
+    "vbus_wake": true,
+    "battery_adc": null
+  }
+}

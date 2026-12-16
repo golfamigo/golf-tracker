@@ -1,0 +1,10 @@
+{
+  "name": "golf-spatial-smoke",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node smoke.js"},
+  "dependencies": {
+    "@electric-sql/pglite": "latest",
+    "@electric-sql/pglite-postgis": "0.3.3"
+  }
+}

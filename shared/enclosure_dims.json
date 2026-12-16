@@ -1,0 +1,15 @@
+{
+  "status": "draft",
+  "units": "mm",
+  "pcb": {
+    "length": 60,
+    "width": 38,
+    "thickness": 1.6
+  },
+  "wall": 2,
+  "nfc_face": 1.5,
+  "nfc_diameter": 24,
+  "corner_radius": 4,
+  "clearance": 0.5,
+  "internal_height": 18
+}

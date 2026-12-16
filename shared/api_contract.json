@@ -1,0 +1,86 @@
+{
+  "version": "1.1",
+  "method": "POST",
+  "path": "/api/v1/events",
+  "transport": "HTTPS",
+  "auth_any_of": [
+    {
+      "Authorization": "Bearer <token>"
+    },
+    {
+      "X-API-Key": "<api_key>"
+    }
+  ],
+  "content_type": "application/json",
+  "idempotency_key": [
+    "device_id",
+    "boot_id",
+    "seq"
+  ],
+  "request": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "device_id",
+      "events"
+    ],
+    "properties": {
+      "device_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "events": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "event_schema.json"
+        }
+      }
+    }
+  },
+  "response_200": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "device_id",
+      "ack"
+    ],
+    "properties": {
+      "device_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "ack": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "boot_id",
+            "seq"
+          ],
+          "properties": {
+            "boot_id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "semantics": "ACK only after durable commit, including identical retries. Match device and submitted keys. Keep all unacknowledged events pending. Reject conflicting payloads with 409. No ACK on non-200.",
+  "errors": {
+    "400": "invalid batch",
+    "401": "invalid credentials",
+    "409": "key conflict",
+    "503": "retry later"
+  }
+}
