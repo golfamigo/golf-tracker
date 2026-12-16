@@ -1,10 +1,10 @@
 # CR-HW-01 ｜ 腳位與電源行為變更申請
 
-硬體開發 · HW-1b · G1-01 · 2026-12-17 · 依 [變更申請](../templates/CHANGE_REQUEST.md)、PRD §2、§4、N16。基準 `5be0315` 的 [hardware_pins.json](../shared/hardware_pins.json) 仍為 `draft-phase-3`。這是送審差異，未生效、未實測。未變更產品需求。硬體維護 hardware_pins，韌體共審。
+硬體開發 · HW-2 · 2026-12-17 · 依 [變更申請](../templates/CHANGE_REQUEST.md)、PRD §2、§4、N16。`main@52a98d4` 的 `draft-phase-3` → 本 PR [hardware_pins.json](../shared/hardware_pins.json) `version=2.0.0`、`status=rev1-g2`。硬體維護，韌體共審。以下為 C 案原理圖的腳位定義，待 G2 核准合入才生效，未實測。產品需求不變。
 
-## 擬議差異
+## G2 差異
 
-保留四顆主件、16 MB、USB 功能及 19/20、`gnss.v_bckp=true`、`power.vbus_wake=true`。依 [M3 更正](M3.md)，ESP32-S3-WROOM-1U-N16 搭 AIWF017 只作 B 比較案。兩款都保留 16 MB、無 PSRAM、同一組 GPIO 與救援介面。若採 1U，須在合約另案明列 mcu 型號與外接天線，不能直接用現有 WROOM-1 的料號或焊盤資料替代。以下用 MCU 視角，GPIO 號非模組焊盤號。AON 為電池或 USB 供應的常開 3.3 V，N、I、G 為各自 3.3 V 負載開關後的 NFC、IMU、GNSS。I/O 皆 3.3 V，共地。除「原值」及「新增」外，現值均 null。上拉、下拉均指外部電阻，阻值待 G2 檢查。上電及復位以外部偏壓提供安全狀態。
+保留四顆主件、16 MB、USB 功能及 19/20、`gnss.v_bckp=true`、`power.vbus_wake=true`。依 [M3 更正](M3.md)，ESP32-S3-WROOM-1U-N16 搭 AIWF017 只作 B 比較案。兩款都保留 16 MB、無 PSRAM、同一組 GPIO 與救援介面。若採 1U，須在合約另案明列 mcu 型號與外接天線，不能直接用現有 WROOM-1 的料號或焊盤資料替代。以下用 MCU 視角，GPIO 號非模組焊盤號。AON 為電池或 USB 供應的常開 3.3 V，N、I、G 為各自 3.3 V 負載開關後的 NFC、IMU、GNSS。I/O 皆 3.3 V，共地。除「原值」及「新增」外，基準均為 null。上拉、下拉均指外部電阻。M 為 AON 經 J_M 後的同一電位，KEY、DET 與救援 Vref 跟隨 M。上電及復位以外部偏壓提供安全狀態。
 
 | ID | 欄位 | GPIO | 方向 | 電氣、開機與睡眠約定 |
 |---|---|---:|---|---|
@@ -30,7 +30,7 @@
 | F20 | power.usb_en1 | 21 | 出 | 新增，BQ24074 EN1，外下拉，重置低 |
 | F21 | power.usb_en2 | 38 | 出 | 新增，BQ24074 EN2，外下拉，重置低 |
 
-救援另提新增 `service` 文件欄位，TX0=43、RX0=44、BOOT=0、RESET=EN（非 GPIO），只供治具。保留 strap 0/3/45/46，不用 26–37（含模組內部匯流排與其他記憶體變體）、39–42 JTAG。GPIO46 維持低或原生下拉。只用內部時基，不裝 32.768 kHz 晶體，故 15/16 可提用。SPI 先 1 MHz，mode 1，I2C_EN 接低。GNSS 預設 9600 8N1、1 Hz，核對到貨版本。ADC 等待至少 5τ ≈ 55 ms 後多筆校準，對照 BAT 測點，電量欄位為 mV。分壓在 AON 消失時須隔離，避免經 ADC 反灌。
+新增 `service`，`uart0_tx=43`、`uart0_rx=44`、`boot=0`、`reset="EN"`（非 GPIO）、`download_low=46`、`vref="sense_only_3v3"`，J3 只供治具。保留 strap 0/3/45/46，不用 26–37（含模組內部匯流排與其他記憶體變體）、39–42 JTAG。GPIO46 維持低或原生下拉。只用內部時基，不裝 32.768 kHz 晶體，故 15/16 可提用。SPI 先 1 MHz，mode 1，I2C_EN 接低。GNSS 預設 9600 8N1、1 Hz，核對到貨版本。ADC 等待至少 5τ ≈ 55 ms（含公差先等 70 ms） 後多筆校準，對照 BAT 測點，電量欄位為 mV。分壓在 AON 消失時須隔離，避免經 ADC 反灌。
 
 ## 電源狀態審查面
 
@@ -50,7 +50,7 @@
 
 ## 相容、生效與回復
 
-現行 null 照舊，不供驅動引用。新增欄位可能破壞嚴格讀者。依裁決由硬體起草、韌體共審，Phase 3 核對原理圖、模組焊盤與啟動態，另案先改 shared JSON、版號及檢查，再同步 HAL、治具及設計。對舊版缺欄位須明報不支援，禁止猜腳或預設 GPIO0。若啟動、喚醒、雙罰桿、反灌、USB 或救援驗證失敗，退回草案，重新審查新版本，製板前可重分配，製板後需跳線或改板。
+本 PR 先改 JSON，17 個 null 改為整數，保留 USB 既有兩腳，新增 EN1/2、service 和 version。嚴格 schema 或假設 null 的讀者須升版。`gnss.part` 沿用系列字串，C90770 原廠標記 5N31，依 [實體腳表](G2/pins.csv) 第 9 頁核對。用 `python hardware/G2/check.py` 核對 U7、[網表](G2/GolfRev1.net) 與 JSON。合入後韌體另 PR 依 2.0.0 更新 HAL、治具、USB 啟動及 native 測試。對舊版缺欄位須明報不支援，禁止猜腳或預設 GPIO0。若啟動、喚醒、雙罰桿、反灌、USB 或救援驗證失敗，退回草案，重新審查新版本，製板前可重分配，製板後需跳線或改板。
 
 | 受影響角色 | 審查版本 | 結論與證據 | 未決項目 |
 |---|---|---|---|

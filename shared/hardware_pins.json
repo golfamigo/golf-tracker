@@ -1,5 +1,6 @@
 {
-  "status": "draft-phase-3",
+  "version": "2.0.0",
+  "status": "rev1-g2",
   "mcu": "ESP32-S3-WROOM-1-N16",
   "flash_mb": 16,
   "usb_otg": {
@@ -13,33 +14,43 @@
   "nfc": {
     "part": "ST25R3916B",
     "spi": {
-      "sck": null,
-      "mosi": null,
-      "miso": null,
-      "cs": null
+      "sck": 12,
+      "mosi": 11,
+      "miso": 13,
+      "cs": 10
     },
-    "lpcd_irq": null
+    "lpcd_irq": 6
   },
   "gnss": {
     "part": "ATGM336H-5N-31",
-    "uart_tx": null,
-    "uart_rx": null,
-    "pps": null,
-    "en": null,
+    "uart_tx": 17,
+    "uart_rx": 18,
+    "pps": 7,
+    "en": 15,
     "v_bckp": true
   },
   "imu": {
     "part": "LIS2DW12",
-    "i2c_sda": null,
-    "i2c_scl": null,
-    "int": null
+    "i2c_sda": 8,
+    "i2c_scl": 9,
+    "int": 5
   },
-  "passive_buzzer_pwm": null,
+  "passive_buzzer_pwm": 14,
   "power": {
-    "pwr_key": null,
-    "pwr_hold": null,
-    "vbus_det": null,
+    "pwr_key": 4,
+    "pwr_hold": 16,
+    "vbus_det": 2,
     "vbus_wake": true,
-    "battery_adc": null
+    "battery_adc": 1,
+    "usb_en1": 21,
+    "usb_en2": 38
+  },
+  "service": {
+    "uart0_tx": 43,
+    "uart0_rx": 44,
+    "boot": 0,
+    "reset": "EN",
+    "download_low": 46,
+    "vref": "sense_only_3v3"
   }
 }
