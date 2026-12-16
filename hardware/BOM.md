@@ -6,11 +6,11 @@
 |---|---|---|---:|---|
 | MCU ×1 | Espressif ESP32-S3-WROOM-1-N16 | [C2913199](https://jlcpcb.com/partdetail/C2913199) | 2189 / 1878 | N16R8 [C2913202](https://jlcpcb.com/partdetail/C2913202) 23117 / 17880，仍 16 MB，PSRAM、35–37、溫限、映像及合約重審 |
 | NFC ×1 | ST ST25R3916B-AQWT | [C5267436](https://jlcpcb.com/partdetail/C5267436) | 794 / 736 | ST25R3916-AQWT，非 B 版，須驗 WU 暫存器、驅動、匹配、勘誤及合約 |
-| NFC 時鐘 ×1 | TKD SX32Y027120BC1T001，27.12 MHz、12 pF | [C337682](https://jlcpcb.com/partdetail/C337682) | 24039 / 23974 | TXC 7M27100009 [C90919](https://jlcpcb.com/partdetail/C90919) 646 / 627，10 pF，重配負載及驗 ESR、冷啟與低壓起振。LIMING [C2981691](https://jlcpcb.com/partdetail/C2981691) 0 / 0 不列首選 |
+| NFC 時鐘 ×1 | TKD SX32Y027120BC1T001，27.12 MHz、12 pF | [C337682](https://jlcpcb.com/partdetail/C337682) | 24039 / 23974 | TXC 7M27100009 [C90919](https://jlcpcb.com/partdetail/C90919) 646 / 627，10 pF，重配負載及驗 ESR、冷啟與低壓起振 |
 | GNSS ×1 | 中科微 ATGM336H-5N31 | [C90770](https://jlcpcb.com/partdetail/C90770) | 2500 / 2215 | 合約寫 5N-31，採買先按原廠型號表驗標籤、星系、18 腳、電壓及批次預設。5N-71 需再驗訊息、功耗、天線及合約 |
 | IMU ×1 | ST LIS2DW12TR | [C189624](https://jlcpcb.com/partdetail/C189624) | 26905 / 25860 | LIS2DH12TR，驅動、封裝、INT 和功耗重審，禁以相似尾碼代 ST |
 | 充電及電源路徑 ×1 | TI BQ24074RGTR | [C54313](https://jlcpcb.com/partdetail/C54313) | 5808 / 5600 | BQ24074RGTT 先核捲帶，再核相同 RGT 腳位 |
-| 3.3 V 升降壓 ×1 | TI TPS63020DSJR | [C15483](https://jlcpcb.com/partdetail/C15483) | 12883 / 11861 | 固定版 TPS63021DSJR [C202140](https://jlcpcb.com/partdetail/C202140) 0 / 0 須改 FB。TPS63070RNMR [C109322](https://jlcpcb.com/partdetail/C109322) 17812 / 16520 須重設封裝及迴路 |
+| 3.3 V 升降壓 ×1 | TI TPS63020DSJR | [C15483](https://jlcpcb.com/partdetail/C15483) | 12883 / 11861 | TPS63070RNMR [C109322](https://jlcpcb.com/partdetail/C109322) 17812 / 16520 須重設封裝及迴路 |
 | 屏蔽功率電感 ×1 | YJYCOIN YSMC0420V-1R5M | [C19630740](https://jlcpcb.com/partdetail/C19630740) | 2351 / 2300 | Coilcraft XFL4020-152ML，核 1.5 µH、飽和、DCR、溫升及高度 |
 | N、I、G 各 ×1 | TI TPS22918DBVR | [C131941](https://jlcpcb.com/partdetail/C131941) | 13665 / 12217 | TPS22918DBVT，核包裝及 CT/QOD。僅開關，無獨立過流保護 |
 | VBUS 及低電開機判斷 ×2 | TI TLV3012BIDBVR | [C20345924](https://jlcpcb.com/partdetail/C20345924) | 262 / 170 | TLV3011B 開漏型需外拉，重核極性、閾值與失電行為 |
@@ -22,18 +22,21 @@
 | PWM 緩衝 ×1 | TI SN74LVC1G125DBVR | [C23654](https://jlcpcb.com/partdetail/C23654) | 24017 / 23200 | 1G126，改 OE 極性並驗電流 |
 | 被動壓電 ×1 | Murata PKLCS1212E4001-R1 | [C113159](https://jlcpcb.com/partdetail/C113159) | 7129 / 6993 | 同系列不同共振點的外驅型，重校高低音、密封後聲壓及高度，禁止改有源單音 |
 
-## M3 補查 · 2026-12-17
+## M3 即時查核 · 2026-12-17 台北時間
 
-同一台只裝 A、B 其中之一。下表仍分列 JLCPCB 海外庫存與可預購數。1U 板上的 Wi-Fi 座已含在模組內，原 BOM 的 C88373 仍專供 GNSS。
+A、B 擇一。逐一查 JLCPCB 公開料件詳頁，三者料號、型號相符，供貨狀態均為 `InStock`。庫存是當次頁面值，非鎖料。價格取相同 30–99 件區間的 `productPrice`，幣別 USD，未計其他共用零件、損耗、手工、板費、稅運。原表 MCU 為 A，請勿重複計數。GNSS 另有 C88373，1U 的 Wi-Fi 座已在模組上。
 
-| 案別與料號 | JLCPCB 編號 | 庫存 / 可預購 | 供料與替代條件 |
-|---|---|---:|---|
-| A · ESP32-S3-WROOM-1-N16 ×1 | [C2913199](https://jlcpcb.com/partdetail/C2913199) | 2189 / 1878 | 板載天線，無另購 Wi-Fi 料件 |
-| B · ESP32-S3-WROOM-1U-N16 ×1 | [C2980298](https://jlcpcb.com/partdetail/C2980298) | 2639 / 2492 | 同 SoC、16 MB、無 PSRAM。與 A 互為方案，不能只替換料號，須核模組封裝、天線座、線材及合約 |
-| B · Taoglas FXP75.07.0045B ×1，含線 | [C6625182](https://jlcpcb.com/partdetail/C6625182) | 0 / 0 | [DigiKey 4503578](https://www.digikey.com/en/products/detail/taoglas-limited/FXP75-07-0045B/4503578) 搜尋快照 1598 件，未確認即時庫存。另購後裝，未放行 |
+| 方案與每台料號 | JLCPCB | 海外庫存 / 可預購 | 每件 USD | 裝配與替代 |
+|---|---|---:|---:|---|
+| A · Espressif ESP32-S3-WROOM-1-N16 ×1 | [C2913199](https://jlcpcb.com/partdetail/C2913199) | 2189 / 1878 | 3.9783 | 板載天線，無新增 Wi-Fi 料件 |
+| B · Espressif ESP32-S3-WROOM-1U-N16 ×1 | [C2980298](https://jlcpcb.com/partdetail/C2980298) | 2639 / 2492 | 3.5628 | 同 SoC、16 MB、無 PSRAM，須配下列天線，板框與焊盤另核 |
+| B · MyAntenna AIWF017 ×1，含線、接頭及背膠 | [C22467629](https://jlcpcb.com/partdetail/C22467629) | 112 / 112 | 0.3177 | 殼內後裝，不進爐。缺貨或規格變更即撤下 B，回 A 須重審板框與合約 |
 
-- [Espressif §10.2](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) 建議 2.4 GHz、50 Ω、最大增益不超過 2.33 dBi，第一代 U.FL／MHF I 相容座。不同天線型式或增益須再核測試適用性。
-- [Taoglas 規格書 Rev F，頁 1、4](https://www.taoglas.com/datasheets/FXP75.07.0045B.pdf) 列 5.9 × 4.1 × 0.24 mm、45 mm 同軸、MHF I、50 Ω、峰值 0.84 dBi。但 [原廠產品頁](https://www.taoglas.com/product/atom-fxp75-2-4ghz-flex-super-micro-pcb-antenna/) 及經銷頁另列 2.5 dBi。建議先向供應方核對交貨版最大增益，不能直接認定符合 2.33 dBi。另一做法是改評 [Ebyte TX2400-FPC-2509](https://www.cdebyte.com/products/TX2400-FPC-2509/1)，標示 2 dBi、50 Ω、IPEX-1，25 × 9 mm、線長 100 mm，庫存未核得。誤選有收訊、測試適用性及裝配風險。天線可更換，換型須重驗淨空、插合與 T9。
+### AIWF017 適配依據
+
+- [Espressif WROOM-1U §10.2](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) 建議 2.4 GHz、50 Ω、第一代 U.FL／MHF I 相容接頭，最大增益不超過 2.33 dBi。
+- [MyAntenna 規格書 p.1、3、4](https://atta.szlcsc.com/upload/public/pdf/source/20240625/7A9B456F488AF5509829739D26A1605C.pdf) 與 [Aboosty 同料號產品頁](https://www.aboosty.com/product/aiwf017-adhesive-2-4g-wifi-embedded-fpc-antenna-37-4-x-17-5-mm/) 均列 **2400–2500 MHz、峰值 1.65 dBi**，50 Ω、IPEX 1。圖面為 37.4 ±0.2 × 17.5 ±0.2 × 1.4，Ø1.13 同軸長 65 ±2，VSWR 最大 3。料號及尺寸對應 [LCSC C22467629](https://www.lcsc.com/product-detail/C22467629.html)。
+- 公布峰值低於 2.33 達 0.68 dB。資料表標為典型上至 1.65，未提供逐批最大值保證。原廠測試例為單極，AIWF017 為偶極，不能據此推定整機已通過測試。採用前須核交貨版最大值、型式適用性、插合、彎徑與實裝 [T9](BRINGUP.md)。B 僅為符合本輪公開規格及現貨篩選的比較案。
 
 ## 板外裝配件
 

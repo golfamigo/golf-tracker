@@ -1,10 +1,10 @@
 # CR-HW-01 ｜ 腳位與電源行為變更申請
 
-硬體開發 · HW-1 · G1-01 · 2026-12-17 退件修訂 · 依 [變更申請](../templates/CHANGE_REQUEST.md)、PRD §2、§4、N16。基準 `a895f69` 的 [hardware_pins.json](../shared/hardware_pins.json) 仍為 `draft-phase-3`。這是送審差異，未生效、未實測。未變更產品需求。硬體維護 hardware_pins，韌體共審。
+硬體開發 · HW-1b · G1-01 · 2026-12-17 · 依 [變更申請](../templates/CHANGE_REQUEST.md)、PRD §2、§4、N16。基準 `5be0315` 的 [hardware_pins.json](../shared/hardware_pins.json) 仍為 `draft-phase-3`。這是送審差異，未生效、未實測。未變更產品需求。硬體維護 hardware_pins，韌體共審。
 
 ## 擬議差異
 
-保留四顆主件、16 MB、USB 功能及 19/20、`gnss.v_bckp=true`、`power.vbus_wake=true`。依 M3，ESP32-S3-WROOM-1U-N16 只作 60 mm 比較案。兩款都保留 16 MB、無 PSRAM、同一組 GPIO 與救援介面。若採 1U，須在合約另案明列 mcu 型號與外接天線，不能直接用現有 WROOM-1 的料號或焊盤資料替代。以下用 MCU 視角，GPIO 號非模組焊盤號。AON 為電池或 USB 供應的常開 3.3 V，N、I、G 為各自 3.3 V 負載開關後的 NFC、IMU、GNSS。I/O 皆 3.3 V，共地。除「原值」及「新增」外，現值均 null。上拉、下拉均指外部電阻，阻值待 G2 檢查。上電及復位以外部偏壓提供安全狀態。
+保留四顆主件、16 MB、USB 功能及 19/20、`gnss.v_bckp=true`、`power.vbus_wake=true`。依 [M3 更正](M3.md)，ESP32-S3-WROOM-1U-N16 搭 AIWF017 只作 B 比較案。兩款都保留 16 MB、無 PSRAM、同一組 GPIO 與救援介面。若採 1U，須在合約另案明列 mcu 型號與外接天線，不能直接用現有 WROOM-1 的料號或焊盤資料替代。以下用 MCU 視角，GPIO 號非模組焊盤號。AON 為電池或 USB 供應的常開 3.3 V，N、I、G 為各自 3.3 V 負載開關後的 NFC、IMU、GNSS。I/O 皆 3.3 V，共地。除「原值」及「新增」外，現值均 null。上拉、下拉均指外部電阻，阻值待 G2 檢查。上電及復位以外部偏壓提供安全狀態。
 
 | ID | 欄位 | GPIO | 方向 | 電氣、開機與睡眠約定 |
 |---|---|---:|---|---|
@@ -56,4 +56,4 @@
 |---|---|---|---|
 | 硬體 | G1-01 | 方向及保留腳位提案如上 | 量測與 G2 核對 |
 | 韌體 | G1-01 | [逐項記錄](REVIEW.md) | 依該表處置 |
-| 審核工作者 | G1-01 · `86133f6` · 2026-12-17 | [PR #2 裁決](https://github.com/golfamigo/golf-tracker/pull/2#pullrequestreview-6376539583)。M3 原框比較 1 與 1U，兩案均不達才提 72 mm 交產品負責人。D1 關自啟，確認 VBUS → 註冊 CDC 與唯讀 MSC → 啟 USB，D± 各留 0 Ω。D4 硬體欠壓延遲與預充、限次退避、無主機不升檔。D2 採 F13 的 0x19，D3、D5–D12 採 [會審建議](REVIEW.md) | 硬體維護、韌體共審。另案更新 shared 及版本，新 head 待複審 |
+| 審核工作者 | G1-01 · `86133f6` · 2026-12-17 | [PR #2 裁決](https://github.com/golfamigo/golf-tracker/pull/2#pullrequestreview-6376539583)。M3 尺寸條件由 HW-1b 取代，兩案均沿用本腳位提案。D1 關自啟，確認 VBUS → 註冊 CDC 與唯讀 MSC → 啟 USB，D± 各留 0 Ω。D4 硬體欠壓延遲與預充、限次退避、無主機不升檔。D2 採 F13 的 0x19，D3、D5–D12 採 [會審建議](REVIEW.md) | 硬體維護、韌體共審。另案更新 shared 及版本，M3 新提案待審 |
