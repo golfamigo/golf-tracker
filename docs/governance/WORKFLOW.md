@@ -13,6 +13,11 @@
 3. GitHub 自動化依核准及適用檢查結果合併至 main。沒有有效核准、檢查未通過、存在衝突或自動化不可用時保留待合併狀態，任何角色均不得手動代替。衝突交原開發者處理。
 4. 依[交接規範](HANDOFF.md)傳遞主線版本與未決事項。產品最終驗收由產品負責人執行。合併不自動授權部署、遷移、下單或製造。
 
-## 啟用狀態
+## GitHub 合併流程
 
-本文件定義協作規則。主線為 main。角色分支為 role/reviewer、role/hardware、role/software、role/firmware、role/mechanical。審核身分見 .github/CODEOWNERS。獨立 Worktree 不會隔離登入憑證。以實際 PR 驗證未核准時阻擋、核准且符合條件後自動合併。文件本身不會建立或啟用這些設定。
+主線為 main。角色分支為 role/reviewer、role/hardware、role/software、role/firmware、role/mechanical。獨立 Worktree 不會隔離登入憑證。
+
+1. 開發者使用 golfamigo 從本庫角色分支提出 PR，目標為 main。草稿轉為 Ready for review 後才排入自動合併。
+2. golf-contracts 檢查基本檔案限制、JSON、Shell 與 Compose 設定。各領域驗收及跨領域意見另附於 PR。
+3. 審核者使用 .github/CODEOWNERS 指定的 jctixtw-star 帳號，核對最新提交、驗收證據與討論。用 Request changes 退件，或在通過時用 Approve 核准。不得以一般留言代替核准。
+4. 只由 GitHub 自動合併。若主線已前進，開發者先將 main 合併至自己的分支再推送，重新檢查及審核。合併後保留長期分支。
