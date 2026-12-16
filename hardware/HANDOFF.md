@@ -4,7 +4,8 @@
 
 ## 版本與範圍
 
-- `role/hardware` 專屬 Worktree，基準 [main@5be0315](https://github.com/golfamigo/golf-tracker/commit/5be0315edc8018a476a7f4ff693b2aaedefcf309) 為 [PR #2](https://github.com/golfamigo/golf-tracker/pull/2) 的合併提交。審查版 H1b-R2，提交與送審狀態以本次 PR 最新 head 為準。
+- `role/hardware` 專屬 Worktree，基準 [main@5be0315](https://github.com/golfamigo/golf-tracker/commit/5be0315edc8018a476a7f4ff693b2aaedefcf309) 為 [PR #2](https://github.com/golfamigo/golf-tracker/pull/2) 的合併提交。審查版 H1b-R2 的設計與會審記錄在 [dc5c65c](https://github.com/golfamigo/golf-tracker/commit/dc5c65ccef18c202e24f33dad43e53e6e4a36ef4)。
+- [PR #3](https://github.com/golfamigo/golf-tracker/pull/3) 由 golfamigo 提至 main，後續交接提交只補此單。送審包無另外留在本機的未提交成果。交接時尚未合併，自動合併須待審核與檢查，最新狀態以 PR 為準。
 - PRD v1.1、hardware_pins 為 draft-phase-3、enclosure_dims 為 draft，事件與 API 不變。僅改 hardware/。無跨目錄修改、合約寫入、原理圖定稿、佈局、下單或部署。
 
 ## 完成項目與證據
@@ -18,8 +19,9 @@
 
 ## 驗證及未完成事項
 
-- Windows、PowerShell、Python 3，單一前景指令鏈。核 `python -I hardware/energy.py`、五份 JSON、兩份草案版本、17 個 null 欄位、兩條固定 USB、兩個新增訊號、21 個 GPIO 無重複，並檢查事件欄位及 F/S/M/D/T 覆蓋。另核兩案板面、三向淨空計算、線長、料價、SVG 結構與比例、表格、相對連結、公開檔案路徑及 Git 差異。
+- Windows、PowerShell、Python 3，單一前景指令鏈。以下檢查通過，包括 `python -I hardware/energy.py`、五份 JSON、兩份草案版本、17 個 null 欄位、兩條固定 USB、兩個新增訊號、21 個 GPIO 無重複，並檢查事件欄位及 F/S/M/D/T 覆蓋。另核兩案板面、三向淨空計算、線長、料價、SVG 結構與比例、表格、相對連結、公開檔案路徑及 Git 差異。9 份 Markdown 共 79 個相對連結，10 個差異檔案均在 hardware/。
 - Graphify 雲端未列本庫，改以指定檔案和 Git 差異核對。JLCPCB 詳頁直接查核，庫存可能變動。未改韌體、軟體或 CAD，未執行其建置，未用 Docker。
+- 韌體唯讀代理對 H1b-R2 無新增介面異議，原 USB 啟動、低電預充、喚醒及救援條件維持。
 - [機構唯讀代理](REVIEW.md) 初次指出 B 跨板及貼面干涉，修訂平端蓋、線槽和收線方向後附條件同意送審。爬升僅餘 0.46，插頭、線長公差、卸力與拆裝仍待試樣。A 尾腔與肩部須驗三軸淨空。兩案均未完成 CAD、公差模擬、試裝、熱、射頻、續航、腰掛、量測及救援實測。
 
 ## 接手順序
