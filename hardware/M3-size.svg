@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="202mm" height="149mm" viewBox="0 0 202 149" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" role="img" aria-labelledby="title desc">
   <title id="title">HW-1b 腰掛外形比較，正面與側面同尺度</title>
-  <desc id="desc">A 板載天線，外形 95 × 54 × 37 毫米，含扣約厚 41。B 外接天線，外形 85 × 50 × 24 毫米，含扣約厚 30。斜肩和扣形只示意占用範圍。</desc>
+  <desc id="desc">A 板載天線，外形 95 × 54 × 37 毫米，含扣約厚 41。B 外接天線，外形 85 × 50 × 24 毫米，含扣約厚 30。C 板載天線薄殼，板與 A 相同，外形與 B 相同。斜肩和扣形只示意占用範圍。</desc>
   <style>
     text {font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:3.3px;fill:#163348}
     .h {font-size:5px;font-weight:bold}
@@ -11,13 +11,21 @@
     .rf {fill:#f7daaa;stroke:#ae6416;stroke-width:.24}
     .center {text-anchor:middle}
   </style>
-  <rect width="202" height="149" fill="white"/>
-  <text x="5" y="8" class="h">A　板載天線</text>
-  <text x="111" y="8" class="h">B　殼內外接天線</text>
-  <text x="5" y="14">95 × 54 × 37 mm　含扣厚約 41</text>
-  <text x="111" y="14">85 × 50 × 24 mm　含扣厚約 30</text>
-  <path d="M105 4V120" stroke="#a6bdc8" stroke-width=".25"/>
-  <g transform="translate(5 20)">
+  <rect width="210" height="297" fill="white"/>
+  <text x="12" y="15" class="h">HW-1b　腰掛外形試戴</text>
+  <text x="12" y="22" class="sub">上排正面，下排側面。長 × 寬 × 厚，單位 mm。外形為規格書估算，未實測。</text>
+  <text x="158" y="15" class="sub">H1b-R3　　A4 / 1:1</text>
+  <path d="M12 26H198M12 154H198M12 262H198" stroke="#a6bdc8" stroke-width=".25" fill="none"/>
+  <text x="41" y="34" class="h center">A　板載天線</text>
+  <text x="41" y="40" class="center">95 × 54 × 37</text>
+  <text x="41" y="46" class="center sub">尾部擴大，含扣厚約 41</text>
+  <text x="105" y="34" class="h center">B　殼內外接天線</text>
+  <text x="105" y="40" class="center">85 × 50 × 24</text>
+  <text x="105" y="46" class="center sub">端蓋貼片，含扣厚約 30</text>
+  <text x="169" y="34" class="h center">C　板載天線薄殼</text>
+  <text x="169" y="40" class="center">85 × 50 × 24</text>
+  <text x="169" y="46" class="center sub">沿用 A 板，含扣厚約 30</text>
+  <g transform="translate(14 52)">
     <path class="outline" d="M2 0H52V48L54 55V95H0V55L2 48Z"/>
     <rect class="rf" x="2" y="55" width="50" height="38"/>
     <path class="board" d="M5 3H19V11H35V3H49V71H5Z"/>
@@ -28,17 +36,7 @@
     <circle cx="23" cy="27" r="12" fill="#fff" stroke="#217862" stroke-width=".35"/>
     <text x="23" y="28" class="center">NFC</text>
   </g>
-  <g transform="translate(62 20)">
-    <rect x="0" y="7" width="6" height="36" class="clip"/>
-    <path class="outline" d="M6 0H30V48L40.5 55V95H3.5V55L6 48Z"/>
-    <rect class="rf" x="5.5" y="55" width="33" height="38"/>
-    <rect class="board" x="19.9" y="11" width="1.6" height="60"/>
-    <rect x="21.5" y="71" width=".8" height="6" fill="#aa5e0c"/>
-    <text x="22" y="87" class="center">淨高 33</text>
-    <text x="13" y="27" class="center">背</text>
-    <text x="25.8" y="27" class="center">前</text>
-  </g>
-  <g transform="translate(111 20)">
+  <g transform="translate(80 52)">
     <rect class="outline" width="50" height="85"/>
     <path class="board" d="M3 3H17V11H33V3H47V63H3Z"/>
     <rect class="rf" x="2" y="63" width="46" height="20"/>
@@ -49,7 +47,27 @@
     <circle cx="21" cy="27" r="12" fill="#fff" stroke="#217862" stroke-width=".35"/>
     <text x="21" y="28" class="center">NFC</text>
   </g>
-  <g transform="translate(167 20)">
+  <g transform="translate(144 52)">
+    <rect class="outline" width="50" height="85"/>
+    <rect class="rf" x="2" y="55" width="46" height="28"/>
+    <path class="board" d="M3 3H17V11H33V3H47V71H3Z"/>
+    <rect x="16" y="71" width="18" height="6" fill="#aa5e0c"/>
+    <text class="center" x="25" y="80.9">尾空 6</text>
+    <text class="center" x="25" y="46">PCB 68 × 44</text>
+    <circle cx="21" cy="27" r="12" fill="#fff" stroke="#217862" stroke-width=".35"/>
+    <text x="21" y="28" class="center">NFC</text>
+  </g>
+  <g transform="translate(20.75 161)">
+    <rect x="0" y="7" width="6" height="36" class="clip"/>
+    <path class="outline" d="M6 0H30V48L40.5 55V95H3.5V55L6 48Z"/>
+    <rect class="rf" x="5.5" y="55" width="33" height="38"/>
+    <rect class="board" x="19.9" y="11" width="1.6" height="60"/>
+    <rect x="21.5" y="71" width=".8" height="6" fill="#aa5e0c"/>
+    <text x="22" y="87" class="center">淨高 33</text>
+    <text x="13" y="27" class="center">背</text>
+    <text x="25.8" y="27" class="center">前</text>
+  </g>
+  <g transform="translate(90 161)">
     <rect x="0" y="7" width="6" height="36" class="clip"/>
     <rect class="outline" x="6" width="24" height="85"/>
     <rect class="board" x="19.9" y="11" width="1.6" height="52"/>
@@ -59,16 +77,22 @@
     <text x="25.8" y="27" class="center">前</text>
     <text x="18" y="74" class="center">尾槽</text>
   </g>
-  <g class="center">
-    <text x="32" y="121">正面</text><text x="82" y="121">側面</text>
-    <text x="136" y="111">正面</text><text x="182" y="111">側面</text>
+  <g transform="translate(154 161)">
+    <rect x="0" y="7" width="6" height="36" class="clip"/>
+    <rect class="outline" x="6" width="24" height="85"/>
+    <rect class="rf" x="8" y="55" width="20" height="28"/>
+    <rect class="board" x="19.9" y="11" width="1.6" height="60"/>
+    <rect x="21.5" y="71" width=".8" height="6" fill="#aa5e0c"/>
+    <text x="13" y="27" class="center">背</text>
+    <text x="25.8" y="27" class="center">前</text>
+    <text x="18" y="81" class="center sub">淨高 20</text>
   </g>
-  <rect class="board" x="5" y="126" width="5" height="3"/><text x="12" y="129">主板</text>
-  <rect class="rf" x="28" y="126" width="5" height="3"/><text x="35" y="129">尾腔</text>
-  <rect x="51" y="126" width="5" height="3" fill="#aa5e0c"/><text x="58" y="129">Wi-Fi 天線</text>
-  <rect class="clip" x="84" y="126" width="5" height="3"/><text x="91" y="129">背夾</text>
-  <text x="5" y="137" class="sub">HW-1b　規格書估算，未實測。斜肩、背夾與直角輪廓僅供比較，不含插頭。</text>
-  <text x="5" y="143" class="sub">長 × 寬 × 厚，單位 mm。原尺寸列印後，先核對右側標尺。</text>
-  <path stroke="#163348" stroke-width=".35" d="M145 137H195M145 135V139M195 135V139"/>
-  <text x="170" y="143" class="center">50 mm</text>
+  <rect class="board" x="12" y="268" width="5" height="3"/><text x="19" y="271">主板</text>
+  <rect class="rf" x="36" y="268" width="5" height="3"/><text x="43" y="271">尾腔</text>
+  <rect x="60" y="268" width="5" height="3" fill="#aa5e0c"/><text x="67" y="271">Wi-Fi 天線</text>
+  <rect class="clip" x="94" y="268" width="5" height="3"/><text x="101" y="271">背夾</text>
+  <text x="12" y="279" class="sub">選 A4 原尺寸 100% 列印，關閉縮放，先量標尺，再沿外框裁切。</text>
+  <text x="12" y="285" class="sub">斜肩及扣形只示意占用範圍，不含插頭。B、C 外形相同，內部配置不同。</text>
+  <path stroke="#163348" fill="none" stroke-width=".35" d="M145 274H195M145 272V276M195 272V276"/>
+  <text x="170" y="282" class="center">50 mm</text>
 </svg>

@@ -24,11 +24,11 @@
 
 ## M3 即時查核 · 2026-12-17 台北時間
 
-A、B 擇一。逐一查 JLCPCB 公開料件詳頁，三者料號、型號相符，供貨狀態均為 `InStock`。庫存是當次頁面值，非鎖料。價格取相同 30–99 件區間的 `productPrice`，幣別 USD，未計其他共用零件、損耗、手工、板費、稅運。原表 MCU 為 A，請勿重複計數。GNSS 另有 C88373，1U 的 Wi-Fi 座已在模組上。
+A、C 共用同一款模組與主板，C 僅改外殼，無新增 Wi-Fi 料件。B 另配天線。逐一查 JLCPCB 公開料件詳頁，三者料號、型號相符，供貨狀態均為 `InStock`。庫存是當次頁面值，非鎖料。價格取相同 30–99 件區間的 `productPrice`，幣別 USD，未計其他共用零件、損耗、手工、板費、稅運。原表 MCU 為 A、C 共用，請勿重複計數。GNSS 另有 C88373，1U 的 Wi-Fi 座已在模組上。
 
 | 方案與每台料號 | JLCPCB | 海外庫存 / 可預購 | 每件 USD | 裝配與替代 |
 |---|---|---:|---:|---|
-| A · Espressif ESP32-S3-WROOM-1-N16 ×1 | [C2913199](https://jlcpcb.com/partdetail/C2913199) | 2189 / 1878 | 3.9783 | 板載天線，無新增 Wi-Fi 料件 |
+| A、C · Espressif ESP32-S3-WROOM-1-N16 ×1 | [C2913199](https://jlcpcb.com/partdetail/C2913199) | 2189 / 1878 | 3.9783 | 板載天線，無新增 Wi-Fi 料件 |
 | B · Espressif ESP32-S3-WROOM-1U-N16 ×1 | [C2980298](https://jlcpcb.com/partdetail/C2980298) | 2639 / 2492 | 3.5628 | 同 SoC、16 MB、無 PSRAM，須配下列天線，板框與焊盤另核 |
 | B · MyAntenna AIWF017 ×1，含線、接頭及背膠 | [C22467629](https://jlcpcb.com/partdetail/C22467629) | 112 / 112 | 0.3177 | 殼內後裝，不進爐。缺貨或規格變更即撤下 B，回 A 須重審板框與合約 |
 

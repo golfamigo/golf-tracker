@@ -42,16 +42,17 @@ flowchart TB
 
 ## M3 家用 Wi-Fi 天線與佩戴尺寸
 
-建議先驗 **A 板載天線**。Wi-Fi 只在家中近距離同步使用，省去天線組及另一個同軸接點。B 將成品天線貼在殼內端蓋，可降低尾部厚度。尚未決定腰掛外形，兩案均為規格書估算，未實測。
+建議先用同一塊板對照 **A 與 C**。C 沿用 A 的板載天線，外形與 B 同樣薄，無須另裝 Wi-Fi 天線。C 的淨空小於原廠建議，審核工作者接受列為候選，須通過家用 1 m、3 m 對照實測。三案均為規格書估算，未實測，腰掛尺寸未定案。
 
 | 方案 | PCB 長 × 寬 × 厚 mm | 最大殼外形 mm | 含背夾厚約 mm |
 |---|---|---|---:|
 | A · ESP32-S3-WROOM-1-N16 | 68 × 44 × 1.6 | 95 × 54 × 37 | 41 |
 | B · ESP32-S3-WROOM-1U-N16 ＋ AIWF017 | 60 × 44 × 1.6 | 85 × 50 × 24 | 30 |
+| C · ESP32-S3-WROOM-1-N16 薄殼 | 68 × 44 × 1.6 | 85 × 50 × 24 | 30 |
 
-參見 [尺寸推算、射頻、裝配與成本](M3.md)、[供料及原廠證據](BOM.md)、[電池及六小時保留 10%](POWER.md) 與 [T8、T9](BRINGUP.md)。整機驗證包括電池、扣環及充電線，記錄 RSSI、重傳率與逐筆 ACK，另驗 USB 匯出。
+[下載 1:1 試戴圖（A4 PDF）](M3-size.pdf) · 參見 [尺寸推算、射頻、裝配與成本](M3.md)、[供料及原廠證據](BOM.md)、[電池及六小時保留 10%](POWER.md) 與 [T8、T9](BRINGUP.md)。整機驗證包括電池、扣環及充電線，記錄 RSSI、重傳率與逐筆 ACK，另驗 USB 匯出。
 
-[原廠資料表](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) 的型號表與 §10–11 顯示兩案均採 ESP32-S3、16 MB Quad Flash、無 PSRAM，保留原生 USB OTG 19/20、UART0 救援與相同 GPIO 提案。LPCD、GNSS 備份、IMU 喚醒、被動 PWM、軟開關與 VBUS 喚醒均不變。兩案均保留 N16 八項。若選 B，硬體須另案更新 hardware_pins 的 mcu 並由韌體共審，機構核對天線與線束。
+[原廠資料表](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) 的型號表與 §10–11 顯示三案均採 ESP32-S3、16 MB Quad Flash、無 PSRAM，保留原生 USB OTG 19/20、UART0 救援與相同 GPIO 提案。LPCD、GNSS 備份、IMU 喚醒、被動 PWM、軟開關與 VBUS 喚醒均不變。三案均保留 N16 八項。若選 B，硬體須另案更新 hardware_pins 的 mcu 並由韌體共審，機構核對天線與線束。
 
 ## 從刷桿到回家
 

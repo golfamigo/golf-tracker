@@ -56,4 +56,4 @@
 |---|---|---|---|
 | 硬體 | G1-01 | 方向及保留腳位提案如上 | 量測與 G2 核對 |
 | 韌體 | G1-01 | [逐項記錄](REVIEW.md) | 依該表處置 |
-| 審核工作者 | G1-01 · `86133f6` · 2026-12-17 | [PR #2 裁決](https://github.com/golfamigo/golf-tracker/pull/2#pullrequestreview-6376539583)。M3 尺寸條件由 HW-1b 取代，兩案均沿用本腳位提案。D1 關自啟，確認 VBUS → 註冊 CDC 與唯讀 MSC → 啟 USB，D± 各留 0 Ω。D4 硬體欠壓延遲與預充、限次退避、無主機不升檔。D2 採 F13 的 0x19，D3、D5–D12 採 [會審建議](REVIEW.md) | 硬體維護、韌體共審。另案更新 shared 及版本，M3 新提案待審 |
+| 審核工作者 | G1-01 · `86133f6` · 2026-12-17 | [PR #2 裁決](https://github.com/golfamigo/golf-tracker/pull/2#pullrequestreview-6376539583)。M3 尺寸條件由 HW-1b 取代，A、B 與後續同 A 板的 C 均沿用本腳位提案。D1 關自啟，確認 VBUS → 註冊 CDC 與唯讀 MSC → 啟 USB，D± 各留 0 Ω。D4 硬體欠壓延遲與預充、限次退避、無主機不升檔。D2 採 F13 的 0x19，D3、D5–D12 採 [會審建議](REVIEW.md) | 硬體維護、韌體共審。另案更新 shared 及版本，M3 新提案待審 |
