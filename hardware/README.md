@@ -4,7 +4,7 @@
 
 基準 `main@a895f69`，`role/hardware`。依 [PRD v1.1](../docs/PRD.md)、[工程護欄](../AGENTS.md)、[腳位草案](../shared/hardware_pins.json) draft-phase-3 及 [機構草案](../shared/enclosure_dims.json) draft。兩份 CR 是同一 G1-01 送審包，原始合約仍有效，未鎖 GPIO、板框或孔位。本案止於架構，不含原理圖定稿、佈局、採購或實作驅動。
 
-**請審核工作者優先裁決** [會審清單](REVIEW.md) 的 M3、D1、D4。60 mm 原框的電池至天線投影僅 3.5 mm，建議與 72 mm 長組件做對照。現行韌體 USB 啟動順序須調整。電池耗盡時先硬體預充，再讓 MCU 啟動同步。技術核准與產品驗收均未取得。
+**2026-12-17 退件修訂。** [PR #2 技術裁決](https://github.com/golfamigo/golf-tracker/pull/2#pullrequestreview-6376539583) 已記入 [會審紀錄](REVIEW.md)。M3 先比較兩種 60 mm 方案，D1 改為 VBUS 有效後註冊 CDC 與唯讀 MSC 再啟動 USB，D4 採硬體欠壓延遲及預充。D2 將 IMU 的 SA0 接 I，位址改為 0x19。韌體及 shared 合約另案實作。本次等待新提交複審，未獲合併核准。
 
 ## 系統方塊圖
 
@@ -15,7 +15,8 @@ flowchart TB
     TEMP["貼芯 NTC · TS 與 CE 溫窗"] --> CHG
     CHG -->|OUT · J_SYS| DC["TPS63020 升降壓"]
     DC -->|J_AON| AON["常開 3.3 V"]
-    AON -->|J_M| CPU["ESP32-S3-WROOM-1-N16<br/>16 MB Flash · 無 PSRAM"]
+    AON -->|J_M| CPU["ESP32-S3-WROOM-1-N16 或 1U-N16<br/>16 MB Flash · 無 PSRAM"]
+    CPU --- WIFI["A 板載天線 / B 外接 2.4 GHz 天線"]
     AON -->|J_BK| BK["GNSS VBAT"]
     AON --> SW["三個 TPS22918<br/>N、I 共使能 · G 獨立"]
     CPU -->|HOLD / G_EN| SW
@@ -39,16 +40,31 @@ flowchart TB
 
 實線表示功能連結。腳位、使能極性、跨電源域隔離與 S0–S5 狀態依 [CR-HW-01](CR-PINS.md)，佩戴方向、外形、公差及試驗依 [CR-HW-02](CR-ME.md)。主板採連續地參考，訊號與電源分區，開關電流迴路局部閉合，避開 GNSS 前端、NFC 匹配與天線淨空。只作電氣約束，層疊阻抗待製程確認。
 
+## M3 家用 Wi-Fi 天線比較
+
+Wi-Fi 只用於回家近距離同步，另有 USB 匯出備援。依裁決先保留 60 mm 原框，以下兩案皆**未實測**。外接指由模組天線座連到殼內天線，無須在殼外加桿。
+
+| 項目 | A 原框板載 | B 原框外接 |
+|---|---|---|
+| 模組 | ESP32-S3-WROOM-1-N16，18 × 25.5 × 3.1 mm | ESP32-S3-WROOM-1U-N16，18 × 19.2 × 3.2 mm，模組不附天線 |
+| 天線與安裝 | 下端板載天線，電池投影僅隔 3.5 mm，須驗失諧 | 模組自帶天線座，接 50 Ω、2.4 GHz 小型成品天線，移至下端塑膠壁避開電池與扣件 |
+| 代價與回復 | 零外接線，保留板端切口，移動天線須改板 | 新增天線、同軸固定與插合高度，貼位可調，換回 A 須再核焊盤及板框 |
+| 供料 | JLCPCB C2913199 | JLCPCB C2980298，天線需另備。候選 FXP75.07.0045B 有增益標示分歧，見 [供料查核](BOM.md) |
+
+[原廠資料表](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) 的型號表與 §10–11 顯示兩案均採 ESP32-S3、16 MB Quad Flash、無 PSRAM，保留原生 USB OTG 19/20、UART0 救援與相同 GPIO 提案。LPCD、GNSS 備份、IMU 喚醒、被動 PWM、軟開關與 VBUS 喚醒均不變。兩案均保留 N16 八項。若選 B，硬體須另案更新 hardware_pins 的 mcu 並由韌體共審，機構核對天線與線束。
+
+以完整外殼、電池、扣環及充電線，在同一家用 AP、距離和擺向比較 RSSI、重傳率與逐筆 ACK，方法見 [T9](BRINGUP.md)。兩案都達標時硬體建議優先 A，避免新增線材。若僅 B 達標，先確認供料及安裝。**兩案皆不達才提 72 mm**，屆時尺寸變更交產品負責人決定。
+
 ## 從刷桿到回家
 
 1. **長按開機**。RTC 腳觸發後辨別按鍵或 VBUS。復原日誌，分配不重用的 boot_id，啟用 N、I、G。自檢通過單短音，首次有效 3D fix 雙短音。一般場上不啟動網路，帶電開機及已明示家中模式可連家用 Wi-Fi。無螢幕、無手機依賴。
 2. **靠近與喚醒**。ST25R3916B 的 WU 模式實作 LPCD。3.3 V 模式、VDD_IO 隨 N、27.12 MHz 晶體，RFO 差動經 EMC 濾波和可調匹配至線圈，RFI 依原廠取樣。先在完整殼、無卡時校幅度基準，按環境決定是否加相位。以 DS13541 的 32h 設 wur=1、wut=100（二進位），名義每 50 ms，比對 33h 起的基準與門檻。啟用相應量測及 IRQ，關閉每次逾時通知，停連續發射，Operation control 僅置 wu=1，其餘位元清零。超門檻才以高電平 IRQ 喚醒。讀主及 Error and Wake-up 等來源至 IRQ 釋放，區分 I_wam、I_wph 與純計時，退出 WU、等振盪穩定，再主動尋卡、防碰撞及讀 UID。僅金屬干擾不寫事件。離場確認後才重建無卡基準並重武裝。
 3. **持續定位與落盤**。LIS2DW12 判靜止後淺睡，移動、NFC 或定時取樣喚醒。保留 GNSS 主追蹤，G 關時 VBAT 只保留 RTC/SRAM，不承諾永久有效星曆。取同一時段有效 NMEA，失效或過舊即空值。每次成功選卡按 UID 判斷離場時間。一般高短音，罰桿一次高低、第二次三短音，異常或未鎖低長音。未鎖且刷罰桿建議先確認落盤和計數音再加低音，交韌體確認。斷電期間尚未提交的一筆有風險，不能宣稱零損失。
-4. **關機及充電**。關機先完成交易，停匯流排、切感測器，MCU 深睡。插線由獨立 VBUS 比較器喚醒，低電硬體延遲開機。回家同步停止場上 RF，USB 支援 CDC/WebSerial 配網及唯讀 MSC。未取得地址、時間、網路或 ACK 時不丟資料，退避後充電待機。拔插可再試。當 USB 韌體壞掉時由 UART0 進 ROM。
+4. **關機及充電**。關機先完成交易，停匯流排、切感測器，MCU 深睡。插線由獨立 VBUS 比較器喚醒，低電時硬體先扣住 EN 預充，MCU 不搶電。放行後限次退避重試，無主機保持 USB100，不升檔。回家同步停止場上 RF，USB 支援 CDC/WebSerial 配網及唯讀 MSC。未取得地址、時間、網路或 ACK 時不丟資料，退避後充電待機。拔插可再試。當 USB 韌體壞掉時由 UART0 進 ROM。
 
 ### 電氣實現約束
 
-- USB 兩個方向的同名 D± 分別合併、低電容 ESD 靠端口，MCU 端預留 22/33 Ω 串阻選焊和對地空焊位。全速差動對目標 90 Ω ±10%，連續地參考，避免測試支線。VBUS 偵測不以 5 V 直入，不向主機供電。預留資料斷點以驗證 D1，詳 [Espressif USB 建議](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html)。
+- USB 兩個方向的同名 D± 分別合併、低電容 ESD 靠端口，MCU 端 D± 各留 0 Ω 串聯斷點／選焊位，可依訊號完整性改配 22/33 Ω，另留對地空焊位。全速差動對目標 90 Ω ±10%，連續地參考，避免測試支線。VBUS 偵測不以 5 V 直入，不向主機供電。D1 要求韌體關閉開機 CDC 自啟，先判斷 VBUS、註冊 CDC 與唯讀 MSC，再啟動 USB，詳 [Espressif USB 建議](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html)。
 - 讀卡天線的 [裸件數據](https://www.taoglas.com/datasheets/FXC.24.B.dg.pdf) 為 0.96 µH、Rs 1.97 Ω、Q 約 41。13.56 MHz 下單一理想 LC 的總電容約 143 pF，僅供檢查量級。須量實裝線長、鐵氧體、人體與電池影響，再合成 RFO/RFI、阻尼與濾波，不能直接套此值。若限用繞線，維持 Ø24 外徑、端接與鐵氧體位置，以相近電感為試樣目標重驗，不增第二片自製 PCB。
 - 被動壓電由 3.3 V 緩衝器加限流阻抗驅動，停鳴輸出低。以約 4 kHz 共振附近作高音起點，另掃較低頻率，實測膜後聲壓和音差。IMU 置剛性支撐附近，避開扣夾應力、按鍵彎曲及聲器件，測鳴叫自喚醒。
 

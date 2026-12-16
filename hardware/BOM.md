@@ -1,6 +1,6 @@
 # Rev.1 關鍵料件與查核紀錄
 
-**查詢日 2026-12-16，以下每列同日。** G1 候選，未實測。每機數量不含損耗。主件均保留，核對原廠與完整後綴。表中 JLCPCB 兩個數字依序為當日公開料件詳頁所列的海外庫存欄 `overseasStockCount` 與可預購欄 `canPresaleNumber`，以相同 `componentCode` 及 `componentModelEn` 比對，單位件。兩欄不可相加。兩者都不能保證指定廠區、當批 PCBA 的即時可貼量。LCSC 直連未取得穩定即時庫存，未用搜尋快照代替 JLC 數字。採購前須以實際工廠 BOM matching、料盤損耗與交期重查，沒有詢價、鎖料或下單。
+**查詢日 2026-12-16，M3 補查另標 2026-12-17。** G1 候選，未實測。每機數量不含損耗。主件均保留，核對原廠與完整後綴。表中 JLCPCB 兩個數字依序為當日公開料件詳頁所列的海外庫存欄 `overseasStockCount` 與可預購欄 `canPresaleNumber`，以相同 `componentCode` 及 `componentModelEn` 比對，單位件。兩欄不可相加。兩者都不能保證指定廠區、當批 PCBA 的即時可貼量。LCSC 直連未取得穩定即時庫存，未用搜尋快照代替 JLC 數字。採購前須以實際工廠 BOM matching、料盤損耗與交期重查，沒有詢價、鎖料或下單。
 
 | 功能 ×數量 | 廠牌及製造料號 | JLCPCB 編號 | 庫存 / 可預購 | 替代候選與必要重驗 |
 |---|---|---|---:|---|
@@ -21,6 +21,19 @@
 | 同軸座 ×1 | Hirose U.FL-R-SMT-1(10) | [C88373](https://jlcpcb.com/partdetail/C88373) | 40657 / 39522 | I-PEX MHF I 同系列座，重核機械配合、插合高度及 RF |
 | PWM 緩衝 ×1 | TI SN74LVC1G125DBVR | [C23654](https://jlcpcb.com/partdetail/C23654) | 24017 / 23200 | 1G126，改 OE 極性並驗電流 |
 | 被動壓電 ×1 | Murata PKLCS1212E4001-R1 | [C113159](https://jlcpcb.com/partdetail/C113159) | 7129 / 6993 | 同系列不同共振點的外驅型，重校高低音、密封後聲壓及高度，禁止改有源單音 |
+
+## M3 補查 · 2026-12-17
+
+同一台只裝 A、B 其中之一。下表仍分列 JLCPCB 海外庫存與可預購數。1U 板上的 Wi-Fi 座已含在模組內，原 BOM 的 C88373 仍專供 GNSS。
+
+| 案別與料號 | JLCPCB 編號 | 庫存 / 可預購 | 供料與替代條件 |
+|---|---|---:|---|
+| A · ESP32-S3-WROOM-1-N16 ×1 | [C2913199](https://jlcpcb.com/partdetail/C2913199) | 2189 / 1878 | 板載天線，無另購 Wi-Fi 料件 |
+| B · ESP32-S3-WROOM-1U-N16 ×1 | [C2980298](https://jlcpcb.com/partdetail/C2980298) | 2639 / 2492 | 同 SoC、16 MB、無 PSRAM。與 A 互為方案，不能只替換料號，須核模組封裝、天線座、線材及合約 |
+| B · Taoglas FXP75.07.0045B ×1，含線 | [C6625182](https://jlcpcb.com/partdetail/C6625182) | 0 / 0 | [DigiKey 4503578](https://www.digikey.com/en/products/detail/taoglas-limited/FXP75-07-0045B/4503578) 搜尋快照 1598 件，未確認即時庫存。另購後裝，未放行 |
+
+- [Espressif §10.2](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) 建議 2.4 GHz、50 Ω、最大增益不超過 2.33 dBi，第一代 U.FL／MHF I 相容座。不同天線型式或增益須再核測試適用性。
+- [Taoglas 規格書 Rev F，頁 1、4](https://www.taoglas.com/datasheets/FXP75.07.0045B.pdf) 列 5.9 × 4.1 × 0.24 mm、45 mm 同軸、MHF I、50 Ω、峰值 0.84 dBi。但 [原廠產品頁](https://www.taoglas.com/product/atom-fxp75-2-4ghz-flex-super-micro-pcb-antenna/) 及經銷頁另列 2.5 dBi。建議先向供應方核對交貨版最大增益，不能直接認定符合 2.33 dBi。另一做法是改評 [Ebyte TX2400-FPC-2509](https://www.cdebyte.com/products/TX2400-FPC-2509/1)，標示 2 dBi、50 Ω、IPEX-1，25 × 9 mm、線長 100 mm，庫存未核得。誤選有收訊、測試適用性及裝配風險。天線可更換，換型須重驗淨空、插合與 T9。
 
 ## 板外裝配件
 
