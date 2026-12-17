@@ -50,12 +50,16 @@ def check_enclosure(dim, cpl, bounds):
     nfc, pack = dim["nfc"], dim["battery_envelope"]
     front = dim["z_height_limits"]["front_pos_z_from_pcb_top"]
     rear = dim["z_height_limits"]["back_neg_z_from_pcb_bottom"]
+    require(pcb["top_cutout"]["x"] == [14,30] and pcb["top_cutout"]["y"] == [0,8]
+            and pcb["top_cutout"]["inner_corner_radius_max"] >= .8
+            and pcb["corner_radius_min"] <= 1.6, "top cutout or corner radius")
     require((pcb["width"], pcb["length"], pcb["thickness"]) == (44, 68, 1.6), "profile")
     mount = pcb["mounting"]["edge_support_keepout_width"]
     tail = wifi["non_wifi_y_max"]
     bat = rect(pack["window_x"], pack["window_y"])
     cut, plug = pcb["top_cutout"], it["battery_connector"]
     notch = plug["wire_pass_notch_proposed"]
+    require(notch["x"] == [0,2.5] and notch["y"] == [44,50.5], "harness notch")
     extract = rect(plug["extraction_clear_x"], plug["extraction_clear_y"])
     voids = [(r["x"][0]-.5, r["y"][0]-.5, r["x"][1]+.5, r["y"][1]+.5)
              for r in (cut, notch)]
@@ -97,7 +101,7 @@ def check_enclosure(dim, cpl, bounds):
                 require(not overlap(p, bat), k + " through lead in battery")
         else:
             cap = rear["right_strip_and_top_ears_hard_max"]
-            require(any(inside(b, window) for window in
+            require(any(inside(b, window) and inside(p, window) for window in
                         [(35.5, 1.5, 42.5, 51), (3, 1.5, 13, 8), (31, 1.5, 42.5, 8)]),
                     k + " back strip/ear")
             # J1 row is front SMT. Only the two shell rows and locating holes reach back.
@@ -200,6 +204,14 @@ def check_fab(cpl, geom, actual):
         def get(ext):
             filename, = [n for n in arc.namelist() if n.endswith("."+ext)]
             return arc.read(filename).decode("ascii")
+        profile = get("GKO")
+        for marker in ("X1400000Y-720000","X1480000Y-800000I80000","X3000000Y0",
+                       "X4400000Y-6640000","X4240000Y-6800000I-160000",
+                       "X0Y-5050000","X250000Y-4970000","X170000Y-4400000"):
+            require(marker in profile, "outline mismatch "+marker)
+        require(len(re.findall(r"^X",arc.read("Drill_PTH_Through.DRL").decode(),re.M)) == 495
+                and len(re.findall(r"^X",arc.read("Drill_NPTH_Through.DRL").decode(),re.M)) == 4,
+                "drill count")
         for ext in ["GTL","G1","G2","GBL","GKO"]:
             require("%FSLAX45Y45" in get(ext) and "M02*" in get(ext), ext)
         require(sum(t.endswith(".DRL") for t in arc.namelist()) == 2, "drill set")
