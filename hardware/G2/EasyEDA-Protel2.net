@@ -101,7 +101,7 @@ Drawing Value
 DESIGNATOR
 D1
 FOOTPRINT
-SOD-523
+SOD523_TP_170_K1
 PARTTYPE
 PESD5V0X1UB-P
 DESCRIPTION
@@ -129,7 +129,7 @@ TECH PUBLIC
 Supplier Part
 C2890108
 Origin Footprint
-SOD-523
+SOD523_TP_170_K1
 Unique ID
 c58e40f33a8b058a
 Population
@@ -195,7 +195,7 @@ Drawing Value
 DESIGNATOR
 D2
 FOOTPRINT
-SOD-523
+SOD523_TP_170_K1
 PARTTYPE
 PESD5V0X1UB-P
 DESCRIPTION
@@ -223,7 +223,7 @@ TECH PUBLIC
 Supplier Part
 C2890108
 Origin Footprint
-SOD-523
+SOD523_TP_170_K1
 Unique ID
 8eb93ceaf4a2aadb
 Population
@@ -435,7 +435,7 @@ Drawing Value
 DESIGNATOR
 TP1
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -463,7 +463,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 40cd95b72051f63a
 Population
@@ -477,7 +477,7 @@ Test access
 DESIGNATOR
 TP2
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -505,7 +505,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 a5b06d189d3f89eb
 Population
@@ -519,7 +519,7 @@ Test access
 DESIGNATOR
 TP3
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -547,7 +547,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 ead6d70547d20fc8
 Population
@@ -561,7 +561,7 @@ Test access
 DESIGNATOR
 TP4
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -589,7 +589,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 f7befd167e3e5c26
 Population
@@ -603,7 +603,7 @@ Test access
 DESIGNATOR
 TP5
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -631,7 +631,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 2e5eff66931bde58
 Population
@@ -645,7 +645,7 @@ Test access
 DESIGNATOR
 TP6
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -673,7 +673,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 9ddbc61617ce9762
 Population
@@ -687,7 +687,7 @@ Test access
 DESIGNATOR
 TP7
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -715,7 +715,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 8da5d7288cbad340
 Population
@@ -1369,7 +1369,7 @@ Drawing Value
 DESIGNATOR
 TP8
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1397,7 +1397,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 58ad2d36d699d87d
 Population
@@ -1411,7 +1411,7 @@ Test access
 DESIGNATOR
 TP9
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1439,7 +1439,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 a5096a833985e1e0
 Population
@@ -1453,7 +1453,7 @@ Test access
 DESIGNATOR
 TP10
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1481,7 +1481,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 9287047a6cc08f2e
 Population
@@ -1495,7 +1495,7 @@ Test access
 DESIGNATOR
 TP11
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1523,7 +1523,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 3223fdc2c44abb96
 Population
@@ -1833,7 +1833,7 @@ Drawing Value
 DESIGNATOR
 TP12
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1861,7 +1861,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 35ff710c93088547
 Population
@@ -1875,7 +1875,7 @@ Test access
 DESIGNATOR
 TP13
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1903,7 +1903,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 c69de4f4d1438900
 Population
@@ -1917,7 +1917,7 @@ Test access
 DESIGNATOR
 TP14
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1945,7 +1945,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 5362572d38bde9d7
 Population
@@ -1959,7 +1959,7 @@ Test access
 DESIGNATOR
 TP15
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -1987,7 +1987,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 77849354e08f1196
 Population
@@ -2251,7 +2251,7 @@ Drawing Value
 DESIGNATOR
 TP16
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -2279,7 +2279,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 9b117d9304ad5a01
 Population
@@ -2393,7 +2393,7 @@ Drawing Value
 DESIGNATOR
 TP17
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -2421,7 +2421,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 85b6017b3ed11f67
 Population
@@ -3477,7 +3477,7 @@ Drawing Value
 DESIGNATOR
 TP18
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3505,7 +3505,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 3ffdc64df90c0403
 Population
@@ -3519,7 +3519,7 @@ Test access
 DESIGNATOR
 TP19
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3547,7 +3547,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 deabace5bb3abb13
 Population
@@ -3561,7 +3561,7 @@ Test access
 DESIGNATOR
 TP20
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3589,7 +3589,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 091b4ee0eb94563b
 Population
@@ -3799,7 +3799,7 @@ Drawing Value
 DESIGNATOR
 TP21
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3827,7 +3827,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 756c246dc5459f6d
 Population
@@ -3841,7 +3841,7 @@ Test access
 DESIGNATOR
 TP22
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3869,7 +3869,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 95df60a2e5769e26
 Population
@@ -3883,7 +3883,7 @@ Test access
 DESIGNATOR
 TP23
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3911,7 +3911,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 6e5f7f9f649c06c3
 Population
@@ -3925,7 +3925,7 @@ Test access
 DESIGNATOR
 TP24
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3953,7 +3953,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 95ae9ce0a631d3e8
 Population
@@ -3967,7 +3967,7 @@ Test access
 DESIGNATOR
 TP25
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -3995,7 +3995,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 45f60f05bc5ad100
 Population
@@ -4009,7 +4009,7 @@ Test access
 DESIGNATOR
 TP26
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -4037,7 +4037,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 c3d48cc4353ee398
 Population
@@ -4347,7 +4347,7 @@ Drawing Value
 DESIGNATOR
 TP27
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -4375,7 +4375,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 a93731a2ff9706a0
 Population
@@ -4389,7 +4389,7 @@ Test access
 DESIGNATOR
 TP28
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -4417,7 +4417,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 3866f0075ce4b061
 Population
@@ -4431,7 +4431,7 @@ Test access
 DESIGNATOR
 TP29
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -4459,7 +4459,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 0182ffcb796e15d2
 Population
@@ -4473,7 +4473,7 @@ Test access
 DESIGNATOR
 TP30
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -4501,7 +4501,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 fb0bfb91e0ff7d60
 Population
@@ -5015,7 +5015,7 @@ Drawing Value
 DESIGNATOR
 TP31
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -5043,7 +5043,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 01d495e46185a27c
 Population
@@ -5057,7 +5057,7 @@ Test access
 DESIGNATOR
 TP32
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -5085,7 +5085,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 d61558efde885116
 Population
@@ -5099,7 +5099,7 @@ Test access
 DESIGNATOR
 TP33
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -5127,7 +5127,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 95ad4d212e9d56c3
 Population
@@ -5685,7 +5685,7 @@ Drawing Value
 DESIGNATOR
 TP34
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -5713,7 +5713,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 8021f36b3a7c3a59
 Population
@@ -6277,7 +6277,7 @@ Drawing Value
 DESIGNATOR
 TP35
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6305,7 +6305,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 8958ace8fbb16189
 Population
@@ -6319,7 +6319,7 @@ Test access
 DESIGNATOR
 TP36
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6347,7 +6347,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 86b27cfe7f2a3d04
 Population
@@ -6361,7 +6361,7 @@ Test access
 DESIGNATOR
 TP37
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6389,7 +6389,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 f63a42c4619a6982
 Population
@@ -6403,7 +6403,7 @@ Test access
 DESIGNATOR
 J3
 FOOTPRINT
-Exposed pad
+J3_POGO_7P_200
 PARTTYPE
 UART0  /  POGO
 DESCRIPTION
@@ -6431,7 +6431,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+J3_POGO_7P_200
 Unique ID
 7c37f139b9c3dadc
 Population
@@ -6447,7 +6447,7 @@ UART0  /  POGO
 DESIGNATOR
 TP38
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6475,7 +6475,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 cd54015888c3bc0a
 Population
@@ -6489,7 +6489,7 @@ Test access
 DESIGNATOR
 TP39
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6517,7 +6517,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 b1f88e11b92a51c5
 Population
@@ -6531,7 +6531,7 @@ Test access
 DESIGNATOR
 TP40
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6559,7 +6559,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 cc9e949abebeaaef
 Population
@@ -6573,7 +6573,7 @@ Test access
 DESIGNATOR
 TP41
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6601,7 +6601,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 d6157d01ee1d9319
 Population
@@ -6615,7 +6615,7 @@ Test access
 DESIGNATOR
 TP42
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6643,7 +6643,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 28740ce0748080c9
 Population
@@ -6657,7 +6657,7 @@ Test access
 DESIGNATOR
 TP43
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6685,7 +6685,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 377f448b7972ed98
 Population
@@ -6699,7 +6699,7 @@ Test access
 DESIGNATOR
 TP44
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6727,7 +6727,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 800a027e2efbf365
 Population
@@ -6741,7 +6741,7 @@ Test access
 DESIGNATOR
 TP45
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -6769,7 +6769,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 0bdfb955cff49108
 Population
@@ -7181,7 +7181,7 @@ Drawing Value
 DESIGNATOR
 TP46
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7209,7 +7209,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 1df1ef473c815660
 Population
@@ -7223,7 +7223,7 @@ Test access
 DESIGNATOR
 TP47
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7251,7 +7251,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 5c68bfe73b1f4508
 Population
@@ -7265,7 +7265,7 @@ Test access
 DESIGNATOR
 TP48
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7293,7 +7293,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 dc2eeafaf5f6266b
 Population
@@ -7307,7 +7307,7 @@ Test access
 DESIGNATOR
 TP49
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7335,7 +7335,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 ae25ef8ff6139cd9
 Population
@@ -7747,7 +7747,7 @@ Drawing Value
 DESIGNATOR
 TP50
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7775,7 +7775,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 812dfdbe32c7797a
 Population
@@ -7789,7 +7789,7 @@ Test access
 DESIGNATOR
 TP51
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7817,7 +7817,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 473fdcaaa144ade7
 Population
@@ -7831,7 +7831,7 @@ Test access
 DESIGNATOR
 TP52
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7859,7 +7859,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 4795f64d9580a31a
 Population
@@ -7873,7 +7873,7 @@ Test access
 DESIGNATOR
 TP53
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -7901,7 +7901,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 b7fd78cd05be91af
 Population
@@ -8313,7 +8313,7 @@ Drawing Value
 DESIGNATOR
 TP54
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -8341,7 +8341,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 e0044af458408a63
 Population
@@ -8355,7 +8355,7 @@ Test access
 DESIGNATOR
 TP55
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -8383,7 +8383,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 12468be245494e9a
 Population
@@ -8397,7 +8397,7 @@ Test access
 DESIGNATOR
 TP56
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -8425,7 +8425,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 be59a38b5e6b5b00
 Population
@@ -8439,7 +8439,7 @@ Test access
 DESIGNATOR
 TP57
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -8467,7 +8467,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 685f4fa88e318dff
 Population
@@ -9331,7 +9331,7 @@ Drawing Value
 DESIGNATOR
 TP58
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9359,7 +9359,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 d137e219c8a4e73b
 Population
@@ -9373,7 +9373,7 @@ Test access
 DESIGNATOR
 TP59
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9401,7 +9401,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 c8ce7ff1465fa5b3
 Population
@@ -9765,7 +9765,7 @@ Drawing Value
 DESIGNATOR
 TP60
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9793,7 +9793,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 3bf33abff766b21d
 Population
@@ -9807,7 +9807,7 @@ Test access
 DESIGNATOR
 TP61
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9835,7 +9835,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 f25b26810a50e571
 Population
@@ -9849,7 +9849,7 @@ Test access
 DESIGNATOR
 TP62
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9877,7 +9877,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 87e1d496c4c18916
 Population
@@ -9891,7 +9891,7 @@ Test access
 DESIGNATOR
 TP63
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9919,7 +9919,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 66efa26c9ec39166
 Population
@@ -9933,7 +9933,7 @@ Test access
 DESIGNATOR
 TP64
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -9961,7 +9961,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 a0ff59742274347f
 Population
@@ -9975,7 +9975,7 @@ Test access
 DESIGNATOR
 TP65
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -10003,7 +10003,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 cd8e1c175f4a83e9
 Population
@@ -10817,7 +10817,7 @@ Drawing Value
 DESIGNATOR
 J4
 FOOTPRINT
-Exposed pad
+J4_LOOP_2P_300
 PARTTYPE
 FXC.24.B.dg
 DESCRIPTION
@@ -10845,7 +10845,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+J4_LOOP_2P_300
 Unique ID
 e1badd752e858860
 Population
@@ -11159,7 +11159,7 @@ Drawing Value
 DESIGNATOR
 TP66
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -11187,7 +11187,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 f10dc8223c528cf8
 Population
@@ -11201,7 +11201,7 @@ Test access
 DESIGNATOR
 TP67
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -11229,7 +11229,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 e3d2f96aa49a6c49
 Population
@@ -11243,7 +11243,7 @@ Test access
 DESIGNATOR
 TP68
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -11271,7 +11271,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 32094196764800f9
 Population
@@ -11635,7 +11635,7 @@ Drawing Value
 DESIGNATOR
 D4
 FOOTPRINT
-SOD-523
+SOD523_TP_170_K1
 PARTTYPE
 PESD5V0X1UB-P
 DESCRIPTION
@@ -11663,7 +11663,7 @@ TECH PUBLIC
 Supplier Part
 C2890108
 Origin Footprint
-SOD-523
+SOD523_TP_170_K1
 Unique ID
 247295a32d547508
 Population
@@ -11729,7 +11729,7 @@ U.FL-R-SMT-1(10)
 DESIGNATOR
 TP69
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -11757,7 +11757,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 7a21023927bc8276
 Population
@@ -11771,7 +11771,7 @@ Test access
 DESIGNATOR
 TP70
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -11799,7 +11799,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 f392048c4f874c0d
 Population
@@ -11813,7 +11813,7 @@ Test access
 DESIGNATOR
 TP71
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -11841,7 +11841,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 2b44cb0d14723159
 Population
@@ -12055,7 +12055,7 @@ Drawing Value
 DESIGNATOR
 TP72
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12083,7 +12083,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 73f40bdd11152e20
 Population
@@ -12097,7 +12097,7 @@ Test access
 DESIGNATOR
 TP73
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12125,7 +12125,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 8802ccff187ee29f
 Population
@@ -12139,7 +12139,7 @@ Test access
 DESIGNATOR
 TP74
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12167,7 +12167,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 84413cf65df403ca
 Population
@@ -12181,7 +12181,7 @@ Test access
 DESIGNATOR
 TP75
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12209,7 +12209,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 dec782b9e540a0dc
 Population
@@ -12223,7 +12223,7 @@ Test access
 DESIGNATOR
 TP76
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12251,7 +12251,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 580f7a9832624fd1
 Population
@@ -12713,7 +12713,7 @@ Drawing Value
 DESIGNATOR
 TP77
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12741,7 +12741,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 850d9df535c3fb02
 Population
@@ -12755,7 +12755,7 @@ Test access
 DESIGNATOR
 TP78
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12783,7 +12783,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 6b3ce187559c50f8
 Population
@@ -12797,7 +12797,7 @@ Test access
 DESIGNATOR
 TP79
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -12825,7 +12825,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 0eaadfe7186e15b5
 Population
@@ -12839,9 +12839,9 @@ Test access
 DESIGNATOR
 SW1
 FOOTPRINT
-SW-SMD_L3.9-W3.0-P4.45
+KEY-SMD_4P-L4.7-W3.5-P1.70-LS6.4-EH
 PARTTYPE
-TS-1088-AR02016
+EVQPUL02K
 DESCRIPTION
 undefined
 Component Kind
@@ -12853,33 +12853,33 @@ yes
 Designator
 SW1
 Device
-TS-1088-AR02016
+EVQPUL02K
 PCB Layer
 Default
 Symbol
-TS-1088-AR02016
+EVQPUL02K
 Name
-TS-1088-AR02016
+EVQPUL02K
 Manufacturer Part
-TS-1088-AR02016
+EVQPUL02K
 Manufacturer
-XUNPU(讯普)
+PANASONIC(松下)
 Supplier Part
-C720477
+C79175
 Origin Footprint
-SW-SMD_L3.9-W3.0-P4.45
+KEY-SMD_4P-L4.7-W3.5-P1.70-LS6.4-EH
 Supplier
 LCSC
 Supplier Footprint
-SMD,4x3mm
+SMD-4P,4.7x4.5mm
 Unique ID
 cb8517a3379f8f14
 Population
 FIT
 Function
-Momentary key
+Side key 1.6N / 0.30mm
 Value
-TS-1088-AR02016
+EVQPUL02K
 
 *
 ]
@@ -12887,7 +12887,7 @@ TS-1088-AR02016
 DESIGNATOR
 D5
 FOOTPRINT
-SOD-523
+SOD523_TP_170_K1
 PARTTYPE
 PESD5V0X1UB-P
 DESCRIPTION
@@ -12915,7 +12915,7 @@ TECH PUBLIC
 Supplier Part
 C2890108
 Origin Footprint
-SOD-523
+SOD523_TP_170_K1
 Unique ID
 68d6fe28ae8e55ab
 Population
@@ -13081,7 +13081,7 @@ Drawing Value
 DESIGNATOR
 TP80
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -13109,7 +13109,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 770c985477d78ee5
 Population
@@ -13123,7 +13123,7 @@ Test access
 DESIGNATOR
 TP81
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -13151,7 +13151,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 3c531e790a987945
 Population
@@ -13513,7 +13513,7 @@ PKLCS1212E4001-R1
 DESIGNATOR
 TP82
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -13541,7 +13541,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 690505f70f5fed82
 Population
@@ -13555,7 +13555,7 @@ Test access
 DESIGNATOR
 TP83
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -13583,7 +13583,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 d75e79606df31bc4
 Population
@@ -13597,7 +13597,7 @@ Test access
 DESIGNATOR
 TP84
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -13625,7 +13625,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 d0afee2b801c0f7f
 Population
@@ -13639,7 +13639,7 @@ Test access
 DESIGNATOR
 TP85
 FOOTPRINT
-Exposed pad
+TP_D100
 PARTTYPE
 Test point
 DESCRIPTION
@@ -13667,7 +13667,7 @@ PCB
 Supplier Part
 
 Origin Footprint
-Exposed pad
+TP_D100
 Unique ID
 f12b8cffda35e51b
 Population
@@ -14125,7 +14125,8 @@ R48-2 0603WAF1002T5E-2 Passive
 R49-2 0603WAF1002T5E-2 Passive
 TP35-1 Test point-PAD Passive
 J3-2 UART0  /  POGO-VREF Passive
-SW1-1 TS-1088-AR02016-NO Passive
+SW1-1 EVQPUL02K-COM Passive
+SW1-3 EVQPUL02K-COM Passive
 )
 (
 EN_LOCK
@@ -14697,7 +14698,8 @@ TP79-1 Test point-PAD Passive
 )
 (
 SW_KEY
-SW1-2 TS-1088-AR02016-COM Passive
+SW1-2 EVQPUL02K-NO Passive
+SW1-4 EVQPUL02K-NO Passive
 D5-1 PESD5V0X1UB-P-K Passive
 R86-1 0603WAF1001T5E-1 Passive
 TP80-1 Test point-PAD Passive

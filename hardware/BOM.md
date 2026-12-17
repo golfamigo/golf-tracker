@@ -2,7 +2,7 @@
 
 **G2 採 [BOM.csv](G2/BOM.csv)，查詢日 2026-12-17。** 64 組板上料號，196 件 FIT、2 顆 HAND 貼芯探頭、4 件 DNP 空位。87 個 PCB 位號包含 J3、J4 和 85 個測點，無採購數。另列 3 個 EXTERNAL 組件，電池含配線、GNSS 主動天線、NFC 線圈均無已核實的 JLC 庫存，外購依下列 G1 來源另查。WROOM-1-N16 為板載 Wi-Fi，無 B 案天線。
 
-[EasyEDA 庫腳號](G2/library-pads.csv) 與庫存分開記錄。63 款已核對腳號集合，C2890108 有 JLC 快照但 EasyEDA 系統庫未命中。原廠圖與封裝方向仍須複核。
+[EasyEDA 庫腳號](G2/library-pads.csv) 與庫存分開記錄。63 款已核對庫腳號集合，C2890108 依原廠圖自建封裝。SW1 已改為 C79175，詳 [HW-4 前置紀錄](G3/PREFLIGHT.md)。
 
 Stock 取 JLCPCB 詳頁的海外庫存，單位件。每組均有正庫存快照，無預購混計，未保證指定工廠可貼。Rating 為料站標示，設計採用值及計算見 [逐頁依據](G2/DESIGN.md)。R43 料站未提供獨立資料表網址，0.1% / 100 kΩ / 75 V / 100 mW 依 [C51048211](https://jlcpcb.com/partdetail/C51048211) 詳頁。C50/56 4.7 pF 容差依 C 碼 ±0.25 pF。JLC 封裝名稱只供選料，轉板須與實物圖核腳。
 

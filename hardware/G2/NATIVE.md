@@ -1,5 +1,7 @@
 # EasyEDA Pro 4.1.128 原生驗證 ｜ 2026-12-17
 
+> 本文為 G2 歷史紀錄。現行專案已依 [HW-4 前置紀錄](../G3/PREFLIGHT.md) 更新側鍵、綁定封裝並重匯接線。
+
 [原始專案](GolfRev1.epro2) SHA-256 `cd796187ba69af49d4a7fd32eea31866b756a8e0708aa3134ab955bb59d9918a`。已用桌面版的[官方命令列介面](https://prodocs.easyeda.com/en/api/guide/cli.html)在 Half Offline 模式本機匯入、重開，未改全域設定。這是編輯器檢查，所有硬體指標均未實測。專案內沒有 PCB。
 
 | 檢查 | 初版 89f0b84 | 修正版 |
