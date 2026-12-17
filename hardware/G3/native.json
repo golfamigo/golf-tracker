@@ -1,0 +1,103 @@
+{
+  "tool": "EasyEDA Pro 4.1.128",
+  "date_TW": "2026-12-17",
+  "before": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": [],
+    "checkedAt": 1797495184499,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ]
+  },
+  "detailed": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": [],
+    "checkedAt": 1797495189288,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ]
+  },
+  "strict": [],
+  "netlist_check": {
+    "unique_ids": 289,
+    "pin_numbers": 682,
+    "unequal_nets": 0,
+    "different_device_or_footprint": 0
+  },
+  "sha256": {
+    "BOM.csv": "b96db713816c3f9cd9d0cd5f998dcee9052f4fa6c8ed29b22208de5f53a8bc82",
+    "CPL.csv": "a02da37d98bd493131979af494ed01150219a4cfe543433ce3d9c5c96f2cb99d",
+    "envelopes.csv": "6fff7b9d04db055a43cd1d8d032d40a2227900f7fa34d1ce71607501d5f1f37f",
+    "Gerber-Drill.zip": "9af2311b4837972b79556608e094b4df55f3e9edc577661cc7052094e8f06c8b",
+    "GolfRev1-C.epro2": "627fc202a22cbabdfb44a55eb9676e7c894218ae49cf3638e9a131bde04bba83",
+    "Layout.pdf": "78412b56e92ea95c97c0e5c445a09c6b60a85498564fce180255d2eb4a592bc5",
+    "ME2-envelope.step": "bb21f8864c7bd77f616ad0dceb88aae844d6443b88293f95e815f0c53c4849f8",
+    "probe.csv": "ec3d8aa1729e520f74caaf184a69890244db34ca8e1ff31a3552cb3ab69c0664"
+  }
+}

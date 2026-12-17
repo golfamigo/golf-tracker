@@ -1,0 +1,7 @@
+*.pdf binary
+*.step binary
+*.zip binary
+*.epro2 binary
+*.csv text eol=lf
+*.json text eol=lf
+*.py text eol=lf
