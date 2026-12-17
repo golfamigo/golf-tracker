@@ -43,7 +43,72 @@ def overlap(a, b):
         a[3], b[3]) - max(a[1], b[1]) > EPS
 
 
-def check_enclosure(dim, cpl, bounds):
+def rear_windows(dim):
+    """ME-1 §2.2 keeps a guard beside the pack and the two pocket edges."""
+    pcb = dim["pcb"]
+    rim = pcb["mounting"]["edge_support_keepout_width"]
+    pack = dim["battery_envelope"]
+    coax = dim["gnss_pocket"]["coax_channel_back"]["x"][1]
+    cut = pcb["top_cutout"]
+    # These two ME-1 design margins are not fields in 2.0 / 2.1. See CR-HW5.
+    pack_guard, ear_guard = .5, 1.0
+    right = pcb["width"] - rim
+    windows = [(pack["window_x"][1] + pack_guard, rim, right, pack["window_y"][1])]
+    ears = [(max(rim, coax), cut["x"][0] - ear_guard), (cut["x"][1] + ear_guard, right)]
+    support = dim.get("enclosure_features", {}).get("edge_support", {})
+    segments = support.get("top_ear_segments_x", ears)
+    require(len(segments) == 2, "top ear segments")
+    for (left, end), (lo, hi) in zip(ears, segments):
+        windows.append((max(left, lo), rim, min(end, hi), cut["y"][1]))
+    return windows
+
+
+def usb_back(dim, cpl, docs):
+    """Anchor the actual J1 lands and locating holes to the contract port."""
+    usb = dim["interfaces"]["usb_c"]
+    ref = usb["ref"]
+    row = cpl[ref]
+    require(row["Layer"] == "T" and int(row["Rotation"]) == 90
+            and usb["edge"] == "right_pos_x", "USB orientation")
+    x, y = float(row["Ref X"][:-2]), -float(row["Ref Y"][:-2])
+    require(abs(y - usb["mating_center_y"]) <= EPS, "USB mating centre")
+    board, = [data for kind, data in docs.values() if kind == "PCB"]
+    attrs = defaultdict(dict)
+    for a in board["ATTR"].values():
+        attrs[a["parentId"]][a["key"]] = a["value"]
+    component, = [p for p in attrs.values() if p.get("Designator") == ref]
+    fp = docs[component["Footprint"]][1]
+    anchors, holes = [], []
+    # The installed connector is rotated +90 degrees. PCB +Y points up.
+    for p in fp["PAD"].values():
+        if p["layerId"] != 12:
+            continue
+        land = p["defaultPad"]
+        cx = x - p["centerY"] * .0254
+        cy = usb["mating_center_y"] - p["centerX"] * .0254
+        dx, dy = land["height"] * .0127, land["width"] * .0127
+        anchors.append((cx-dx, cy-dy, cx+dx, cy+dy))
+    for fill in fp["FILL"].values():
+        if fill["layerId"] == 12:
+            for kind, u, v, radius in fill["path"]:
+                require(kind == "CIRCLE", "USB locator shape")
+                cx, cy = x - v*.0254, y - u*.0254
+                r = radius*.0254
+                holes.append((cx-r, cy-r, cx+r, cy+r))
+    require(len(anchors) == 4 and len(holes) == 2, "USB rear features")
+    # Keep the entire row between shell tabs clear, as on the approved board.
+    anchors.sort(key=lambda a: a[1])
+    rows = []
+    for left, right in (anchors[:2], anchors[2:]):
+        box = (min(left[0], right[0]), min(left[1], right[1]),
+               max(left[2], right[2]), max(left[3], right[3]))
+        require(box[0] >= usb["back_anchor_x_min"] and
+                inside(box, rect(usb["x"], usb["y"])), "USB shell outside interface")
+        rows.append(box)
+    return rows, holes
+
+
+def check_enclosure(dim, cpl, bounds, docs=None):
     version = dim["version"]
     require(isinstance(version, str) and re.fullmatch(r"2\.[0-9]+\.[0-9]+", version)
             and dim["variant"] == "C" and dim["units"] == "mm",
@@ -66,6 +131,8 @@ def check_enclosure(dim, cpl, bounds):
     voids = [(r["x"][0]-.5, r["y"][0]-.5, r["x"][1]+.5, r["y"][1]+.5)
              for r in (cut, notch)]
     require(set(cpl) == set(bounds) and len(cpl) == 289, "CPL coverage")
+    windows = rear_windows(dim)
+    anchors, locators = usb_back(dim, cpl, docs if docs is not None else project())
     body, pads = {}, {}
     for k, row in cpl.items():
         info = bounds[k]
@@ -90,7 +157,8 @@ def check_enclosure(dim, cpl, bounds):
             if z == "T":
                 require(not overlap(region, extract), k + " plug extraction")
             else:
-                require(not overlap(region, bat) and region[0] >= 3, k + " cell/coax")
+                require(not overlap(region, bat) and region[0] >=
+                        dim["gnss_pocket"]["coax_channel_back"]["x"][1], k + " cell/coax")
         cx, cy = nfc["center"]["x"], nfc["center"]["y"]
         dist = math.hypot(max(b[0]-cx, 0, cx-b[2]), max(b[1]-cy, 0, cy-b[3]))
         if z == "T":
@@ -103,14 +171,12 @@ def check_enclosure(dim, cpl, bounds):
                 require(not overlap(p, bat), k + " through lead in battery")
         else:
             cap = rear["right_strip_and_top_ears_hard_max"]
-            require(any(inside(b, window) and inside(p, window) for window in
-                        [(35.5, 1.5, 42.5, 51), (3, 1.5, 13, 8), (31, 1.5, 42.5, 8)]),
+            require(any(inside(b, window) and inside(p, window) for window in windows),
                     k + " back strip/ear")
-            # J1 row is front SMT. Only the two shell rows and locating holes reach back.
-            for y_anchor in (23.675,32.325):
-                require(not overlap(p,(36.19,y_anchor-.60,42.28,y_anchor+.60)), k+" J1 shell")
-            for y_hole in (25.10,30.90):
-                require(not overlap(p,(37.39,y_hole-.3,38.0,y_hole+.3)), k+" J1 locator")
+            for zone in anchors:
+                require(not overlap(p, zone), k + " J1 shell")
+            for zone in locators:
+                require(not overlap(p, zone), k + " J1 locator")
         require(h <= cap + EPS, k + " height")
     for a, b in combinations(cpl, 2):
         if cpl[a]["Layer"] == cpl[b]["Layer"]:
@@ -133,9 +199,7 @@ def check_enclosure(dim, cpl, bounds):
             float(bounds["U7"]["Height"]) <= mod["height_max"] and
             ant["y_max"][0] == pcb["length"] and ant["y_max"][1] == 74.5, "U7")
     require(body["U7"][1]-body["BZ1"][3] >= it["buzzer"]["min_gap_to_u7_y"], "BZ gap")
-    require(pads["J1"][0] >= it["usb_c"]["back_anchor_x_min"]
-            and abs(-float(cpl["J1"]["Ref Y"][:-2])-it["usb_c"]["mating_center_y"]) <= 1,
-            "USB port")
+    require(pads["J1"][0] >= it["usb_c"]["back_anchor_x_min"], "USB port")
     for k in ("U2","U5"):
         require(float(cpl[k]["Ref X"][:-2]) > pack["window_x"][1], k+" thermal centre")
     print("Envelope OK", len(body), "refs", Counter(r["Layer"] for r in cpl.values()),
@@ -158,8 +222,7 @@ def project():
     return docs
 
 
-def check_board(cpl):
-    docs = project()
+def check_board(cpl, docs):
     board, = [obj for kind, obj in docs.values() if kind == "PCB"]
     require({v["layerId"] for v in board["LAYER"].values()
              if v["layerType"] == "SIGNAL" and v["use"]} == {15,16}, "inner layers")
@@ -196,10 +259,10 @@ def check_board(cpl):
                      (30.3+EPS < y < 48.1-EPS and 32.76 < x < 34.46)), "reference via")
     print("PCB OK",len(expected),"pin numbers",len(board["PAD_NET"]),"pads",
           len(set(actual.values())-{"-"}),"nets", len(board["VIA"]), "vias")
-    return geom, actual
+    return geom, actual, board["VIA"].values()
 
 
-def check_fab(cpl, geom, actual):
+def check_fab(cpl, geom, actual, vias):
     rows = read_csv("probe.csv")
     require(len(rows) == len(geom) == 94, "probe coverage")
     with ZipFile(ROOT/"Gerber-Drill.zip") as arc:
@@ -211,7 +274,17 @@ def check_fab(cpl, geom, actual):
                        "X4400000Y-6640000","X4240000Y-6800000I-160000",
                        "X0Y-5050000","X250000Y-4970000","X170000Y-4400000"):
             require(marker in profile, "outline mismatch "+marker)
-        require(len(re.findall(r"^X",arc.read("Drill_PTH_Through.DRL").decode(),re.M)) == 495
+        pth = arc.read("Drill_PTH_Through.DRL").decode()
+        require("T01C0.15000" in pth and "\nT01\n" in pth, "unexpected via tool")
+        drilled = Counter((round(float(x), 3), round(float(y), 3)) for x, y in
+                          re.findall(r"^X(-?[\d.]+)Y(-?[\d.]+)", pth.split("\nT01\n")[1]
+                                     .split("\nT02\n")[0], re.M))
+        require(all(abs(t["holeDiameter"]*.0254 - .15) < EPS and
+                    abs(t["viaDiameter"]*.0254 - .35) < EPS for t in vias), "via process")
+        require(drilled == Counter((round(t["centerX"]*.0254, 3),
+                                    round(t["centerY"]*.0254, 3)) for t in vias),
+                "board / via drill coordinates")
+        require(len(re.findall(r"^X", pth, re.M)) == len(vias) + 8
                 and len(re.findall(r"^X",arc.read("Drill_NPTH_Through.DRL").decode(),re.M)) == 4,
                 "drill count")
         for ext in ["GTL","G1","G2","GBL","GKO"]:
@@ -240,8 +313,9 @@ def check_fab(cpl, geom, actual):
 def main():
     dim = json.loads((ROOT/"../../shared/enclosure_dims.json").read_text("utf-8-sig"))
     cpl = index(read_csv("CPL.csv"),"Designator")
-    check_enclosure(dim,cpl,index(read_csv("envelopes.csv"),"Ref"))
-    check_fab(cpl,*check_board(cpl))
+    docs = project()
+    check_enclosure(dim, cpl, index(read_csv("envelopes.csv"), "Ref"), docs)
+    check_fab(cpl,*check_board(cpl, docs))
     report = json.loads((ROOT/"native.json").read_text("utf8"))
     for item in ("before","detailed"):
         r = report[item]
