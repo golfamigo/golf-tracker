@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "status": "rev1-c-me1-draft",
+  "status": "rev1-c-me1a-draft",
   "variant": "C",
   "units": "mm",
   "data_basis": "datasheet_estimate",
@@ -74,6 +74,7 @@
       "through_board_screws": 0,
       "edge_support_keepout_width": 1.5,
       "edge_support_y_max": 52.0,
+      "keepout_scope": "smd_components_only_exempt_j1_sw1_cutout_notch",
       "status": "proposed_pending_g3_confirm"
     }
   },
@@ -84,10 +85,19 @@
     "antenna_body_check_xyz": [13.7, 6.22, 13.7],
     "pcb_cutout_x": [14.0, 30.0],
     "pcb_cutout_y": [0.0, 8.0],
+    "coax_routing": {
+      "primary_path": "front_pos_z_direct_from_top_cutout_to_j5",
+      "prohibit_crossing_1mm_side_gap": true,
+      "coax_od_max": 1.23,
+      "cable_length_nominal": 45.0,
+      "cable_length_tol": 2.5
+    },
     "coax_channel_back": {
       "side": "-z",
       "x": [0.0, 3.0],
       "width": 3.0,
+      "purpose": "slack_storage_only",
+      "prohibit_crossing_1mm_side_gap": true,
       "coax_od_max": 1.23,
       "cable_length_nominal": 45.0,
       "cable_length_tol": 2.5
@@ -200,25 +210,30 @@
       "part": "CAX 2.0-2A-WT",
       "side": "+z",
       "proposed_x": [11.5, 21.0],
-      "proposed_y": [39.5, 47.5],
+      "proposed_y": [38.0, 48.0],
       "extraction_clear_x": [2.5, 11.5],
+      "extraction_clear_y": [39.0, 47.0],
       "mating_direction": "-x",
       "height_max": 5.8,
       "wire_pass_notch_proposed": {
         "x": [0.0, 2.5],
         "y": [44.0, 50.5]
       },
-      "status": "proposed_pending_g3_confirm"
+      "status": "revised_me1a_pending_hw_resignoff"
     },
     "power_key": {
       "ref": "SW1",
-      "part": "TS-1088-AR02016",
+      "mounting_type": "side_actuated_smd",
+      "candidate_part": "Panasonic EVQPUL02K (1.6 N, C79175)",
       "side": "+z",
       "edge": "left_neg_x",
-      "x": [0.0, 5.5],
-      "y": [31.0, 38.0],
+      "x": [0.0, 5.0],
+      "y": [29.5, 38.0],
       "actuation_edge": "-x",
-      "status": "proposed_pending_g2_02_decision"
+      "travel_min": 0.25,
+      "operating_force_nominal_n": 1.6,
+      "height_max": 2.5,
+      "status": "side_actuated_decided_pending_g3_bom"
     },
     "gnss_coax": {
       "ref": "J5",
@@ -242,6 +257,7 @@
       "ref": "J3",
       "side": "+z",
       "pad_strip_xy": [14.0, 2.0],
+      "orientation_flexible_xy": true,
       "y_max": 48.0,
       "outside_nfc_keepout": true,
       "vertical_probe_access": true,
@@ -251,6 +267,7 @@
   "compatibility": {
     "min_reader_major": 2,
     "breaking_from": "draft",
+    "revision_note": "ME-1a updates pre-merge 2.0.0 draft per HW-3 (comment 7796915733): widened J2 proposed_y to [38.0, 48.0] with explicit extraction_clear_y [39.0, 47.0], switched SW1 to side-actuated SMD [0.0, 5.0] x [29.5, 38.0] (candidate Panasonic EVQPUL02K 1.6 N), and routed GNSS coax on front +z from top cutout (back channel slack-only, no crossing 1.0 mm side gap).",
     "reject_unversioned_or_v1_readers": true,
     "prohibit_fallback_to_v1_dims": true,
     "summary": "Breaking v2.0.0 contract for Plan C (68x44 PCB, 85x50x24 outer shell, directional clearance, nominal 1.2 / finished max 1.5 mm NFC window). Legacy readers assuming 60x38, scalar clearance, scalar internal_height, or scalar nfc_face must fail and upgrade without falling back to v1 values. Contract update does not waive T9."
