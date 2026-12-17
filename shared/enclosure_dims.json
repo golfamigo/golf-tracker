@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "status": "rev1-c-me1a-draft",
+  "version": "2.1.0",
+  "status": "rev1-c-me2-draft",
   "variant": "C",
   "units": "mm",
   "data_basis": "datasheet_estimate",
@@ -264,13 +264,159 @@
       "no_load_on_battery_or_antenna": true
     }
   },
+  "enclosure_features": {
+    "data_basis": "cad_parametric_budget",
+    "split_plane_z": -1.85,
+    "lap_joint": {
+      "lip_height": 1.2,
+      "lip_width": 0.9,
+      "radial_clearance": 0.15,
+      "z_clearance": 0.15,
+      "step_overlap_margin": 0.1
+    },
+    "edge_support": {
+      "inward_bearing_width": 1.2,
+      "lower_ledge_top_z": -1.85,
+      "lower_ledge_thickness": 2.0,
+      "upper_clamp_bottom_z": 0.15,
+      "left_segments_y": [[1.5, 28.5], [39.0, 43.0]],
+      "right_segments_y": [[1.5, 21.5], [34.5, 51.5]],
+      "top_ear_segments_x": [[1.5, 13.0], [31.0, 42.5]]
+    },
+    "nfc_tactile_groove": {
+      "inner_radius": 13.5,
+      "outer_radius": 14.8,
+      "depth": 0.4
+    },
+    "usb_port": {
+      "opening_width_y": 9.6,
+      "opening_height_z": 4.0,
+      "center_z": 1.63,
+      "plug_recess_width_y": 11.6,
+      "plug_recess_height_z": 5.6,
+      "plug_recess_depth": 0.8
+    },
+    "side_key": {
+      "center_y": 33.75,
+      "center_z": 0.98,
+      "aperture_width_y": 6.0,
+      "aperture_height_z": 2.6,
+      "skirt_recess_width_y": 8.4,
+      "skirt_recess_height_z": 4.6,
+      "skirt_recess_depth": 0.6,
+      "skirt_lip_thickness": 0.6,
+      "button_cap_width_y": 5.2,
+      "button_cap_height_z": 2.0,
+      "button_outer_x": -3.0,
+      "button_flange_x_outer": -0.95,
+      "button_flange_x_inner": -0.50,
+      "button_flange_width_y": 6.8,
+      "button_flange_height_z": 3.4,
+      "button_nib_x_tip": -0.05,
+      "button_nib_width_y": 2.2,
+      "button_nib_height_z": 1.2,
+      "actuation_stroke": 0.30,
+      "switch_face_x_ref": 0.05
+    },
+    "buzzer_port": {
+      "center_x": 36.5,
+      "center_y": 41.0,
+      "hole_diameter": 3.0,
+      "membrane_recess_diameter": 7.0,
+      "membrane_recess_depth": 0.5
+    },
+    "gnss_cradle": {
+      "pocket_z_bounds": [-11.5, 4.5],
+      "antenna_center_z": -3.5,
+      "wall_thickness": 0.75,
+      "pcb_cutout_gap": 0.15,
+      "end_clearance": 0.25,
+      "radome_wall_thickness": 1.5,
+      "coax_exit_y_bounds": [1.0, 6.5],
+      "coax_exit_z_bounds": [-9.0, 4.5],
+      "coax_min_bend_radius": 6.0,
+      "rear_stop_tab_width_x": 2.4,
+      "coax_front_guide_z_range": [3.3, 6.5],
+      "coax_front_guide_x_bounds": [8.5, 13.0],
+      "coax_front_guide_y_bounds": [5.2, 6.0],
+      "coax_back_slack_x_bounds": [-1.0, 2.2],
+      "coax_back_slack_y_bounds": [6.5, 22.0],
+      "coax_back_slack_z_bounds": [-12.5, -4.5],
+      "j5_center_xy": [5.65, 10.0],
+      "j5_mated_z": 2.5,
+      "coax_3d_waypoints_contract": [
+        [16.08, 6.9, -7.97],
+        [19.66, 6.9, -9.27],
+        [23.41, 6.9, -8.61],
+        [26.32, 6.9, -6.17],
+        [27.62, 6.9, -2.59],
+        [26.96, 6.9, 1.16],
+        [24.52, 6.9, 4.07],
+        [20.94, 6.9, 5.37],
+        [17.1, 7.05, 5.45],
+        [13.3, 7.45, 5.15],
+        [9.5, 8.2, 4.45],
+        [5.65, 10.0, 3.25]
+      ]
+    },
+    "battery_fences": {
+      "top_z": -4.5,
+      "left_fence_x": [2.2, 3.0],
+      "right_fence_x": [35.0, 35.8],
+      "left_fence_y_span": [9.0, 44.0],
+      "right_fence_y_span": [9.0, 51.0],
+      "end_stop_thickness": 0.8,
+      "top_end_stop_x_span": [13.0, 32.0],
+      "bottom_end_stop_x_span": [6.0, 32.0],
+      "wire_bundle_od_each": 1.4,
+      "wire_bundle_count": 2,
+      "j2_wire_waypoints_contract": [
+        [5.0, 47.25, -5.0],
+        [1.0, 47.25, -3.2],
+        [0.8, 47.25, 0.0],
+        [1.2, 46.5, 2.6],
+        [6.5, 43.0, 2.6]
+      ],
+      "ntc_lead_od": 0.8,
+      "ntc_route_x_bounds": [4.0, 12.0],
+      "ntc_route_y_bounds": [5.8, 9.0],
+      "ntc_route_z_bounds": [-12.5, -4.5]
+    },
+    "belt_clip": {
+      "y_bounds": [4.0, 50.0],
+      "anchor_y_bounds": [4.0, 12.0],
+      "side_pillar_width_x": 5.0,
+      "bridge_thickness_z": 2.0,
+      "arm_width_x": 22.0,
+      "arm_center_x": 22.0,
+      "arm_thickness_z": 2.0,
+      "belt_gap_z": 4.0,
+      "hook_y_bounds": [45.0, 50.0],
+      "hook_height_z": 1.8
+    },
+    "probe_check": {
+      "j3_probe_diameter": 1.0,
+      "tp_probe_diameter": 0.8,
+      "probe_length": 12.0,
+      "probe_surface_offset": 0.05,
+      "worst_case_back_shift": 0.2
+    },
+    "fault_injection": {
+      "injected_shift_z": 1.5
+    },
+    "cad_export": {
+      "stl_tolerance": 0.05,
+      "boolean_clearance_margin": 0.01
+    }
+  },
   "compatibility": {
     "min_reader_major": 2,
     "breaking_from": "draft",
-    "revision_note": "ME-1a updates pre-merge 2.0.0 draft per HW-3 (comment 7796915733): widened J2 proposed_y to [38.0, 48.0] with explicit extraction_clear_y [39.0, 47.0], switched SW1 to side-actuated SMD [0.0, 5.0] x [29.5, 38.0] (candidate Panasonic EVQPUL02K 1.6 N), and routed GNSS coax on front +z from top cutout (back channel slack-only, no crossing 1.0 mm side gap).",
+    "minor_from": "2.0.0",
+    "revision_note": "2.1.0 (ME-2) is an additive minor update to 2.0.0: adds mechanical-only enclosure_features block so all parametric CAD dimensions read directly from enclosure_dims without script constants. All 2.0.0 top-level and hardware-owned fields (pcb, gnss_pocket, wifi_keepout, nfc, battery_envelope, interfaces) are unchanged. Note: hardware/G3/check.py currently pins exact string version == '2.0.0' and should accept '2.x' on the next hardware PR.",
     "reject_unversioned_or_v1_readers": true,
     "prohibit_fallback_to_v1_dims": true,
-    "summary": "Breaking v2.0.0 contract for Plan C (68x44 PCB, 85x50x24 outer shell, directional clearance, nominal 1.2 / finished max 1.5 mm NFC window). Legacy readers assuming 60x38, scalar clearance, scalar internal_height, or scalar nfc_face must fail and upgrade without falling back to v1 values. Contract update does not waive T9."
+    "summary": "v2.1.0 Plan C contract (68x44 PCB, 85x50x24 outer shell, directional clearance, nominal 1.2 / finished max 1.5 mm NFC window, plus ME-2 parametric enclosure_features). Legacy v1 readers must fail and upgrade without falling back to v1 values. Contract update does not waive T9."
   },
   "ownership": {
     "maintainer": "mechanical",
