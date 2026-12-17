@@ -1,4 +1,4 @@
-# G2 自查 ｜ 2026-12-17
+# G2 自查 ｜ 2026-12-18
 
 **圖面核對與規格書估算，未實測。** [定值計算](DESIGN.md) · [會審](REVIEW.md) · [待裁決](ISSUES.md) · [T1–T9](../BRINGUP.md)。C 案 PCB 68 × 44 mm 為比較基準，機構另案定稿。此處沒有佈局、採購或量產放行。
 
@@ -35,7 +35,7 @@
 | BZ / 雜項 | BZ 邊緣 16，其他合計 5 | U14 能力按 24 mA 以上核，PWM 短音平均預算 5。其他含 GBAT、各偏壓，量實機待機及讀卡 |
 
 - 壓力情境若 355 + 400 + 150 + 2 + 16 + 5 同時存在，928 mA 軌負載折回電池約 **1.345 A**，超過連續額定。限 S4 和場上互斥，冷啟先等定位浪湧結束再開 RF。驗 J_BAT 的峰值、均值、溫升及最低 SYS，超出規格即攔下。U5 的額定不能替電芯放行。
-- [G1 積分](../energy.py) 1000 × 0.8 × 0.88 = 704 mAh，可消耗 633.6 mAh。取全場無休息、啟動 60 s、等效開場 360 s、3.6 V、85% 效率，原估 604.97 mAh。再加 1 mA 電池側未建模量六小時，**610.97 mAh，餘 13.21%**。若效率降到 80%，原模型已需 642.41 mAh，餘裕不成立。T8 需以實包及實際截止點驗 6 h 且剩 ≥10%。
+- [HW-6 積分](../energy.py) 沿用六小時零休息，3.55 V 截止、全路效率 85%、額外 2 mA。規格書估算 619.41 mAh，須在截止前交付至少 688.23 mAh 才能保留 10%。若可用 704 mAh，餘 12.02%。效率 80% 時需 657.37 mAh，餘裕不足。容量與效率未實測，待 T8。
 
 ## 救援與隔離索引
 
@@ -58,6 +58,10 @@ J3 七點順序見[會審](REVIEW.md)。EN、BOOT、46、RX0、TX0 各有 TP38�
 ## 重現與限制
 
 在專案根目錄依序執行 `python -I hardware/G2/check.py`、`python -I hardware/G2/estimates.py`、`python -I hardware/energy.py`。第一項直接讀 EasyEDA 封裝，從符號端點與命名線段還原網路，核對腳表、網表、BOM 和合約，限本版未旋轉、單線段標籤畫法。第二、三項為估算，不能取代電路模擬與實測。
+
+- HW-6 現行版本 289 位號、682 腳、66 種庫料。G2 與 G3 內嵌原理圖各自重匯結果一致，原理圖 0 錯誤、1 組警告。詳見 [G3 自查](../G3/CHECKS.md) 與 [U4 計算](DESIGN.md)。
+
+### G2 初版歷史紀錄
 
 - [EasyEDA 格式工具](https://github.com/easyeda/easyeda-format-skill/tree/dd668f5ba5148365c89df0b45d5afc5e60ce8404) 對內含 epru 跑 `validate-source.js` 及 `validateFormat`，146 份文件、9,317 筆記錄，9,171 筆非文件頭圖元均通過。專案封裝參考 [epro2 說明](https://github.com/eggfly/easyeda-agent-skills/blob/main/spec/epro2-format.md)。A3 PDF 由來源圖元繪出，十頁已轉圖檢視。共 289 個位號、680 腳，29 NC、651 個接線端、133 個網，21 功能 GPIO 加四個救援 GPIO。沒有 PCB 文件。
 - 已在 EasyEDA Pro 4.1.128 桌面版匯入並重開，兩次原生嚴格 DRC 都回傳 true，錯誤及警告皆為 0。[原生 Protel2](EasyEDA-Protel2.net) 與來源重建接線逐端相符。見[原生驗證紀錄](NATIVE.md)。已核 63 組料號焊盤集合，未綁製造庫 UUID。D1/2/4/5 與自訂焊盤仍需實體封裝確認。

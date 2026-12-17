@@ -1,12 +1,12 @@
 {
   "tool": "EasyEDA Pro 4.1.128",
-  "date_TW": "2026-12-17",
+  "date_TW": "2026-12-18",
   "before": {
     "state": "passed",
     "totalCount": 0,
     "failedItems": 0,
     "violations": [],
-    "checkedAt": 1797520437720,
+    "checkedAt": 1797524535386,
     "groups": [
       {
         "name": "Clearance Error",
@@ -47,7 +47,7 @@
     "totalCount": 0,
     "failedItems": 0,
     "violations": [],
-    "checkedAt": 1797520446015,
+    "checkedAt": 1797524539737,
     "groups": [
       {
         "name": "Clearance Error",
@@ -91,13 +91,35 @@
     "different_device_or_footprint": 0
   },
   "sha256": {
-    "BOM.csv": "b96db713816c3f9cd9d0cd5f998dcee9052f4fa6c8ed29b22208de5f53a8bc82",
-    "CPL.csv": "1bdf632bcbea4b0f84fe70fc77a7059536013676754fde6e5b2fdf998330d1fa",
-    "envelopes.csv": "b2d16a220ef9653ec26c286c92ca858d85bae42e41fe386a09cd80557bab5a7d",
-    "Gerber-Drill.zip": "c2f612ca7eb79564245c6cf082276a9f88d66bf615c2e93c1f9d6064981637ac",
-    "GolfRev1-C.epro2": "77f853796b3b494028f4f251d629bd7315a68bc25d165338962cd433a5489a72",
-    "Layout.pdf": "fdd021cf30678a775c14d8c18b0aa02ff7eefc6bee80609a2020f84a23a754d5",
-    "ME2-envelope.step": "2281ab2ed4a2e825d083267bf6c0e3dbe90d65d4ae26601818dbf93fca5caef9",
+    "BOM.csv": "38bbc30b173ff6d0216fd1b5723d3cf2a97bc86c47597d8c015ce20161491b2a",
+    "CPL.csv": "9fdc20a73a3fab26b1cc923e790be40e74afac148b74718c1d0440601ecf9290",
+    "envelopes.csv": "2c302bc9f5b0f3c872ba4179f0b80c89650fab7841f41c37e5e8101ba8f27edd",
+    "Gerber-Drill.zip": "5d6144dac7e839854207ecc9a8a0f3b21b04daa38408af34b9e4f0e7491f2b90",
+    "GolfRev1-C.epro2": "47a258b44f638ac6147723966cccafeb2fd70d55b67d30d3bd6c8cf07d6592dd",
+    "Layout.pdf": "3c72fe3e8fe2fbed641c15d7f64fd32905bcfc67b9d603c052d5c57d308d2295",
+    "ME2-envelope.step": "0c110d271b982beea3fe0087315087cdef4b3b7c3f53184a9c87ec142d7475fe",
     "probe.csv": "ec3d8aa1729e520f74caaf184a69890244db34ca8e1ff31a3552cb3ab69c0664"
+  },
+  "schematic": {
+    "source_sha256": "3d9601193badb28e1eb46b1bcd9277ab06f9b9ca993bc121adb859421603f761",
+    "both_sources_match": true,
+    "strict": [
+      {
+        "type": "warn",
+        "rule": "ATTRMATCHCODE",
+        "primitives": [
+          {
+            "primitiveId": "66f5714b0b531c91",
+            "sheet": "7ed898b3bac1b0d7",
+            "name": "Q1($2I2)"
+          },
+          {
+            "primitiveId": "ff534e8fb89f6631",
+            "sheet": "7ed898b3bac1b0d7",
+            "name": "Q2($2I3)"
+          }
+        ]
+      }
+    ]
   }
 }

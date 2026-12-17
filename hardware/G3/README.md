@@ -1,15 +1,15 @@
-# HW-5 ｜ Rev.1 C 案四層板供電重佈
+# HW-6 ｜ Rev.1 C 案電源鏈
 
-2026-12-17 · 基準 `main@326ae36` · **僅供審閱，低電壓降未過，不可投板**。依 [enclosure_dims 2.1.0](../../shared/enclosure_dims.json) 及 [hardware_pins 2.0.0](../../shared/hardware_pins.json)。板框、外形、所有元件及功能承諾不變。縮短電池至 U5 的正向銅路並新增回地孔，未改電池及保護電路。U4 高角落仍可能提前關機。數值為規格書估算，硬體未實測。歷史基線為 PR #7。
+2026-12-18 · 基準 `main@137b154` · **僅供審閱，不可投板**。依 [enclosure_dims 2.1.0](../../shared/enclosure_dims.json) 及 [hardware_pins 2.0.0](../../shared/hardware_pins.json)。只換 Q1/Q2、R8/R34 及 R27，Q2 向板頂移 0.06 mm，原走線與過孔保留。規格書估算，未實測。帶載電芯 3.55 V 時，偏置異常估 U5 2.997 V。續航、實際復起和動態餘裕見[待測項目](MEASURE.md)。
 
 [先讀自查表](CHECKS.md) · [供電、疊構和阻抗](STACKUP.md) · [待裁決](ISSUES.md) · [佈局前提交](PREFLIGHT.md) · [交接](../HANDOFF.md)
 
 | 審閱檔 | 用法及限制 |
 |---|---|
-| [GolfRev1-C.epro2](GolfRev1-C.epro2) | 唯一 G3 編輯來源。EasyEDA Pro 4.1.128 本機匯入，開 G3 Rev1 C。內嵌十頁原理圖、35 種封裝、四層 PCB、規則與五區鋪銅。G2 檔留作先行提交的電路基線。G3 將 J3、TP 的焊盤功能設為 TEST，並將 J3、J4、TP 雙面錫膏擴展設為庫使用的禁膏值。電氣接腳未變 |
+| [GolfRev1-C.epro2](GolfRev1-C.epro2) | 唯一 G3 編輯來源。EasyEDA Pro 4.1.128 本機匯入，開 G3 Rev1 C。內嵌十頁原理圖、35 種封裝、四層 PCB、規則與五區鋪銅。G2 檔為同步更新的獨立電路來源。G3 將 J3、TP 的焊盤功能設為 TEST，並將 J3、J4、TP 雙面錫膏擴展設為庫使用的禁膏值。電氣接腳未變 |
 | [Layout.pdf](Layout.pdf) | 第 1、2 頁為正反裝配索引，淺橘為 DNP。第 3–6 頁由本包 GTL、G1、G2、GBL 向量重繪，第 7 頁列板框和鑽孔。各層由正面透視，背面未鏡射，刻度 mm。放大查位號，不按紙張量尺寸 |
 | [Gerber-Drill.zip](Gerber-Drill.zip) | 原生輸出，保留四銅、兩絲印、兩阻焊、兩錫膏、GKO 及 PTH/NPTH 共 13 檔。PTH 已含過孔，排除重複的 via-only 鑽檔、鑽孔圖、飛針資料與訂購說明。無報價、投產授權或訂單 |
-| [BOM.csv](BOM.csv) · [CPL.csv](CPL.csv) | 從 PCB 原生 BOM、座標及 [G2 BOM](../G2/BOM.csv) 合併。CPL 保留所有 289 位號供核對。FIT 196、HAND 2、DNP 4、PCB 87。外接件 EXTERNAL 的 J2/J4/J5 是對接關係，不能重複貼裝。手焊 RT1/2。C2/3、C66/67 初裝不貼。製造前另核貼裝機零度、翻面、極性、鋼網及 DNP 遮膏，勿把審閱表直接上傳 |
+| [BOM.csv](BOM.csv) · [CPL.csv](CPL.csv) | 從原生 PCB 屬性、座標及 [G2 BOM](../G2/BOM.csv) 合併。CPL 保留所有 289 位號供核對。FIT 196、HAND 2、DNP 4、PCB 87。外接件 EXTERNAL 的 J2/J4/J5 是對接關係，不能重複貼裝。手焊 RT1/2。C2/3、C66/67 初裝不貼。製造前另核貼裝機零度、翻面、極性、鋼網及 DNP 遮膏，勿把審閱表直接上傳 |
 | [ME2-envelope.step](ME2-envelope.step) · [envelopes.csv](envelopes.csv) | 由實際板框、孔槽、匯出位置與高度預算建立干涉包絡。非原廠細部模型。機構可按位號選取實體，另有 U7-ANT-MAX 及 RT 尾腳。詳見下節 |
 | [probe.csv](probe.csv) | TP1–85、J3 七針、J4 雙端，含網名及正視座標。J4 供手焊，未列為治具必壓點 |
 | [native.json](native.json) · [check.py](check.py) · [estimate.py](estimate.py) | 原生 DRC 的兩次結果、網表比對摘要與各輸出 SHA-256。另有 [via_screen.py](via_screen.py) 可做孔心不動的尺寸篩查。腳本只需 Python 標準庫 |
