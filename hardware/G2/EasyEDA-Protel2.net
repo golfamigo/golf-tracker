@@ -1027,7 +1027,7 @@ Q1
 FOOTPRINT
 SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
 PARTTYPE
-AO3401A
+DMP2035U-7
 DESCRIPTION
 undefined
 Component Kind
@@ -1039,19 +1039,19 @@ yes
 Designator
 Q1
 Device
-AO3401A
+DMP2035U-7
 PCB Layer
 Default
 Symbol
-AO3401A
+DMP2035U-7
 Name
-AO3401A
+DMP2035U-7
 Manufacturer Part
-AO3401A
+DMP2035U-7
 Manufacturer
-AOS
+DIODES(美台)
 Supplier Part
-C15127
+C110499
 Origin Footprint
 SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
 Supplier
@@ -1065,7 +1065,7 @@ FIT
 Function
 Reverse block input
 Value
-AO3401A PMOS
+DMP2035U-7 PMOS
 
 *
 ]
@@ -1075,7 +1075,7 @@ Q2
 FOOTPRINT
 SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
 PARTTYPE
-AO3401A
+DMP2035U-7
 DESCRIPTION
 undefined
 Component Kind
@@ -1087,19 +1087,19 @@ yes
 Designator
 Q2
 Device
-AO3401A
+DMP2035U-7
 PCB Layer
 Default
 Symbol
-AO3401A
+DMP2035U-7
 Name
-AO3401A
+DMP2035U-7
 Manufacturer Part
-AO3401A
+DMP2035U-7
 Manufacturer
-AOS
+DIODES(美台)
 Supplier Part
-C15127
+C110499
 Origin Footprint
 SOT-23_L2.9-W1.3-P1.90-LS2.4-BR
 Supplier
@@ -1113,7 +1113,7 @@ FIT
 Function
 Reverse block output
 Value
-AO3401A PMOS
+DMP2035U-7 PMOS
 
 *
 ]
@@ -1271,7 +1271,7 @@ R8
 FOOTPRINT
 R0805
 PARTTYPE
-0805W8F0000T5E
+WSLP08055L000FEA18
 DESCRIPTION
 undefined
 Component Kind
@@ -1283,19 +1283,19 @@ yes
 Designator
 R8
 Device
-0805W8F0000T5E
+WSLP08055L000FEA18
 PCB Layer
 Default
 Symbol
-0805W8F0000T5E
+WSLP08055L000FEA18
 Name
-0Ω
+5mΩ
 Manufacturer Part
-0805W8F0000T5E
+WSLP08055L000FEA18
 Manufacturer
-UNI-ROYAL(厚声)
+VISHAY(威世)
 Supplier Part
-C17477
+C2095758
 Origin Footprint
 R0805
 Supplier
@@ -1303,7 +1303,7 @@ LCSC
 Supplier Footprint
 0805
 Value
-0Ω
+5mΩ
 Unique ID
 e25effdf6ad246c6
 Population
@@ -1311,7 +1311,7 @@ FIT
 Function
 J_BAT current break
 Drawing Value
-0  J_BAT
+5m  J_BAT
 
 *
 ]
@@ -3229,7 +3229,7 @@ R27
 FOOTPRINT
 R0603
 PARTTYPE
-0603WAF6802T5E
+0603WAF4702T5E
 DESCRIPTION
 undefined
 Component Kind
@@ -3241,19 +3241,19 @@ yes
 Designator
 R27
 Device
-0603WAF6802T5E
+0603WAF4702T5E
 PCB Layer
 Default
 Symbol
-0603WAF6802T5E
+0603WAF4702T5E
 Name
-68kΩ
+47kΩ
 Manufacturer Part
-0603WAF6802T5E
+0603WAF4702T5E
 Manufacturer
 UNI-ROYAL(厚声)
 Supplier Part
-C23231
+C25819
 Origin Footprint
 R0603
 Supplier
@@ -3261,7 +3261,7 @@ LCSC
 Supplier Footprint
 0603
 Value
-68kΩ
+47kΩ
 Unique ID
 b4670044b0d5a346
 Population
@@ -3269,7 +3269,7 @@ FIT
 Function
 UV feedback network
 Drawing Value
-68k
+47k
 
 *
 ]
@@ -4053,7 +4053,7 @@ R34
 FOOTPRINT
 R0805
 PARTTYPE
-0805W8F0000T5E
+WSLP08055L000FEA18
 DESCRIPTION
 undefined
 Component Kind
@@ -4065,19 +4065,19 @@ yes
 Designator
 R34
 Device
-0805W8F0000T5E
+WSLP08055L000FEA18
 PCB Layer
 Default
 Symbol
-0805W8F0000T5E
+WSLP08055L000FEA18
 Name
-0Ω
+5mΩ
 Manufacturer Part
-0805W8F0000T5E
+WSLP08055L000FEA18
 Manufacturer
-UNI-ROYAL(厚声)
+VISHAY(威世)
 Supplier Part
-C17477
+C2095758
 Origin Footprint
 R0805
 Supplier
@@ -4085,7 +4085,7 @@ LCSC
 Supplier Footprint
 0805
 Value
-0Ω
+5mΩ
 Unique ID
 024c3569f7fa52f1
 Population
@@ -4093,7 +4093,7 @@ FIT
 Function
 J_SYS current break
 Drawing Value
-0  J_SYS
+5m  J_SYS
 
 *
 ]
@@ -13914,33 +13914,33 @@ U7-14 ESP32-S3-WROOM-1-N16-IO20 Passive
 (
 PACK
 J2-1 2.0-2A-WT-PACK+ Passive
-Q1-3 AO3401A-D Passive
+Q1-3 DMP2035U-7-D Passive
 Q3-1 AO3400A-G Passive
 R7-1 0603WAF1003T5E-1 Passive
 )
 (
 PGATE
-Q1-1 AO3401A-G Passive
-Q2-1 AO3401A-G Passive
+Q1-1 DMP2035U-7-G Passive
+Q2-1 DMP2035U-7-G Passive
 Q3-3 AO3400A-D Passive
 R6-2 0603WAF1003T5E-2 Passive
 TP10-1 Test point-PAD Passive
 )
 (
 PAIR
-Q1-2 AO3401A-S Passive
-Q2-2 AO3401A-S Passive
+Q1-2 DMP2035U-7-S Passive
+Q2-2 DMP2035U-7-S Passive
 R6-1 0603WAF1003T5E-1 Passive
 )
 (
 P_SAFE
-Q2-3 AO3401A-D Passive
-R8-1 0805W8F0000T5E-1 Passive
+Q2-3 DMP2035U-7-D Passive
+R8-1 WSLP08055L000FEA18-1 Passive
 TP8-1 Test point-PAD Passive
 )
 (
 BAT
-R8-2 0805W8F0000T5E-2 Passive
+R8-2 WSLP08055L000FEA18-2 Passive
 C4-1 CL10A106KP8NNNC-1 Passive
 TP9-1 Test point-PAD Passive
 U2-2 BQ24074RGTR-BAT Passive
@@ -14001,7 +14001,7 @@ C6-1 CC0603KRX7R9BB104-1 Passive
 R24-2 0603WAF1003T5E-2 Passive
 U4-6 TLV3012BIDBVR-V+ Passive
 C8-1 CC0603KRX7R9BB104-1 Passive
-R34-1 0805W8F0000T5E-1 Passive
+R34-1 WSLP08055L000FEA18-1 Passive
 TP29-1 Test point-PAD Passive
 )
 (
@@ -14090,11 +14090,11 @@ TP18-1 Test point-PAD Passive
 (
 UV_A
 R26-2 0603WAF1003T5E-2 Passive
-R27-1 0603WAF6802T5E-1 Passive
+R27-1 0603WAF4702T5E-1 Passive
 )
 (
 UV_B
-R27-2 0603WAF6802T5E-2 Passive
+R27-2 0603WAF4702T5E-2 Passive
 R28-1 0603WAF5101T5E-1 Passive
 )
 (
@@ -14145,7 +14145,7 @@ TP38-1 Test point-PAD Passive
 )
 (
 SYS
-R34-2 0805W8F0000T5E-2 Passive
+R34-2 WSLP08055L000FEA18-2 Passive
 U5-10 TPS63020DSJR-VIN Passive
 U5-11 TPS63020DSJR-VIN Passive
 R35-2 0603WAF0000T5E-2 Passive

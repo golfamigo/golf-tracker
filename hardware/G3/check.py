@@ -231,9 +231,17 @@ def check_board(cpl, docs):
     for a in board["ATTR"].values():
         parts[a["parentId"]][a["key"]] = a["value"]
     expected = {(r["Ref"],r["Pin"]):r["Net"] for r in read_csv("../G2/pins.csv")}
+    assembly = {ref: (r["Comment"], r["LCSC Part #"]) for r in read_csv("BOM.csv")
+                if r["Fit"] != "EXTERNAL" for ref in r["Designator"].split(",")}
+    source = {ref: (r["MPN"], r["JLC"]) for r in read_csv("../G2/BOM.csv")
+              if r["Fit"] != "EXTERNAL" for ref in r["References"].split()}
+    require(assembly == source, "G3 / G2 BOM part mismatch")
     actual, geom = {}, {}
     for oid, component in board["COMPONENT"].items():
         r = parts[oid]["Designator"]
+        if source[r][1]:
+            require((parts[oid]["Manufacturer Part"], parts[oid]["Supplier Part"]) == source[r],
+                    r + " board / BOM part mismatch")
         x, y, a, side = (component[key] for key in ("x","y","angle","layerId"))
         row = cpl[r]
         require(abs(float(row["Ref X"][:-2])-x*.0254) < EPS and
@@ -317,6 +325,12 @@ def main():
     check_enclosure(dim, cpl, index(read_csv("envelopes.csv"), "Ref"), docs)
     check_fab(cpl,*check_board(cpl, docs))
     report = json.loads((ROOT/"native.json").read_text("utf8"))
+    sch = report["schematic"]
+    require(sch["both_sources_match"] and sch["source_sha256"] ==
+            hashlib.sha256((ROOT/"../G2/GolfRev1.epro2").read_bytes()).hexdigest(),
+            "refresh schematic evidence")
+    require(not report["strict"] and all(w["type"] == "warn" for w in sch["strict"]),
+            "native DRC errors")
     for item in ("before","detailed"):
         r = report[item]
         require(r["state"] == "passed" and r["totalCount"] == r["failedItems"] == 0,

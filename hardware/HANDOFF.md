@@ -1,3 +1,14 @@
+# HW-6 交接單 ｜ Rev.1 C 案電源鏈
+
+2026-12-18，硬體開發交 jctixtw-star。硬體專屬 Worktree、`role/hardware` 從 `main@137b154` 同步。PR、提交與 CI 以 GitHub 送審紀錄為準。enclosure_dims 2.1.0、hardware_pins 2.0.0 未改。
+
+- [G2 電路](G2/DESIGN.md) 與 [G3 交付包](G3/README.md) 同步換五件，Q2 移 0.06 mm。沿用引腳、走線、過孔與接口。重新輸出 PDF、Protel2、製造包、BOM、CPL、包絡和 STEP。PADS、腳表與探針不變。
+- [自查表](G3/CHECKS.md) 記錄 Windows、EasyEDA Pro 4.1.128、Python 3.12/3.13。原生 PCB 兩次 0 錯，兩份原理圖各 0 錯、1 組 Q1/Q2 封裝警告。682 腳一致，G2/G3 與機構 55/55 通過。未代簽其他角色。
+- [同一截止值](power_limits.py) 用於 [壓降](G3/STACKUP.md) 和 [續航](POWER.md)。本次僅規格書估算，未實測。PR #10 已採重審電源鏈。本次請審核工作者裁決 [3.55 V 工作截止](G3/ISSUES.md)。不得把估算當成低電停機已落實或 T8 已過。
+- 尚無試板，待[實測](G3/MEASURE.md)、DFM、ADC 映射及最終放行。未做大孔、瞬態細算、產品選項或採購。僅送審，未合入主線，核准與自動合併狀態依 GitHub。無另留未提交設計。
+
+---
+
 # HW-5 交接單 ｜ Rev.1 C 案電源重佈
 
 2026-12-17。硬體工作樹 `role/hardware` 從 `main@326ae36` 同步，交 jctixtw-star 審核。正式提交、PR 與 CI 依本次送審紀錄。enclosure_dims 2.1.0、hardware_pins 2.0.0 未改。**G3-01 未過，不放行投板。**

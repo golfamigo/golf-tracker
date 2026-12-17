@@ -3,7 +3,7 @@ import heapq
 import math
 import runpy
 from collections import defaultdict
-from itertools import combinations, product
+from itertools import combinations
 from pathlib import Path
 
 project = runpy.run_path(str(Path(__file__).with_name("check.py")))["project"]
@@ -60,6 +60,13 @@ def path_estimate(docs, board, net, src, dst, amps):
             x=mm(t["x"]+dx*math.cos(a)-dy*math.sin(a))
             y=mm(t["y"]+dx*math.sin(a)+dy*math.cos(a))
             node=(round(x*10)/10,round(y*10)/10,t["layerId"])
+            # Q2 moved 0.06 mm within its unchanged fanout. Keep the actual
+            # P_SAFE line endpoint inside pad 3; do not credit a grid step.
+            if name == "Q2.3":
+                endpoint = 25.6, -43.9, 1
+                if endpoint not in graph or math.dist((x, y, node[2]), endpoint) > .15:
+                    raise ValueError("recheck Q2 fanout")
+                node = endpoint
             # Only rotations preserving local X on the chosen bottom passives are used.
             near=min((k for k in graph if k[2]==node[2]),key=lambda k:math.dist(k,node))
             if math.dist(near, node) >= .101:
@@ -86,16 +93,15 @@ def path_estimate(docs, board, net, src, dst, amps):
 
 
 RHO = 1.724e-5 * (1 + .00393*40)  # ohm mm, 60 C
-CELL, FLOOR, TARGET, ETA = 3.20, 2.85, 2.95, .80
+limits = runpy.run_path(str(Path(__file__).resolve().parents[1] / "power_limits.py"))
+CELL, FLOOR, TARGET, ETA = limits["CUTOFF_V"], 2.85, 2.95, .80
 # Screening allocations, NOT supplier guarantees. See STACKUP.md.
 HARNESS = .040 + .020 + .020  # PCM, both leads, both mated contacts
-QPAIR = 2 * .085 * 1.40
-JUMPER = .050 * 1.10
-U2_DROP = .100  # fixed allowance. TI test is at 1 A, VBAT > 3 V, VIN = 0
+QPAIR = 2 * .045 * 1.40
+JUMPER = .0055
+U2_DROP = limits["U2_DROP"]
 EXTRA = .002
-FIELD = 100 + 400 + 112 + 2 + 16 + 5
-FAULT = FIELD + (50 - 12)  # RFBIAS fault allowance, not GNSS startup
-SYNC = 355 + 5
+FIELD, FAULT, SYNC = (limits[name] for name in ("FIELD", "FAULT", "SYNC"))
 
 
 def return_path(board):
@@ -116,62 +122,53 @@ def return_path(board):
     return plane + launch + barrels
 
 
-def uv_hold(drop):
-    # G2 U4, BAT_OK high follows OUT. Worst + nominal battery trip,
-    # with BAT-OUT differential and ideal VOH (no comparator headroom).
-    def threshold(vref, a, b, f):
-        return (vref * (1 + a/b + a/f) + drop*a/f) / (1 + a/f)
-    return (threshold(1.242, 173.1, 100, 1200),
-            max(threshold(v, 173.1*x, 100*y, 1200*z)
-                for v, x, y, z in product((1.206, 1.277), *[(.99, 1.01)]*3)))
-
-
 def budget(paths, board):
-    front = sum(paths[k] for k in ("PACK", "PAIR", "P_SAFE", "BAT"))
-    rear = paths["OUT"] + paths["SYS"]
-    gnd = return_path(board)
-    # Allow 10% width loss & 10% copper loss. Apply to barrels too.
+    # Include all common ground in the BAT sense budget and count it once.
     k = 1 / .9**2
-    # Include the entire common return in the BAT sense budget. Count it only once.
-    pre = HARNESS + QPAIR + JUMPER + (front+gnd)*k
-    total = pre + rear*k + JUMPER
-    hold_typ, hold_hi = uv_hold(U2_DROP)
-    print(f"Forward at HW-4 reference currents: {(front+.976*rear)*1000:.1f} mV")
-    print(f"Cu nominal +/return {1000*(front+rear):.2f}/{1000*gnd:.2f} mOhm; "
-          f"stress series excluding U2 {1000*total:.2f} mOhm")
-    print(f"U4 BAT hold at assumed U2 drop: nominal {hold_typ:.3f}, "
-          f"high {hold_hi:.3f} V. High with no drop {uv_hold(0)[1]:.3f} V")
+    front = sum(paths[n] for n in ("PACK", "PAIR", "P_SAFE", "BAT")) * k
+    rear = (paths["OUT"] + paths["SYS"]) * k
+    gnd = return_path(board) * k
+    pre = HARNESS + QPAIR + JUMPER + front + gnd
+    total = pre + rear + JUMPER
+    hold = limits["uv_limits"]("hold")[2]
+    cold = limits["uv_limits"]("cold")[2]
+    start = CELL - limits["COLD_PACK_A"]*pre
+    print(f"Loaded cell cutoff {CELL:.3f} V, pre-BAT / series ex U2 "
+          f"{pre*1000:.2f} / {total*1000:.2f} mOhm")
+    print(f"Cold before EN at {limits['COLD_PACK_A']*1000:.0f} mA pack: "
+          f"BAT {start:.3f} vs {cold:.3f} V. Running BAT must exceed {hold:.3f} V.")
+    if start <= cold:
+        raise ValueError("cold release budget")
     print("Mode / mA rail / mA pack / mV: feed+Q+R8+Cu1+U2+R34+Cu2+GND "
-          "/ BAT V / U5 V / margin mV / minimum cell V (U5+U4)")
+          "/ BAT V / U5 V / margin to floor mV / min loaded cell V")
     for mode, rail in (("field", FIELD), ("bias-fault", FAULT),
-                       ("sync-battery", SYNC),
-                       ("gnss-start", 100+150+2+5), ("rf-budget", 100+180+112+2+16+5),
-                       ("limited", 120)):
-        # Use the floor current for the whole path (includes the extra 2 mA).
-        # If the voltage fails this test, the row is not an operating point.
+                       ("sync-battery", SYNC), ("gnss-start", 100+150+2+5),
+                       ("rf-budget", 100+180+112+2+16+5), ("save-only", 120)):
         amp = (rail/1000)*3.3/(FLOOR*ETA) + EXTRA
-        losses = [amp*HARNESS, amp*QPAIR, amp*JUMPER, amp*front*k, U2_DROP,
-                  amp*JUMPER, amp*rear*k, amp*gnd*k]
+        losses = [amp*r for r in (HARNESS, QPAIR, JUMPER, front)]
+        losses.extend([U2_DROP, amp*JUMPER, amp*rear, amp*gnd])
         vin = CELL - sum(losses)
         bat = CELL - amp*pre
-        need = max(TARGET + sum(losses), hold_hi + amp*pre)
+        need = max(TARGET + sum(losses), hold + amp*pre)
         print(f"{mode:13s} {rail:3} {amp*1000:6.1f}  " +
               " ".join(f"{x*1000:5.1f}" for x in losses) +
               f"  {bat:.3f}  {vin:.3f}  {(vin-FLOOR)*1000:+.1f}  {need:.3f}")
+        if amp > 1 or bat <= max(3, hold) or vin < TARGET:
+            raise ValueError(mode + " outside HW-6 screening limits")
         if mode in ("field", "bias-fault"):
-            print(f"{mode}: ideal shorts instead of R8/R34 {vin+amp*2*JUMPER:.3f} V;"
-                  f" zero PCB R, same parts {CELL-amp*(HARNESS+QPAIR+2*JUMPER)-U2_DROP:.3f} V")
-    max_amp = (CELL-TARGET-U2_DROP) / total
-    print(f"U5-only budget at floor: {(max_amp-EXTRA)*FLOOR*ETA/3.3*1000:.1f} mA rail")
-    # Normal S4 when the USB source holds OUT in regulation. Separate from
-    # battery-backed S4 and subject to input-current limits and DPPM.
+            for revision, cell, q, r in (("HW5", 3.20, 2*.085*1.40, .050*1.10),
+                                         ("swap", 3.20, QPAIR, JUMPER),
+                                         ("HW6", CELL, QPAIR, JUMPER)):
+                zero = cell - amp*(HARNESS+q+2*r) - U2_DROP
+                v = zero - amp*(front+rear+gnd)
+                print(f"{mode} {revision} cell={cell:.2f} drop={(cell-v)*1000:.1f} mV "
+                      f"U5={v:.3f} V zero-PCB-R={zero:.3f} V")
+    # USB with regulated OUT. Battery supplement must be tested separately.
     usb_i = SYNC/1000 * 3.3/(4.0*ETA) + EXTRA
-    usb_v = 4.3 - usb_i * ((rear+gnd)*k + JUMPER)
+    usb_v = 4.3 - usb_i * (rear + gnd + JUMPER)
     if usb_v < 4.0:
         raise ValueError("USB current calculation invalid")
     print(f"S4 regulated OUT 4.3 V: {usb_i*1000:.1f} mA system, U5 {usb_v:.3f} V")
-    if hold_hi > CELL:
-        print("BLOCK: U4 high corner can inhibit at 3.20 V. No low-cell release.")
 
 
 if __name__=="__main__":

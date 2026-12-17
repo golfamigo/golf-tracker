@@ -35,24 +35,18 @@ def window():
 
 
 def limits():
-    # Conservative envelope, includes comparator offset and hysteresis.
-    for state, out in [("start", 0), ("battery", None), ("usb", 4.4)]:
-        def uv(v, a, b, f):
-            threshold = v * (1 + a / b + a / f)
-            if out is None:
-                return threshold / (1 + a / f)  # OUT tracks BAT, ignoring path drop
-            return threshold - out * a / f
-        corners = [uv(v, 173.1*x, 100*y, 1200*z)
-                   for v, x, y, z in product((1.206, 1.277), *[(.99, 1.01)]*3)]
-        print("UV", state, *(round(v, 3) for v in
-                              (uv(1.242, 173.1, 100, 1200), min(corners), max(corners))))
+    spec = runpy.run_path(str(Path(__file__).resolve().parents[1] / "power_limits.py"))
+    print("Unmeasured. Loaded cell cutoff V", spec["CUTOFF_V"])
+    for state in ("cold", "hold", "usb"):
+        print("U4 BAT nominal/min/max V", state,
+              *(round(v, 3) for v in spec["uv_limits"](state)))
     print("VBUS threshold V", 1.242*3.7, 1.206*(1+2.7*.999/1.001), 1.277*(1+2.7*1.001/.999))
-    for name, ma in [("play", 100+400+150+2+16+5),
-                     ("sync", 355+5), ("collision", 355+400+150+2+16+5)]:
+    for name in ("FIELD", "FAULT", "SYNC"):
+        ma = spec[name]
         print(name, "rail mA", ma, "pack mA at SYS 2.85 V, 80%", round(ma*3.3/(2.85*.8)+2))
     model = runpy.run_path(str(Path(__file__).resolve().parents[1] / "energy.py"))
-    mah = model["round_mah"](0, 360) + model["HOURS"] * 1.0
-    print("6 h inc. extra 1 mA", round(mah, 2), "mAh",
+    mah = model["round_mah"](0, 360)
+    print("6 h inc. 2 mA overhead (conditional)", round(mah, 2), "mAh",
           round(100*(1-mah/model["AVAILABLE"]), 2), "% left")
     if mah > model["LIMIT"]:
         raise ValueError("reserve")

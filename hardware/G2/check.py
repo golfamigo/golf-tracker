@@ -8,6 +8,7 @@ import csv
 import hashlib
 import json
 import re
+import runpy
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -160,7 +161,7 @@ def check_protel(parts, nets):
         groups[name] = set(endpoints)
     require(groups == nets, "native Protel2 endpoints")
     package_rows = rows_csv("library-pads.csv")
-    require(len(package_rows) == 64, "library inventory")
+    require(len(package_rows) == 66, "library inventory")
     by_code = {r["JLC"]: r for r in package_rows}
     require(set(by_code) == {a["Supplier Part"] for _, a in parts.values() if a["Supplier Part"]},
             "supplier coverage")
@@ -169,6 +170,13 @@ def check_protel(parts, nets):
 
 def check():
     parts, terms, nets = extract(read_source())
+    model = runpy.run_path(str(ROOT.parent / "power_limits.py"))
+    for ref, value in zip(("R26", "R27", "R28", "R29", "R30", "R31"),
+                          ("100kΩ", f"{model['R27_K']}kΩ", "5.1kΩ", "100kΩ", "1MΩ", "200kΩ")):
+        require(parts[ref][1]["Value"] == value, ref + " / U4 divider")
+    for ref, part in (("Q1", "C110499"), ("Q2", "C110499"),
+                      ("R8", "C2095758"), ("R34", "C2095758")):
+        require(parts[ref][1]["Supplier Part"] == part, ref + " / drop model")
     csv_pins = rows_csv("pins.csv")
     require(Counter(tuple(t.values()) for t in csv_pins) == Counter(terms.values()), "pin export")
     got, refs = {}, set()
