@@ -1,15 +1,286 @@
 {
-  "status": "draft",
+  "version": "2.0.0",
+  "status": "rev1-c-me1a-draft",
+  "variant": "C",
   "units": "mm",
-  "pcb": {
-    "length": 60,
-    "width": 38,
-    "thickness": 1.6
+  "data_basis": "datasheet_estimate",
+  "t9_gate": "required_untested",
+  "origin": {
+    "reference": "bare_pcb_top_left_front_surface",
+    "x_axis": "+right (0 to 44)",
+    "y_axis": "+down_toward_wifi_tail (0 to 68; -y is zenith)",
+    "z_axis": "+outward_nfc_face (z=0 is PCB front surface; -z is waist/clip)"
   },
-  "wall": 2,
-  "nfc_face": 1.5,
-  "nfc_diameter": 24,
-  "corner_radius": 4,
-  "clearance": 0.5,
-  "internal_height": 18
+  "outer": {
+    "length": 85.0,
+    "width": 50.0,
+    "thickness": 24.0,
+    "x_bounds": [-3.0, 47.0],
+    "y_bounds": [-3.0, 82.0],
+    "z_bounds": [-15.5, 8.5],
+    "excludes_charging_plug": true
+  },
+  "wall": 2.0,
+  "corner_radius": {
+    "outer": 4.0,
+    "inner": 2.0
+  },
+  "cavity": {
+    "length": 81.0,
+    "width": 46.0,
+    "height": 20.0,
+    "x_bounds": [-1.0, 45.0],
+    "y_bounds": [-1.0, 80.0],
+    "z_bounds": [-13.5, 6.5]
+  },
+  "clip": {
+    "side": "-z",
+    "protrusion_est": 6.0,
+    "total_thickness_with_clip_est": 30.0,
+    "z_extreme_est": -21.5,
+    "y_max": 52.0,
+    "load_path_bypass_cell": true
+  },
+  "clearance": {
+    "left": 1.0,
+    "right": 1.0,
+    "top": 1.0,
+    "tail_from_antenna_nominal_tip": 6.0,
+    "tail_from_antenna_max_tip": 5.5,
+    "tail_budgeted_min": 5.0,
+    "uniform_all_around": false
+  },
+  "pcb": {
+    "length": 68.0,
+    "width": 44.0,
+    "thickness": 1.6,
+    "thickness_max": 1.8,
+    "excludes_antenna_overhang": true,
+    "corner_radius_min": 1.5,
+    "x_bounds": [0.0, 44.0],
+    "y_bounds": [0.0, 68.0],
+    "z_bounds_nominal": [-1.6, 0.0],
+    "z_bounds_max_tol": [-1.8, 0.0],
+    "top_cutout": {
+      "x": [14.0, 30.0],
+      "y": [0.0, 8.0],
+      "width": 16.0,
+      "depth": 8.0,
+      "inner_corner_radius_max": 1.0
+    },
+    "net_area_mm2_est": 2864.0,
+    "mounting": {
+      "method": "insulated_edge_support_and_notch_datum",
+      "through_board_screws": 0,
+      "edge_support_keepout_width": 1.5,
+      "edge_support_y_max": 52.0,
+      "keepout_scope": "smd_components_only_exempt_j1_sw1_cutout_notch",
+      "status": "proposed_pending_g3_confirm"
+    }
+  },
+  "gnss_pocket": {
+    "antenna_part": "Taoglas AP.12F.07.0045A",
+    "sky_direction": "-y",
+    "pocket_xyz": [16.0, 8.0, 16.0],
+    "antenna_body_check_xyz": [13.7, 6.22, 13.7],
+    "pcb_cutout_x": [14.0, 30.0],
+    "pcb_cutout_y": [0.0, 8.0],
+    "coax_routing": {
+      "primary_path": "front_pos_z_direct_from_top_cutout_to_j5",
+      "prohibit_crossing_1mm_side_gap": true,
+      "coax_od_max": 1.23,
+      "cable_length_nominal": 45.0,
+      "cable_length_tol": 2.5
+    },
+    "coax_channel_back": {
+      "side": "-z",
+      "x": [0.0, 3.0],
+      "width": 3.0,
+      "purpose": "slack_storage_only",
+      "prohibit_crossing_1mm_side_gap": true,
+      "coax_od_max": 1.23,
+      "cable_length_nominal": 45.0,
+      "cable_length_tol": 2.5
+    }
+  },
+  "wifi_keepout": {
+    "module_part": "ESP32-S3-WROOM-1-N16",
+    "module_body_on_pcb": {
+      "x": [13.0, 31.0],
+      "y": [48.5, 68.0],
+      "height_max": 3.4
+    },
+    "antenna_overhang": {
+      "x": [13.0, 31.0],
+      "y_nominal": [68.0, 74.0],
+      "y_max": [68.0, 74.5],
+      "z": [0.0, 1.0],
+      "overhang_nominal": 6.0,
+      "overhang_max": 6.5
+    },
+    "non_wifi_y_max": 52.0,
+    "tail_void_y": [68.0, 80.0],
+    "no_contact_on_overhang": true,
+    "no_pcb_or_copper_under_overhang": true,
+    "clearances_to_inner_wall": {
+      "left_neg_x": { "nominal": 14.0, "budgeted": 13.4 },
+      "right_pos_x": { "nominal": 14.0, "budgeted": 13.4 },
+      "tail_pos_y": { "nominal": 6.0, "budgeted": 5.0 },
+      "upper_neg_y_to_cutoff": { "nominal": 16.0, "budgeted": 15.0 },
+      "front_pos_z": { "nominal": 5.5, "budgeted": 4.5 },
+      "back_neg_z": { "nominal": 13.5, "budgeted": 12.5 }
+    }
+  },
+  "nfc": {
+    "coil_part": "Taoglas FXC.24.B.dg",
+    "face": "+z",
+    "center": { "x": 18.0, "y": 24.0 },
+    "coil_diameter": 24.0,
+    "non_metallic_margin": 1.0,
+    "keepout_diameter": 26.0,
+    "keepout_radius": 13.0,
+    "window_thickness": {
+      "nominal": 1.2,
+      "tolerance_and_finish_max": 0.3,
+      "finished_max": 1.5
+    },
+    "under_window_component_height_max": 3.6,
+    "assembly_gap_min": 0.5,
+    "coil_and_adhesive_thickness_budget": 0.8,
+    "ferrite_side": "pcb_side"
+  },
+  "battery_envelope": {
+    "reference_part": "LiPol LP803040 1S 1000mAh PCM",
+    "vendor_drawing_signed": false,
+    "side": "-z",
+    "pack_max_est": {
+      "length": 41.0,
+      "width": 30.5,
+      "thickness": 8.3
+    },
+    "swelling_allowance_est": 1.0,
+    "window_x": [3.0, 35.0],
+    "window_y": [9.0, 51.0],
+    "back_pcb_component_height_max": 0.0,
+    "adhesion_and_isolation_thickness": 0.5,
+    "probe_insulation_gap_budget": 0.8
+  },
+  "z_height_limits": {
+    "front_pos_z_from_pcb_top": {
+      "inner_wall_z": 6.5,
+      "under_nfc_keepout_max": 3.6,
+      "general_non_nfc_max": 5.5,
+      "tall_connector_envelope_max": 5.8,
+      "wifi_module_body_max": 3.4,
+      "wifi_antenna_overhang_max": 1.0
+    },
+    "back_neg_z_from_pcb_bottom": {
+      "inner_wall_z": -13.5,
+      "under_battery_window_max": 0.0,
+      "under_gnss_coax_left_strip_max": 0.0,
+      "under_wifi_keepout_max": 0.0,
+      "right_strip_and_top_ears_recommended": 0.0,
+      "right_strip_and_top_ears_hard_max": 1.5
+    }
+  },
+  "interfaces": {
+    "usb_c": {
+      "ref": "J1",
+      "part": "TYPE-C-31-M-12",
+      "side": "+z",
+      "edge": "right_pos_x",
+      "x": [34.0, 44.0],
+      "y": [22.0, 34.0],
+      "mating_center_y": 28.0,
+      "height_max": 3.5,
+      "back_anchor_x_min": 35.0
+    },
+    "buzzer": {
+      "ref": "BZ1",
+      "part": "PKLCS1212E4001-R1",
+      "side": "+z",
+      "x": [30.5, 43.0],
+      "y": [35.0, 47.0],
+      "height_max": 3.2,
+      "acoustic_emission": "+z",
+      "min_gap_to_u7_y": 1.5
+    },
+    "battery_connector": {
+      "ref": "J2",
+      "part": "CAX 2.0-2A-WT",
+      "side": "+z",
+      "proposed_x": [11.5, 21.0],
+      "proposed_y": [38.0, 48.0],
+      "extraction_clear_x": [2.5, 11.5],
+      "extraction_clear_y": [39.0, 47.0],
+      "mating_direction": "-x",
+      "height_max": 5.8,
+      "wire_pass_notch_proposed": {
+        "x": [0.0, 2.5],
+        "y": [44.0, 50.5]
+      },
+      "status": "revised_me1a_pending_hw_resignoff"
+    },
+    "power_key": {
+      "ref": "SW1",
+      "mounting_type": "side_actuated_smd",
+      "candidate_part": "Panasonic EVQPUL02K (1.6 N, C79175)",
+      "side": "+z",
+      "edge": "left_neg_x",
+      "x": [0.0, 5.0],
+      "y": [29.5, 38.0],
+      "actuation_edge": "-x",
+      "travel_min": 0.25,
+      "operating_force_nominal_n": 1.6,
+      "height_max": 2.5,
+      "status": "side_actuated_decided_pending_g3_bom"
+    },
+    "gnss_coax": {
+      "ref": "J5",
+      "part": "U.FL-R-SMT-1(10)",
+      "side": "+z",
+      "x": [1.5, 8.0],
+      "y": [1.5, 14.0],
+      "outside_nfc_keepout": true,
+      "mated_height_max": 2.5
+    },
+    "nfc_coil_pads": {
+      "ref": "J4",
+      "part": "FXC.24.B.dg lands",
+      "side": "+z",
+      "proposed_x": [22.0, 29.5],
+      "proposed_y": [38.0, 44.0],
+      "outside_nfc_coil_bonding_area": true,
+      "status": "proposed_pending_g3_layout"
+    },
+    "service_uart0": {
+      "ref": "J3",
+      "side": "+z",
+      "pad_strip_xy": [14.0, 2.0],
+      "orientation_flexible_xy": true,
+      "y_max": 48.0,
+      "outside_nfc_keepout": true,
+      "vertical_probe_access": true,
+      "no_load_on_battery_or_antenna": true
+    }
+  },
+  "compatibility": {
+    "min_reader_major": 2,
+    "breaking_from": "draft",
+    "revision_note": "ME-1a updates pre-merge 2.0.0 draft per HW-3 (comment 7796915733): widened J2 proposed_y to [38.0, 48.0] with explicit extraction_clear_y [39.0, 47.0], switched SW1 to side-actuated SMD [0.0, 5.0] x [29.5, 38.0] (candidate Panasonic EVQPUL02K 1.6 N), and routed GNSS coax on front +z from top cutout (back channel slack-only, no crossing 1.0 mm side gap).",
+    "reject_unversioned_or_v1_readers": true,
+    "prohibit_fallback_to_v1_dims": true,
+    "summary": "Breaking v2.0.0 contract for Plan C (68x44 PCB, 85x50x24 outer shell, directional clearance, nominal 1.2 / finished max 1.5 mm NFC window). Legacy readers assuming 60x38, scalar clearance, scalar internal_height, or scalar nfc_face must fail and upgrade without falling back to v1 values. Contract update does not waive T9."
+  },
+  "ownership": {
+    "maintainer": "mechanical",
+    "hardware_signoff_required": [
+      "pcb",
+      "gnss_pocket",
+      "wifi_keepout",
+      "nfc",
+      "battery_envelope",
+      "interfaces"
+    ]
+  }
 }
