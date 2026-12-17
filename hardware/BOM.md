@@ -1,4 +1,12 @@
-# Rev.1 關鍵料件與查核紀錄
+# Rev.1 料件與查核紀錄
+
+**G2 採 [BOM.csv](G2/BOM.csv)，查詢日 2026-12-17。** 64 組板上料號，196 件 FIT、2 顆 HAND 貼芯探頭、4 件 DNP 空位。87 個 PCB 位號包含 J3、J4 和 85 個測點，無採購數。另列 3 個 EXTERNAL 組件，電池含配線、GNSS 主動天線、NFC 線圈均無已核實的 JLC 庫存，外購依下列 G1 來源另查。WROOM-1-N16 為板載 Wi-Fi，無 B 案天線。
+
+[EasyEDA 庫腳號](G2/library-pads.csv) 與庫存分開記錄。63 款已核對腳號集合，C2890108 有 JLC 快照但 EasyEDA 系統庫未命中。原廠圖與封裝方向仍須複核。
+
+Stock 取 JLCPCB 詳頁的海外庫存，單位件。每組均有正庫存快照，無預購混計，未保證指定工廠可貼。Rating 為料站標示，設計採用值及計算見 [逐頁依據](G2/DESIGN.md)。R43 料站未提供獨立資料表網址，0.1% / 100 kΩ / 75 V / 100 mW 依 [C51048211](https://jlcpcb.com/partdetail/C51048211) 詳頁。C50/56 4.7 pF 容差依 C 碼 ±0.25 pF。JLC 封裝名稱只供選料，轉板須與實物圖核腳。
+
+## G1 歷史快照與替代方向
 
 **查詢日 2026-12-16，M3 補查另標 2026-12-17。** G1 候選，未實測。每機數量不含損耗。主件均保留，核對原廠與完整後綴。表中 JLCPCB 兩個數字依序為當日公開料件詳頁所列的海外庫存欄 `overseasStockCount` 與可預購欄 `canPresaleNumber`，以相同 `componentCode` 及 `componentModelEn` 比對，單位件。兩欄不可相加。兩者都不能保證指定廠區、當批 PCBA 的即時可貼量。LCSC 直連未取得穩定即時庫存，未用搜尋快照代替 JLC 數字。採購前須以實際工廠 BOM matching、料盤損耗與交期重查，沒有詢價、鎖料或下單。
 
@@ -48,7 +56,7 @@ A、C 共用同一款模組與主板，C 僅改外殼，無新增 Wi-Fi 料件�
 | NFC 面 | Taoglas FXC.24.B.dg，[DigiKey US 24770253](https://www.digikey.com/en/products/detail/taoglas-limited/FXC-24-B-DG/24770253) 100 | FXC.24.A.dg 改承座和貼附方向，或同徑繞線加鐵氧體，須重調匹配 |
 | 電池 | LiPol LP803040 1S PCM，[原廠列樣品、庫存品 MOQ 5](https://www.lipobattery.us/8mm-thickness-lipo-battery-lp803040-3-7v-1000mah/)，即時數量未公開 | AKYGA AKY0571，[DigiKey 市集 26848687](https://www.digikey.se/en/products/detail/akyga/AKY0571/26848687) 快照 36，須核最小容量、保護、極性、溫窗、線材與最大包絡，不視為直替 |
 
-G1 尚非投板 BOM。開關、電池防呆接頭、保險與反接保護、VBUS/CC 保護、隔離開關、離散電晶體、匹配網路及一般阻容待 G2 選封裝與額定。未列庫存的替代項僅為重選方向，無採購放行。電池網頁列長 41，與圖面 40±1 必須以同一交貨版簽圖覆核。
+G1 尚非投板 BOM。開關、電池防呆接頭、保險與反接保護、VBUS/CC 保護、隔離開關、離散電晶體、匹配網路及一般阻容已在 G2 CSV 補封裝與額定。未列庫存的替代項僅為重選方向，無採購放行。電池網頁列長 41，與圖面 40±1 必須以同一交貨版簽圖覆核。
 
 ## 原廠資料索引
 
