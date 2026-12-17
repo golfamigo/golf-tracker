@@ -1,43 +1,25 @@
-"""Open test shell. The outside NFC face lies flat at Z=0."""
-import json
-from math import isclose, pi
-from pathlib import Path
+"""RETIRED (ME-2) — legacy Scope A v1 (60x38 mm) open test shell generator.
 
-from build123d import Circle, Pos, RectangleRounded, export_step, export_stl, extrude, import_step
+This script targeted the retired v1 draft schema of ``shared/enclosure_dims.json``
+(uniform clearance scalar, 60x38 mm PCB, nominal 1.5 mm NFC face) and generated
+the obsolete ``cad/output/test_box.{step,stl}`` artifacts. It is explicitly
+retired in ME-2 and refuses to run or fall back to v1 dimensions.
 
-cad = Path(__file__).resolve().parents[1]
-d = json.loads((cad.parent / "shared/enclosure_dims.json").read_text())
-pcb = d["pcb"]
-x = pcb["length"] + 2 * d["clearance"]
-y = pcb["width"] + 2 * d["clearance"]
-w, h, r = d["wall"], d["internal_height"], d["corner_radius"]
-face, radius = d["nfc_face"], d["nfc_diameter"] / 2
-if not (d["units"] == "mm" and 0 < face <= 1.5 and face < w < r
-        and 0 < radius < min(x, y) / 2 and h > pcb["thickness"]):
-    raise ValueError("Invalid enclosure dimensions")
+Use the Plan C v2.1.x parametric enclosure pipeline from the repository root:
+    cad/.venv/Scripts/python.exe cad/src/enclosure_c.py
+    cad/.venv/Scripts/python.exe cad/check_interference.py
+"""
 
-outer = extrude(RectangleRounded(x + 2*w, y + 2*w, r), amount=h+w)
-cavity = Pos(Z=w) * extrude(RectangleRounded(x, y, r-w), amount=h+1)
-recess = Pos(Z=face) * extrude(Circle(radius), amount=w)
-shell = outer - cavity - recess
+RETIREMENT_MESSAGE = (
+    "[RETIRED] cad/src/hello_enclosure.py was a Scope A v1 (60x38 mm) generator and is retired in ME-2. "
+    "Refusing to fall back to v1 enclosure dimensions. "
+    "Run 'cad/.venv/Scripts/python.exe cad/src/enclosure_c.py' instead."
+)
 
-out = cad / "output"
-out.mkdir(exist_ok=True)
-step = out / "test_box.step"
-stl = out / "test_box.stl"
-export_step(shell, step)
-if not export_stl(shell, stl, tolerance=0.02):
-    raise RuntimeError("STL export failed")
-for path in (step, stl):
-    assert path.stat().st_size > 0
-    print(path.name, path.stat().st_size, "bytes")
 
-part = import_step(step)
-assert part.is_valid and len(part.solids()) == 1
-assert isclose(part.volume, shell.volume, rel_tol=1e-7)
-# Measure the whole sensing disk and a reference patch of the surrounding floor.
-for center, probe_radius, target in ((0, radius, face), ((radius + x/2)/2, 1, w)):
-    probe = Pos(center, 0, -1) * extrude(Circle(probe_radius), amount=h+w+2)
-    measured = (part & probe).volume / (pi * probe_radius**2)
-    print("x=%g mm, thickness=%.4f mm" % (center, measured))
-    assert isclose(measured, target, abs_tol=1e-5)
+def main() -> None:
+    raise SystemExit(RETIREMENT_MESSAGE)
+
+
+if __name__ == "__main__":
+    main()

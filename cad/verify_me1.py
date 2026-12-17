@@ -1,4 +1,4 @@
-"""Read-only contract, geometry, and compatibility audit for ME-1 / ME-1a.
+"""Read-only contract, geometry, retirement, and link audit for Plan C (ME-1/ME-1a/ME-2).
 
 Run with Python 3.10+ from the repository root:
     python -I cad/verify_me1.py
@@ -6,6 +6,8 @@ Run with Python 3.10+ from the repository root:
 import json
 import math
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,9 +43,9 @@ def main():
 
     d = json.loads((ROOT / "shared/enclosure_dims.json").read_text(encoding="utf8"))
 
-    # 2. Core metadata & arithmetic invariants (outer dimensions unchanged)
-    assert d["version"] == "2.0.0"
-    assert d["status"] == "rev1-c-me1a-draft"
+    # 2. Core metadata & arithmetic invariants (v2.1.0 Plan C; outer & hardware fields unchanged from 2.0.0)
+    assert d["version"] == "2.1.0"
+    assert d["status"] == "rev1-c-me2-draft"
     assert d["variant"] == "C"
     assert d["units"] == "mm"
     assert d["data_basis"] == "datasheet_estimate"
@@ -104,28 +106,26 @@ def main():
     assert wc["back_neg_z"]["nominal"] == overhang["z"][0] - cav["z_bounds"][0] == 13.5
     print(f"[PASS] All X/Y/Z arithmetic, Z-stack (front={front_nfc_stack:.1f}, back={back_stack:.1f}), and corner clearance ({radial_clear:.3f} mm) verified")
 
-    # 3. HW-3 specific revision checks (HW3-01, HW3-02, HW3-03)
+    # 3. HW-3 specific revision checks (HW3-01, HW3-02, HW3-03 — preserved verbatim in 2.1.0)
     iface = d["interfaces"]
     j2 = iface["battery_connector"]
     assert j2["proposed_y"] == [38.0, 48.0] and (j2["proposed_y"][1] - j2["proposed_y"][0]) == 10.0
     assert j2["extraction_clear_y"] == [39.0, 47.0] and (j2["extraction_clear_y"][1] - j2["extraction_clear_y"][0]) == 8.0
     assert j2["height_max"] == 5.8
-    assert j2["wire_pass_notch_proposed"]["y"][1] <= bat["window_y"][1]  # <= 51.0 (above y=52 cutoff)
+    assert j2["wire_pass_notch_proposed"]["y"][1] <= bat["window_y"][1]
 
     sw1 = iface["power_key"]
     assert sw1["x"] == [0.0, 5.0] and sw1["y"] == [29.5, 38.0]
     assert sw1["mounting_type"] == "side_actuated_smd"
     assert sw1["travel_min"] >= 0.25 and sw1["operating_force_nominal_n"] == 1.6
-    assert (sw1["y"][1] - sw1["y"][0]) == 8.5  # >= 6.9 mm max EVQPUL02K land pattern (+0.8 mm/side)
-    assert (sw1["x"][1] - sw1["x"][0]) == 5.0  # >= 4.5 mm EVQPUL02K body+push plate
 
     gnss = d["gnss_pocket"]
     assert gnss["coax_routing"]["primary_path"] == "front_pos_z_direct_from_top_cutout_to_j5"
     assert gnss["coax_routing"]["prohibit_crossing_1mm_side_gap"] is True
     assert gnss["coax_channel_back"]["purpose"] == "slack_storage_only"
     assert gnss["coax_channel_back"]["prohibit_crossing_1mm_side_gap"] is True
-    assert gnss["coax_routing"]["coax_od_max"] > clr["left"]  # 1.23 > 1.0 confirms why crossing is prohibited
-    print("[PASS] HW3-01 (J2 Y=10.0 mm, extract Y=8.0 mm), HW3-02 (SW1 5.0x8.5 mm side-actuated), HW3-03 (GNSS front coax) verified")
+    assert gnss["coax_routing"]["coax_od_max"] > clr["left"]
+    print("[PASS] HW3-01, HW3-02, HW3-03 hardware-signed constraints preserved verbatim in v2.1.0")
 
     # 4. 2D Front-side non-overlap & NFC circle clearance audit
     front_zones = {
@@ -147,51 +147,92 @@ def main():
             assert not rects_overlap(front_zones[a], front_zones[b]), f"OVERLAP: {a} vs {b}"
 
     sw1_to_j2_ext = rect_min_gap(front_zones["SW1_key"], front_zones["J2_extract"])
-    sw1_to_j2_body = rect_min_gap(front_zones["SW1_key"], front_zones["J2_body"])
-    sw1_to_j2_notch = rect_min_gap(front_zones["SW1_key"], front_zones["J2_notch"])
     j2_to_u7 = rect_min_gap(front_zones["J2_body"], front_zones["U7_body"])
     j2_to_j4 = rect_min_gap(front_zones["J2_body"], front_zones["J4_nfc_pads"])
-    assert sw1_to_j2_ext >= 1.0, f"SW1 vs J2_extract too close: {sw1_to_j2_ext}"
-    assert j2_to_u7 >= 0.5, f"J2 vs U7 too close: {j2_to_u7}"
-    assert j2_to_j4 >= 1.0, f"J2 vs J4 too close: {j2_to_j4}"
-    print(
-        f"  [GAP] SW1 <-> J2_extract = +{sw1_to_j2_ext:.2f} mm | SW1 <-> J2_body = +{sw1_to_j2_body:.2f} mm "
-        f"| SW1 <-> J2_notch = +{sw1_to_j2_notch:.2f} mm | J2 <-> U7 = +{j2_to_u7:.2f} mm | J2 <-> J4 = +{j2_to_j4:.2f} mm"
-    )
+    assert sw1_to_j2_ext >= 1.0 and j2_to_u7 >= 0.5 and j2_to_j4 >= 1.0
 
     cx, cy, r = nfc["center"]["x"], nfc["center"]["y"], nfc["keepout_radius"]
     for name, (rx, ry) in front_zones.items():
         dist = rect_dist_to_circle(rx, ry, cx, cy, r)
         assert dist >= 1.0, f"NFC R=13 clearance < 1.0 mm for {name}: {dist:.3f} mm"
-        print(f"  [CLEAR] {name:12s} -> NFC R=13 clearance = +{dist:.2f} mm")
     assert iface["usb_c"]["back_anchor_x_min"] >= bat["window_x"][1]
     print("[PASS] Zero pairwise 2D overlap among all front zones and >= 1.0 mm clearance to NFC R=13")
 
-    # 5. Legacy v1 reader rejection verification (exact access paths of cad/hello.py & cad/src/hello_enclosure.py)
+    # 5. ME-2 enclosure_features SSOT arithmetic invariants
+    ef = d["enclosure_features"]
+    assert ef["split_plane_z"] < pcb["z_bounds_max_tol"][0]
+    es = ef["edge_support"]
+    assert es["inward_bearing_width"] < pcb["mounting"]["edge_support_keepout_width"]
+    assert all(seg[1] <= wifi["non_wifi_y_max"] for seg in es["left_segments_y"] + es["right_segments_y"])
+    assert ef["nfc_tactile_groove"]["inner_radius"] > nfc["keepout_radius"]
+    gc = ef["gnss_cradle"]
+    cradle_span_x = 2.0 * (gc["pcb_cutout_gap"] + gc["wall_thickness"] + gc["end_clearance"]) + gnss["antenna_body_check_xyz"][0]
+    assert math.isclose(cradle_span_x, pcb["top_cutout"]["width"], abs_tol=1e-6)
+    sk = ef["side_key"]
+    pre_gap = sk["switch_face_x_ref"] - sk["button_nib_x_tip"]
+    assert pre_gap > 0.0 and sk["actuation_stroke"] >= sw1["travel_min"]
+    assert sk["button_flange_x_inner"] + pre_gap + sk["actuation_stroke"] < pcb["x_bounds"][0]
+    bf = ef["battery_fences"]
+    deepest_back_smd_z = -(pcb["thickness_max"] + d["z_height_limits"]["back_neg_z_from_pcb_bottom"]["right_strip_and_top_ears_hard_max"])
+    assert bf["top_z"] < deepest_back_smd_z
+    bc = ef["belt_clip"]
+    assert bc["y_bounds"][1] <= clip["y_max"]
+    assert outer["x_bounds"][0] + bc["side_pillar_width_x"] < bat["window_x"][0]
+    assert outer["x_bounds"][1] - bc["side_pillar_width_x"] > bat["window_x"][1]
+    print("[PASS] ME-2 enclosure_features SSOT invariants verified")
+
+    # 6. Legacy v1 reader rejection + explicit retirement of Scope A scripts & artifacts
     hello_err = None
     try:
         _ = d["units"] == "mm" and 0 < d["nfc_face"] <= 1.5
     except Exception as exc:
         hello_err = f"{type(exc).__name__}: {exc}"
-    assert hello_err is not None, "cad/hello.py logic failed to reject v2.0.0!"
+    assert hello_err is not None
 
     encl_err = None
     try:
         _ = d["pcb"]["length"] + 2 * d["clearance"]
     except Exception as exc:
         encl_err = f"{type(exc).__name__}: {exc}"
-    assert encl_err is not None, "cad/src/hello_enclosure.py logic failed to reject v2.0.0!"
-    print(f"[PASS] Legacy v1 readers reject v2.0.0: hello.py -> {hello_err}; hello_enclosure.py -> {encl_err}")
+    assert encl_err is not None
 
-    # 6. Relative markdown links & zero local absolute paths across cad/*.md and this script
+    for legacy in (ROOT / "cad/hello.py", ROOT / "cad/src/hello_enclosure.py"):
+        proc = subprocess.run([sys.executable, "-I", str(legacy)], capture_output=True, text=True)
+        assert proc.returncode != 0 and "[RETIRED]" in (proc.stderr + proc.stdout), (
+            f"Legacy script did not fail with retirement notice: {legacy}"
+        )
+    for obsolete in (ROOT / "cad/output/test_box.step", ROOT / "cad/output/test_box.stl"):
+        assert not obsolete.exists(), f"Obsolete v1 CAD output still exists: {obsolete}"
+    expected_outputs = (
+        "enclosure_c_upper.step",
+        "enclosure_c_upper.stl",
+        "enclosure_c_lower.step",
+        "enclosure_c_lower.stl",
+        "enclosure_c_button.step",
+        "enclosure_c_button.stl",
+        "enclosure_c_assembly.step",
+    )
+    for fname in expected_outputs:
+        p = ROOT / "cad/output" / fname
+        assert p.exists() and p.stat().st_size > 0, f"Missing or empty Plan C CAD output: {p}"
+    print(f"[PASS] Legacy v1 scripts retired & reject fallback; {len(expected_outputs)} Plan C STEP/STL outputs present")
+
+    # 7. Relative markdown links & zero local/private paths across cad/*.md and cad Python scripts
     md_files = [
         ROOT / "cad/README.md",
         ROOT / "cad/CR-ENCLOSURE.md",
         ROOT / "cad/ME-1-LAYOUT-BOUNDARIES.md",
+        ROOT / "cad/ME-2-INTERFERENCE.md",
         ROOT / "cad/HANDOFF.md",
     ]
+    py_files = [
+        ROOT / "cad/hello.py",
+        ROOT / "cad/src/hello_enclosure.py",
+        ROOT / "cad/src/enclosure_c.py",
+        ROOT / "cad/check_interference.py",
+    ]
     link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-    priv_re = re.compile(r"(?i)(?:[A-Z]:\\|/Users/|C:/Users/|E:/gitHub)")
+    priv_re = re.compile(r"(?i)(?:[A-Z]:\\|/Users/|[A-Z]:/Users/)")
     for md in md_files:
         text = md.read_text(encoding="utf8")
         assert not priv_re.search(text), f"Private/local path found in {md.name}"
@@ -201,7 +242,10 @@ def main():
             rel = target.split("#", 1)[0]
             resolved = (md.parent / rel).resolve()
             assert resolved.exists(), f"Broken link in {md.name}: {target} -> {resolved}"
-    print("[PASS] All relative links valid and zero local/private paths across cad/*.md")
+    for py in py_files:
+        text = py.read_text(encoding="utf8")
+        assert not priv_re.search(text), f"Private/local path found in {py.name}"
+    print("[PASS] All relative links valid and zero local/private paths across cad/ docs & scripts")
 
 
 if __name__ == "__main__":

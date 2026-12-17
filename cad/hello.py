@@ -1,17 +1,25 @@
-import json
-from pathlib import Path
+"""RETIRED (ME-2) — legacy Scope A v1 (60x38 mm) CAD smoke script.
 
-from build123d import Box, export_step, import_step
+This script targeted the retired v1 draft schema of ``shared/enclosure_dims.json``
+(uniform clearance scalar, 60x38 mm PCB, nominal 1.5 mm NFC face) and is
+explicitly retired in ME-2. It refuses to run or fall back to v1 dimensions.
 
-root = Path(__file__).resolve().parent
-dims = json.loads((root.parent / "shared/enclosure_dims.json").read_text())
-pcb = dims["pcb"]
-assert dims["units"] == "mm" and 0 < dims["nfc_face"] <= 1.5
-margin = 2 * (dims["wall"] + dims["clearance"])
-envelope = Box(pcb["length"] + margin, pcb["width"] + margin,
-               dims["internal_height"] + dims["wall"] + dims["nfc_face"])
-out = root / "out" / "envelope.step"
-out.parent.mkdir(exist_ok=True)
-export_step(envelope, out)
-assert abs(import_step(out).volume - envelope.volume) < 1e-5
-print("Hello CAD", out, round(envelope.volume, 3), "mm^3")
+Use the Plan C v2.1.x parametric enclosure pipeline from the repository root:
+    cad/.venv/Scripts/python.exe cad/src/enclosure_c.py
+    cad/.venv/Scripts/python.exe cad/check_interference.py
+"""
+import sys
+
+RETIREMENT_MESSAGE = (
+    "[RETIRED] cad/hello.py was a Scope A v1 (60x38 mm) smoke script and is retired in ME-2. "
+    "Refusing to fall back to v1 enclosure dimensions. "
+    "Run 'cad/.venv/Scripts/python.exe cad/src/enclosure_c.py' instead."
+)
+
+
+def main() -> None:
+    raise SystemExit(RETIREMENT_MESSAGE)
+
+
+if __name__ == "__main__":
+    main()
