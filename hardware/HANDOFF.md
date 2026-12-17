@@ -17,7 +17,7 @@
 
 ## 送審狀態
 
-由 golfamigo 從 `role/hardware` 送至 `main`，請 jctixtw-star 複核。交接時尚未核准、合併或產生新主線提交。合併由 GitHub 自動化依核准和檢查結果處理。
+golfamigo 已從 `role/hardware` 開 [PR #7](https://github.com/golfamigo/golf-tracker/pull/7) 送至 `main`，GitHub 已指定 jctixtw-star 複核。自動合併已啟用，交接時仍為 REVIEW_REQUIRED，尚未核准、合併或產生新主線提交。僅由 GitHub 自動化依核准和檢查結果處理。
 
 ---
 
