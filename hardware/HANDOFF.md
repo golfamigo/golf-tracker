@@ -1,4 +1,29 @@
-# HW-2 交接單 ｜ Rev.1 C 案 G2 送審
+# HW-4 交接單 ｜ Rev.1 C 案 G3
+
+2026-12-17，硬體交審核工作者及 ME-2 機構開發，韌體接續驗證。依[交接範本](../templates/HANDOFF.md)。**只供審閱，未實測，尚不可投板。**
+
+## 版本與成果
+
+- 硬體專用 Worktree，`role/hardware` 已先同步 `main@001ed07`。合約 hardware_pins 2.0.0、enclosure_dims 2.0.0。差異限 hardware/。
+- `16b6b7b` 先行完成側按鍵、製造封裝、ESD、治具焊盤與 G2 DRC。[前置證據](G3/PREFLIGHT.md)。`6c4c4ac` 送第一次板件會審，`dd62659` 上移 R47、調整電源路徑並重新產生完整板件。後續提交僅補送審說明。
+- [可編輯專案及交付索引](G3/README.md) · [各層 PDF](G3/Layout.pdf) · [BOM](G3/BOM.csv) · [CPL](G3/CPL.csv) · [Gerber / 鑽孔](G3/Gerber-Drill.zip) · [給機構的 STEP](G3/ME2-envelope.step) · [高度](G3/envelopes.csv) · [探針](G3/probe.csv)。
+
+## 已驗證與接手範圍
+
+- [自查表與重現](G3/CHECKS.md)及[原生結果](G3/native.json)。EasyEDA Pro 4.1.128 重開、重鋪前後 DRC 均 0 違規、0 失敗項。289 位號、682 腳、690 焊盤、133 網，原生網表逐腳一致。Python 離線腳本與五個反例已查。OCCT 回讀 STEP 209 個有效實體。二進位輸出以 SHA-256 核對。
+- 韌體和機構唯讀代理複核至 `dd62659`。韌體無新增介面阻斷，D1 另案。機構附條件同意送審。請 ME-2 用正面原點和 Y 反號匯入干涉包絡，確認電芯、尾天線、邊托、探針、側鍵、聲孔、J2 插拔、J4、同軸及 NTC 線束。STEP 未帶完整廠商外形或柔性件。無實殼，尚未作整機干涉複核。
+- [問題單](G3/ISSUES.md)請審核工作者裁決低電銅損及加價鑽孔。建議允許 ME-2 先複核，投板前另處理電源壓降與 DFM。詳細假設見[疊構與估算](G3/STACKUP.md)。未報價、投板、下單或付款，無其他未提交設計成果。
+- 無實板，未實測續航、NFC 面厚、熱、ESD、定位、阻抗、探測、刷桿和同步。依 [BRINGUP](BRINGUP.md) 先用模擬器，T8 驗 ≥6 h 餘 ≥10%，C 案待 T9 各組逐項通過，USB 不替代 Wi-Fi。技術由審核工作者裁決，支出或承諾變更才轉產品負責人。
+
+## 送審狀態
+
+由 golfamigo 從 `role/hardware` 送至 `main`，請 jctixtw-star 複核。交接時尚未核准、合併或產生新主線提交。合併由 GitHub 自動化依核准和檢查結果處理。
+
+---
+
+## 前次 G2 歷史交接
+
+### HW-2 交接單 ｜ Rev.1 C 案 G2 送審
 
 2026-12-17。硬體開發交審核工作者 jctixtw-star，韌體與機構接續。依[交接範本](../templates/HANDOFF.md)。**未實測，尚不可轉板。**
 
