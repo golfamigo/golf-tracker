@@ -110,8 +110,15 @@ def extract(docs):
             ref = a["Designator"]
             require(ref not in parts and not b["isMirror"] and not b["rotation"], ref)
             dev = devices[a["Device"]]
-            for k in ("Symbol", "Manufacturer Part", "Supplier Part", "Origin Footprint"):
+            for k in ("Symbol", "Footprint", "Manufacturer Part", "Supplier Part", "Origin Footprint"):
                 require(dev[k] == a[k], ref + " " + k)
+            footprint = a["Footprint"]
+            require(json.loads(b["attrs"]["FootprintName"])["uuid"] == footprint, ref)
+            fkind, drawing = docs[footprint]
+            require(fkind == "FOOTPRINT", ref + " missing footprint")
+            require(drawing["META"][1]["title"] == a["Origin Footprint"], ref)
+            pad_set = {pad["num"] for t, pad in drawing.values() if t == "PAD"}
+            require(pad_set == set(symbols[a["Symbol"]]), ref + " footprint pin set")
             parts[ref] = (i, a)
             for pin, (pid, name, dx, dy, pin_id) in symbols[a["Symbol"]].items():
                 pos = (b["x"] + dx, b["y"] + dy)
@@ -193,12 +200,12 @@ def check():
             if b["Fit"] != "PCB":
                 lib = vendor[b["JLC"]]
                 require(lib["MPN"] == b["MPN"] and lib["Package"] == b["Package"], ref)
-                if lib["Result"] == "MATCH":
+                if lib["Result"] in ("MATCH", "CUSTOM"):
                     actual = {k.split(".")[1] for k, row in terms.items() if row[1] == ref}
                     require(actual == set(lib["Pads"].split()), ref + " library pads")
                     require(lib["Footprint"] == a["Origin Footprint"], ref + " footprint")
                 else:
-                    require(lib["Result"] == "NOT_FOUND" and b["JLC"] == "C2890108", ref)
+                    raise ValueError(ref + " missing pads")
                 require(b["JLC"] and int(b["Stock"]) >= len(group), ref + " snapshot")
             bought[ref] += 1
     require(bought == Counter(parts.keys()), "BOM coverage")
@@ -252,7 +259,7 @@ def check():
         "U12": {2: "TXD_G", 3: "RXD_G", 4: "PPS_G", 8: "G", 14: "VCC_RF"},
         "U13": {1: "SCL_I", 4: "SDA_I", 12: "INT_I"},
         "U14": {2: "PWM_B", 4: "DRV"}, "U6": {1: "DET", 6: "M"},
-        "SW1": {1: "M", 2: "SW_KEY"}, "R86": {1: "SW_KEY", 2: "KEY"},
+        "SW1": {1: "M", 2: "SW_KEY", 3: "M", 4: "SW_KEY"}, "R86": {1: "SW_KEY", 2: "KEY"},
         "R45": {1: "ADC_TOP", 2: "ADC"}, "R46": {1: "ADC", 2: "GND"},
         "J3": dict(enumerate("GND M TX0 RX0 BOOT EN STR46".split(), 1))
     }.items():

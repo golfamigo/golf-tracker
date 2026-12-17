@@ -42,5 +42,5 @@
 
 - [ATGM336H-5N](https://atta.szlcsc.com/upload/public/pdf/source/20240923/2348A56A6CF2F6A84A54CDC8F94B4056.pdf) 模組 5N31。R73 10 kΩ 拉 ON_OFF 至 G，nRESET 只接 TP67。C60/61 10 µF、100 nF 去耦，R74 供備份、C62 100 nF。VCC_RF 經 R75、C63/64 10 nF 並 100 pF、L4 47 nH 至 J5.2（1、3 為接地外殼），再以 C65 100 pF 隔直達 RF_IN。1575.42 MHz 理想 XL ≈ 465 Ω、XC ≈ 1 Ω。C66/67 為 2.2 pF DNP。核 L4 自諧振、D4 電容及 50 Ω 損耗，驗 [AP.12F](https://www.taoglas.com/datasheets/AP.12F.07.0045A.pdf) 偏置和短路旗標。R76–78 可斷 UART/PPS，R79 100 kΩ 使 PPS 閒置低。
 - [LIS2DW12](https://www.st.com/resource/en/datasheet/lis2dw12.pdf) CS、SA0 接 I。R80/82/84 隔離，R81/83 各 4.7 kΩ 到 I，100 pF 匯流排的 30–70% 上升約 0.847 × RC = 398 ns，100 kHz 起測。R85 100 kΩ 拉低 INT1。C68/69 各 100 nF 對應兩供電腳。
-- SW1 常開。R86 1 kΩ、R87 100 kΩ、C70 100 nF，按下約 3.27 V，充約 0.1 ms、放約 10 ms，另做軟體消抖與長按。D5 保護觸點。側鍵配合見問題單。
+- SW1 改 [EVQPUL02K 側按](../G3/PREFLIGHT.md)，1/3 與 2/4 各自成對，兩組間常開。R86 1 kΩ、R87 100 kΩ、C70 100 nF，按下約 3.27 V，充約 0.1 ms、放約 10 ms，另做軟體消抖與長按。D5 保護觸點。側鍵配合依 ME-1a。
 - R88 供 BZ，R89 隔離 PWM，R90 100 kΩ 保持低。U14 [SN74LVC1G125](https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf) OE 接地、C71 100 nF。R91 220 Ω 限初始邊緣約 15 mA，3.3²/220 ≈ 50 mW 小於 100 mW。BZ1 被動壓電用 4 kHz、50% 短音起測，禁長時間直流高電位。

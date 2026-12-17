@@ -1,10 +1,16 @@
-# HW-2 ｜ Rev.1 C 案原理圖（G2 送審）
+# HW-4 ｜ Rev.1 C 案四層佈局（G3 送審）
+
+[交付索引](G3/README.md) · [EasyEDA Pro](G3/GolfRev1-C.epro2) · [各層 PDF](G3/Layout.pdf) · [ME-2 STEP](G3/ME2-envelope.step) · [自查](G3/CHECKS.md) · [問題單](G3/ISSUES.md) · [交接](HANDOFF.md)
+
+**僅供審閱，未實測，不可投板。** 板件版本 `dd62659`，C 案 44 × 68 mm。原生 DRC 與逐腳比對通過。低電峰值與散熱仍須驗證。G3 檔為本次編輯來源，以下 G2 及 G1 內容為電路與歷史依據。
+
+## HW-2 ｜ Rev.1 C 案原理圖（G2 送審）
 
 [EasyEDA Pro 原始專案](G2/GolfRev1.epro2) · [十頁 PDF](G2/GolfRev1.pdf) · [網表](G2/GolfRev1.net) · [實體腳表](G2/pins.csv) · [BOM CSV](G2/BOM.csv)
 
 [逐頁電路與計算](G2/DESIGN.md) · [自查及重現](G2/CHECKS.md) · [韌體逐腳及機構意見](G2/REVIEW.md) · [問題單](G2/ISSUES.md) · [交接](HANDOFF.md)
 
-G2 以原始專案為唯一電路來源。PDF 和網表供核閱。[EasyEDA Pro 4.1.128 原生驗證](G2/NATIVE.md) 已通過，重開後十頁、133 網、651 接線端相符，嚴格 DRC 零錯誤、零警告。製造封裝綁定仍待確認，尚不可轉板。
+G2 初次匯入的 [歷史紀錄](G2/NATIVE.md) 保留備查。依 [HW-4 前置提交](G3/PREFLIGHT.md) 更新側按鍵與製造封裝後為 653 個接線端。
 
 **產品負責人已選定 C 案，待 [T9](BRINGUP.md) 放行，未實測。** 一台腰掛紀錄器、一位使用者。一片自製四層主板，裝 N16 模組、讀卡器、GNSS、IMU、充電與電源管理。另接 GNSS 與 NFC 成品天線、保護電池及溫度探頭，無開發板或另製介面板。板本身保留開發、量測及故障救援介面。
 
