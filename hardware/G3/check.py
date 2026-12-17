@@ -44,8 +44,10 @@ def overlap(a, b):
 
 
 def check_enclosure(dim, cpl, bounds):
-    require(dim["version"] == "2.0.0" and dim["variant"] == "C"
-            and dim["units"] == "mm", "require C / enclosure_dims 2.0.0 mm")
+    version = dim["version"]
+    require(isinstance(version, str) and re.fullmatch(r"2\.[0-9]+\.[0-9]+", version)
+            and dim["variant"] == "C" and dim["units"] == "mm",
+            "require C / enclosure_dims 2.x mm")
     pcb, it, wifi = dim["pcb"], dim["interfaces"], dim["wifi_keepout"]
     nfc, pack = dim["nfc"], dim["battery_envelope"]
     front = dim["z_height_limits"]["front_pos_z_from_pcb_top"]
