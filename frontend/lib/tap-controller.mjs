@@ -1,0 +1,352 @@
+import {
+  classifyNfcStartError,
+  classifyStorageError,
+  describeLocationStatus,
+  getErrorMessage,
+} from "./errors.mjs";
+import { formatAccuracyMeters, LocationTracker } from "./location.mjs";
+import { normalizeTagUid } from "./uid.mjs";
+
+/**
+ * 第 1 步刷標籤頁的核心狀態控制器（與瀏覽器全域解耦，便於自動化測試）。
+ * 紅線遵守：
+ * - 不做防連發，每次 reading 事件都寫入一筆新紀錄。
+ * - 先落盤成功（store.append resolve），才更新清單與顯示成功。
+ * - 沒有定位仍要存，標記為無定位；存檔後絕不回頭補改位置。
+ * - 不提供刪除或清空方法。
+ */
+export class TapController {
+  /**
+   * @param {{
+   *   store: { loadAll: () => Promise<readonly any[]>, append: (draft: any) => Promise<any> },
+   *   createNdefReader: () => any,
+   *   isSecureContext: boolean,
+   *   locationTracker?: LocationTracker,
+   *   now?: () => number,
+   *   onStateChange?: (state: any) => void,
+   * }} deps
+   */
+  constructor(deps) {
+    this.store = deps.store;
+    this.createNdefReader = deps.createNdefReader;
+    this.isSecureContext = deps.isSecureContext;
+    this.now = deps.now ?? (() => Date.now());
+    this.onStateChange = deps.onStateChange ?? null;
+    this.locationTracker =
+      deps.locationTracker ??
+      new LocationTracker({
+        geolocation: null,
+        now: this.now,
+      });
+
+    this.locationTracker.onStatusChange = (notice) => {
+      this.state = {
+        ...this.state,
+        locationNotice: notice,
+      };
+      this._emit();
+    };
+
+    /** @type {AbortController | null} */
+    this._abortController = null;
+    /** @type {any} */
+    this._activeReader = null;
+    /** @type {((event: any) => void) | null} */
+    this._boundReadingHandler = null;
+    /** @type {(() => void) | null} */
+    this._boundReadingErrorHandler = null;
+    this._saveQueue = Promise.resolve();
+    this._pendingSaves = 0;
+
+    this.state = {
+      status: "idle",
+      isLoaded: false,
+      isBusySaving: false,
+      records: [],
+      totalCount: 0,
+      banner: null,
+      locationNotice: null,
+    };
+  }
+
+  getState() {
+    return {
+      ...this.state,
+      records: [...this.state.records],
+    };
+  }
+
+  async init() {
+    try {
+      const records = await this.store.loadAll();
+      this.state = {
+        ...this.state,
+        isLoaded: true,
+        records: [...records],
+        totalCount: records.length,
+      };
+      this._emit();
+    } catch (error) {
+      const classified = classifyStorageError(error);
+      const fallback = getErrorMessage("STORAGE_LOAD_FAILED");
+      this.state = {
+        ...this.state,
+        isLoaded: true,
+        banner: {
+          kind: "error",
+          code: classified.code === "STORAGE_FAILED" ? fallback.code : classified.code,
+          title: classified.code === "STORAGE_FAILED" ? fallback.title : classified.title,
+          detail: classified.code === "STORAGE_FAILED" ? fallback.detail : classified.detail,
+        },
+      };
+      this._emit();
+    }
+  }
+
+  async startScanning() {
+    if (this.state.status === "starting" || this.state.status === "scanning") {
+      return;
+    }
+
+    if (!this.isSecureContext) {
+      const err = getErrorMessage("NFC_INSECURE_CONTEXT");
+      this.state = {
+        ...this.state,
+        status: "error",
+        banner: { kind: "error", ...err },
+      };
+      this._emit();
+      return;
+    }
+
+    let reader;
+    try {
+      reader = this.createNdefReader();
+    } catch {
+      reader = null;
+    }
+
+    if (!reader || typeof reader.scan !== "function") {
+      const err = getErrorMessage("NFC_UNSUPPORTED");
+      this.state = {
+        ...this.state,
+        status: "error",
+        banner: { kind: "error", ...err },
+      };
+      this._emit();
+      return;
+    }
+
+    this.state = {
+      ...this.state,
+      status: "starting",
+      banner: {
+        kind: "info",
+        code: "NFC_STARTING",
+        title: "正在啟動 NFC 感應…",
+        detail: "如果跳出權限視窗，請點選「允許」。",
+      },
+    };
+    this._emit();
+
+    const controller = new AbortController();
+    const onReading = (event) => this._handleReading(event);
+    const onReadingError = () => this._handleReadingError();
+
+    this._abortController = controller;
+    this._activeReader = reader;
+    this._boundReadingHandler = onReading;
+    this._boundReadingErrorHandler = onReadingError;
+
+    reader.addEventListener("reading", onReading);
+    reader.addEventListener("readingerror", onReadingError);
+
+    let scanPromise;
+    try {
+      // 必須在使用者點擊事件當下立刻呼叫 scan()，避免 Chrome user activation 失效。
+      scanPromise = reader.scan({ signal: controller.signal });
+    } catch (error) {
+      this._cleanupReader();
+      const classified = classifyNfcStartError(error);
+      this.state = {
+        ...this.state,
+        status: "error",
+        banner: { kind: "error", ...classified },
+      };
+      this._emit();
+      return;
+    }
+
+    this.locationTracker.start();
+
+    try {
+      await scanPromise;
+      if (this._abortController !== controller) {
+        return;
+      }
+      this.state = {
+        ...this.state,
+        status: "scanning",
+        banner: {
+          kind: "info",
+          code: "NFC_SCANNING",
+          title: "感應已開啟，請碰標籤",
+          detail: "把手機背面靠近 NFC 標籤就會自動記錄，不用再按開始。",
+        },
+      };
+      this._emit();
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      this._cleanupReader();
+      this.locationTracker.stop();
+      const classified = classifyNfcStartError(error);
+      this.state = {
+        ...this.state,
+        status: "error",
+        locationNotice: null,
+        banner: { kind: "error", ...classified },
+      };
+      this._emit();
+    }
+  }
+
+  stopScanning() {
+    this._cleanupReader();
+    this.locationTracker.stop();
+    this.state = {
+      ...this.state,
+      status: "idle",
+      locationNotice: null,
+      banner:
+        this.state.banner && this.state.banner.kind === "info"
+          ? null
+          : this.state.banner,
+    };
+    this._emit();
+  }
+
+  destroy() {
+    this.stopScanning();
+  }
+
+  waitForPendingSaves() {
+    return this._saveQueue;
+  }
+
+  /** @param {any} event */
+  _handleReading(event) {
+    const tapTimeMs = this.now();
+    const utcTime = new Date(tapTimeMs).toISOString();
+    const normalized = normalizeTagUid(event?.serialNumber);
+
+    if (!normalized.ok) {
+      const err = getErrorMessage(normalized.code);
+      this.state = {
+        ...this.state,
+        banner: { kind: "error", ...err },
+      };
+      this._emit();
+      return;
+    }
+
+    const uid = normalized.uid;
+    this._pendingSaves += 1;
+    this.state = {
+      ...this.state,
+      isBusySaving: true,
+    };
+    this._emit();
+
+    const task = async () => {
+      try {
+        const loc = await this.locationTracker.getCurrentSnapshot();
+        const saved = await this.store.append({
+          tag_uid: uid,
+          utc_time: utcTime,
+          lat: loc.lat,
+          lon: loc.lon,
+          accuracy_m: loc.accuracy_m,
+          location_status: loc.location_status,
+          hdop: null,
+          sats: null,
+          battery_mv: null,
+        });
+
+        const nextRecords = [saved, ...this.state.records];
+        const locationSummary =
+          saved.lat !== null && saved.lon !== null && saved.accuracy_m !== null
+            ? `已記下位置（誤差 ±${formatAccuracyMeters(saved.accuracy_m)} 公尺）`
+            : `無定位（${describeLocationStatus(saved.location_status)}），紀錄已安全存檔`;
+
+        this.state = {
+          ...this.state,
+          records: nextRecords,
+          totalCount: nextRecords.length,
+          banner: {
+            kind: "success",
+            code: "TAP_SAVED",
+            title: `已記錄成功（第 ${saved.seq} 筆）`,
+            detail: `標籤 ${saved.tag_uid}・${locationSummary}`,
+          },
+        };
+      } catch (error) {
+        const classified = classifyStorageError(error);
+        this.state = {
+          ...this.state,
+          banner: { kind: "error", ...classified },
+        };
+      } finally {
+        this._pendingSaves = Math.max(0, this._pendingSaves - 1);
+        this.state = {
+          ...this.state,
+          isBusySaving: this._pendingSaves > 0,
+        };
+        this._emit();
+      }
+    };
+
+    this._saveQueue = this._saveQueue.then(task, task);
+  }
+
+  _handleReadingError() {
+    const err = getErrorMessage("NFC_READ_ERROR");
+    this.state = {
+      ...this.state,
+      banner: { kind: "error", ...err },
+    };
+    this._emit();
+  }
+
+  _cleanupReader() {
+    if (this._abortController) {
+      try {
+        this._abortController.abort();
+      } catch {
+        // Ignore abort errors on cleanup.
+      }
+      this._abortController = null;
+    }
+    if (this._activeReader) {
+      if (this._boundReadingHandler && typeof this._activeReader.removeEventListener === "function") {
+        this._activeReader.removeEventListener("reading", this._boundReadingHandler);
+      }
+      if (
+        this._boundReadingErrorHandler &&
+        typeof this._activeReader.removeEventListener === "function"
+      ) {
+        this._activeReader.removeEventListener("readingerror", this._boundReadingErrorHandler);
+      }
+      this._activeReader = null;
+      this._boundReadingHandler = null;
+      this._boundReadingErrorHandler = null;
+    }
+  }
+
+  _emit() {
+    if (this.onStateChange) {
+      this.onStateChange(this.getState());
+    }
+  }
+}
