@@ -60,13 +60,6 @@ def path_estimate(docs, board, net, src, dst, amps):
             x=mm(t["x"]+dx*math.cos(a)-dy*math.sin(a))
             y=mm(t["y"]+dx*math.sin(a)+dy*math.cos(a))
             node=(round(x*10)/10,round(y*10)/10,t["layerId"])
-            # Q2 moved 0.06 mm within its unchanged fanout. Keep the actual
-            # P_SAFE line endpoint inside pad 3; do not credit a grid step.
-            if name == "Q2.3":
-                endpoint = 25.6, -43.9, 1
-                if endpoint not in graph or math.dist((x, y, node[2]), endpoint) > .15:
-                    raise ValueError("recheck Q2 fanout")
-                node = endpoint
             # Only rotations preserving local X on the chosen bottom passives are used.
             near=min((k for k in graph if k[2]==node[2]),key=lambda k:math.dist(k,node))
             if math.dist(near, node) >= .101:
@@ -153,12 +146,16 @@ def budget(paths, board):
         print(f"{mode:13s} {rail:3} {amp*1000:6.1f}  " +
               " ".join(f"{x*1000:5.1f}" for x in losses) +
               f"  {bat:.3f}  {vin:.3f}  {(vin-FLOOR)*1000:+.1f}  {need:.3f}")
+        if mode == "field":
+            print(f"Field U5 {vin:.6f} V, required >= 3.023000 V")
+            if vin < 3.023:
+                raise ValueError("field voltage regression")
         if amp > 1 or bat <= max(3, hold) or vin < TARGET:
-            raise ValueError(mode + " outside HW-6 screening limits")
+            raise ValueError(mode + " outside HW-8 screening limits")
         if mode in ("field", "bias-fault"):
-            for revision, cell, q, r in (("HW5", 3.20, 2*.085*1.40, .050*1.10),
+            for revision, cell, q, r in (("old-parts", 3.20, 2*.085*1.40, .050*1.10),
                                          ("swap", 3.20, QPAIR, JUMPER),
-                                         ("HW6", CELL, QPAIR, JUMPER)):
+                                         ("HW8", CELL, QPAIR, JUMPER)):
                 zero = cell - amp*(HARNESS+q+2*r) - U2_DROP
                 v = zero - amp*(front+rear+gnd)
                 print(f"{mode} {revision} cell={cell:.2f} drop={(cell-v)*1000:.1f} mV "
