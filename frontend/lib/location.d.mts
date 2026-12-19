@@ -1,6 +1,5 @@
 export declare const MAX_LOCATION_AGE_MS: number;
 export declare const MAX_FUTURE_SKEW_MS: number;
-export declare const GEO_REQUEST_TIMEOUT_MS: number;
 
 export type LocationStatus =
   | "ok"
@@ -47,12 +46,11 @@ export declare class LocationTracker {
     geolocation?: Geolocation | null;
     now?: () => number;
     maxAgeMs?: number;
-    requestTimeoutMs?: number;
     onStatusChange?: (notice: LocationNotice) => void;
   });
   start(): void;
   stop(): void;
-  getCurrentSnapshot(): Promise<LocationSnapshot>;
+  getCurrentSnapshot(): LocationSnapshot;
 }
 
 export declare function formatAccuracyMeters(meters: number): string;

@@ -1,6 +1,5 @@
 export const MAX_LOCATION_AGE_MS = 10_000;
 export const MAX_FUTURE_SKEW_MS = 5_000;
-export const GEO_REQUEST_TIMEOUT_MS = 3_000;
 
 /**
  * 驗證定位資料是否完整且在新鮮度視窗內，絕不採用過舊位置冒充當下位置。
@@ -74,7 +73,8 @@ function mapGeolocationError(error) {
 }
 
 /**
- * 追蹤當下定位，僅在新鮮度視窗內採用；若無法取得則回傳 null 座標與原因。
+ * 背景追蹤當下定位，刷卡時僅同步讀取手上已有的新鮮定位；
+ * 沒有新鮮定位就立刻回傳無定位，絕不等待新的定位請求，也不拿過舊位置冒充。
  */
 export class LocationTracker {
   /**
@@ -82,7 +82,6 @@ export class LocationTracker {
    *   geolocation?: Geolocation | null,
    *   now?: () => number,
    *   maxAgeMs?: number,
-   *   requestTimeoutMs?: number,
    *   onStatusChange?: (notice: { kind: "ready" | "waiting" | "warning", text: string }) => void,
    * }} [options]
    */
@@ -90,7 +89,6 @@ export class LocationTracker {
     this.geolocation = options.geolocation ?? null;
     this.now = options.now ?? (() => Date.now());
     this.maxAgeMs = options.maxAgeMs ?? MAX_LOCATION_AGE_MS;
-    this.requestTimeoutMs = options.requestTimeoutMs ?? GEO_REQUEST_TIMEOUT_MS;
     this.onStatusChange = options.onStatusChange ?? null;
     this.watchId = null;
     this.lastPosition = null;
@@ -110,7 +108,7 @@ export class LocationTracker {
 
     this._emit({
       kind: "waiting",
-      text: "正在取得定位中… 尚未定位時刷標籤仍會存檔並標記為「無定位」。",
+      text: "正在背景取得定位… 尚未定位時刷標籤仍會立刻存檔並標記為「無定位」。",
     });
 
     try {
@@ -137,12 +135,12 @@ export class LocationTracker {
             this.lastPosition = null;
             this._emit({
               kind: "warning",
-              text: "未開啟定位權限，刷標籤時仍會存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
+              text: "未開啟定位權限，刷標籤時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
             });
           } else {
             this._emit({
               kind: "waiting",
-              text: "目前定位訊號不足，刷標籤仍會存檔並標記為「無定位」。",
+              text: "目前定位訊號不足，刷標籤仍會立刻存檔並標記為「無定位」。",
             });
           }
         },
@@ -155,7 +153,7 @@ export class LocationTracker {
       this.lastErrorStatus = "unavailable";
       this._emit({
         kind: "warning",
-        text: "無法啟動定位，刷標籤時仍會存檔並標記為「無定位」。",
+        text: "無法啟動定位，刷標籤時仍會立刻存檔並標記為「無定位」。",
       });
     }
   }
@@ -174,16 +172,17 @@ export class LocationTracker {
   }
 
   /**
-   * 取得當下刷卡瞬間的定位快照；若無新鮮定位絕不拿舊位置冒充。
+   * 同步讀取當下刷卡瞬間手上已有的新鮮定位；
+   * 絕不發起等待中的定位請求，也絕不拿過舊位置冒充。
    *
-   * @returns {Promise<{
+   * @returns {{
    *   lat: number | null,
    *   lon: number | null,
    *   accuracy_m: number | null,
    *   location_status: "ok" | "permission_denied" | "timeout" | "stale" | "unsupported" | "unavailable"
-   * }>}
+   * }}
    */
-  async getCurrentSnapshot() {
+  getCurrentSnapshot() {
     if (!this.geolocation) {
       return {
         lat: null,
@@ -193,7 +192,15 @@ export class LocationTracker {
       };
     }
 
-    let hadStaleCached = false;
+    if (this.lastErrorStatus === "permission_denied") {
+      return {
+        lat: null,
+        lon: null,
+        accuracy_m: null,
+        location_status: "permission_denied",
+      };
+    }
+
     if (this.lastPosition) {
       const checked = validatePositionSnapshot(
         this.lastPosition,
@@ -208,83 +215,29 @@ export class LocationTracker {
           location_status: "ok",
         };
       }
-      if (checked.status === "stale") {
-        hadStaleCached = true;
-      }
-    }
-
-    if (this.lastErrorStatus === "permission_denied") {
       return {
         lat: null,
         lon: null,
         accuracy_m: null,
-        location_status: "permission_denied",
+        location_status: checked.status === "stale" ? "stale" : "unavailable",
       };
     }
 
-    return new Promise((resolve) => {
-      let settled = false;
-      const finish = (result) => {
-        if (!settled) {
-          settled = true;
-          resolve(result);
-        }
+    if (this.lastErrorStatus === "timeout") {
+      return {
+        lat: null,
+        lon: null,
+        accuracy_m: null,
+        location_status: "timeout",
       };
+    }
 
-      try {
-        this.geolocation.getCurrentPosition(
-          (position) => {
-            const checked = validatePositionSnapshot(
-              position,
-              this.now(),
-              this.maxAgeMs,
-            );
-            if (checked.ok) {
-              this.lastPosition = position;
-              this.lastErrorStatus = null;
-              finish({
-                lat: checked.lat,
-                lon: checked.lon,
-                accuracy_m: checked.accuracy_m,
-                location_status: "ok",
-              });
-              return;
-            }
-            finish({
-              lat: null,
-              lon: null,
-              accuracy_m: null,
-              location_status: checked.status === "stale" ? "stale" : "unavailable",
-            });
-          },
-          (error) => {
-            const status = mapGeolocationError(error);
-            if (status === "permission_denied") {
-              this.lastErrorStatus = "permission_denied";
-            }
-            finish({
-              lat: null,
-              lon: null,
-              accuracy_m: null,
-              location_status:
-                hadStaleCached && status === "timeout" ? "stale" : status,
-            });
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: this.requestTimeoutMs,
-            maximumAge: 0,
-          },
-        );
-      } catch {
-        finish({
-          lat: null,
-          lon: null,
-          accuracy_m: null,
-          location_status: hadStaleCached ? "stale" : "unavailable",
-        });
-      }
-    });
+    return {
+      lat: null,
+      lon: null,
+      accuracy_m: null,
+      location_status: "unavailable",
+    };
   }
 
   /** @param {{ kind: "ready" | "waiting" | "warning", text: string }} notice */

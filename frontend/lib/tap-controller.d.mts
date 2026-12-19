@@ -32,6 +32,7 @@ export declare class TapController {
     createNdefReader: () => NdefReaderLike | null;
     isSecureContext: boolean;
     locationTracker?: LocationTracker;
+    requestPersistentStorage?: (() => Promise<boolean> | boolean) | null;
     now?: () => number;
     onStateChange?: (state: TapControllerState) => void;
   });

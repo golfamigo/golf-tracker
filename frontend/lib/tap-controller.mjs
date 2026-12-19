@@ -11,9 +11,9 @@ import { normalizeTagUid } from "./uid.mjs";
  * 第 1 步刷標籤頁的核心狀態控制器（與瀏覽器全域解耦，便於自動化測試）。
  * 紅線遵守：
  * - 不做防連發，每次 reading 事件都寫入一筆新紀錄。
+ * - 刷到當下只同步取手上已有的新鮮定位，沒有就立刻存無定位，絕不等待新定位請求。
  * - 先落盤成功（store.append resolve），才更新清單與顯示成功。
- * - 沒有定位仍要存，標記為無定位；存檔後絕不回頭補改位置。
- * - 不提供刪除或清空方法。
+ * - 存檔後絕不回頭補改位置；不提供刪除或清空方法。
  */
 export class TapController {
   /**
@@ -22,6 +22,7 @@ export class TapController {
    *   createNdefReader: () => any,
    *   isSecureContext: boolean,
    *   locationTracker?: LocationTracker,
+   *   requestPersistentStorage?: (() => Promise<boolean> | boolean) | null,
    *   now?: () => number,
    *   onStateChange?: (state: any) => void,
    * }} deps
@@ -30,6 +31,7 @@ export class TapController {
     this.store = deps.store;
     this.createNdefReader = deps.createNdefReader;
     this.isSecureContext = deps.isSecureContext;
+    this.requestPersistentStorage = deps.requestPersistentStorage ?? null;
     this.now = deps.now ?? (() => Date.now());
     this.onStateChange = deps.onStateChange ?? null;
     this.locationTracker =
@@ -177,6 +179,13 @@ export class TapController {
       return;
     }
 
+    // 請求持久化儲存，降低瀏覽器自動清理風險；即使被拒絕或失敗也不影響刷卡。
+    if (typeof this.requestPersistentStorage === "function") {
+      Promise.resolve()
+        .then(() => this.requestPersistentStorage?.())
+        .catch(() => false);
+    }
+
     this.locationTracker.start();
 
     try {
@@ -251,7 +260,20 @@ export class TapController {
       return;
     }
 
-    const uid = normalized.uid;
+    // 刷到當下立刻同步擷取手上已有的新鮮定位，不等待新的定位請求。
+    const loc = this.locationTracker.getCurrentSnapshot();
+    const draft = {
+      tag_uid: normalized.uid,
+      utc_time: utcTime,
+      lat: loc.lat,
+      lon: loc.lon,
+      accuracy_m: loc.accuracy_m,
+      location_status: loc.location_status,
+      hdop: null,
+      sats: null,
+      battery_mv: null,
+    };
+
     this._pendingSaves += 1;
     this.state = {
       ...this.state,
@@ -261,18 +283,7 @@ export class TapController {
 
     const task = async () => {
       try {
-        const loc = await this.locationTracker.getCurrentSnapshot();
-        const saved = await this.store.append({
-          tag_uid: uid,
-          utc_time: utcTime,
-          lat: loc.lat,
-          lon: loc.lon,
-          accuracy_m: loc.accuracy_m,
-          location_status: loc.location_status,
-          hdop: null,
-          sats: null,
-          battery_mv: null,
-        });
+        const saved = await this.store.append(draft);
 
         const nextRecords = [saved, ...this.state.records];
         const locationSummary =

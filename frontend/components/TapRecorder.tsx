@@ -58,6 +58,12 @@ export default function TapRecorder() {
         return new win.NDEFReader();
       },
       locationTracker,
+      requestPersistentStorage: async () => {
+        if (typeof navigator.storage?.persist !== "function") {
+          return false;
+        }
+        return navigator.storage.persist();
+      },
       onStateChange: (nextState) => {
         setState(nextState);
       },

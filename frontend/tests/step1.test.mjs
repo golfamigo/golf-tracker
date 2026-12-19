@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { normalizeTagUid } from "../lib/uid.mjs";
+import { normalizeTagUid, TAG_UID_PATTERN } from "../lib/uid.mjs";
 import {
   LocationTracker,
   MAX_LOCATION_AGE_MS,
@@ -18,10 +18,17 @@ import {
 import { TapController } from "../lib/tap-controller.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const EVENT_SCHEMA_PATH = path.resolve(
-  __dirname,
-  "../../shared/event_schema.json",
-);
+const REPO_ROOT = path.resolve(__dirname, "../..");
+const EVENT_SCHEMA_PATH = path.join(REPO_ROOT, "shared", "event_schema.json");
+
+async function pathExists(targetPath) {
+  try {
+    await access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 class FakeNdefReader {
   constructor(scanImpl = async () => {}) {
@@ -216,18 +223,15 @@ function createFakeIndexedDb({ failOnAdd = null } = {}) {
   };
 }
 
-test("UID 轉換：符合 shared/event_schema.json 的無冒號十六進位格式", async () => {
-  const schema = JSON.parse(await readFile(EVENT_SCHEMA_PATH, "utf8"));
-  const schemaUidRegex = new RegExp(schema.properties.tag_uid.pattern);
-
+test("UID 轉換：無冒號偶數長度十六進位格式與異常拒絕", () => {
   const sevenByte = normalizeTagUid("04:aa:bb:cc:dd:ee:01");
   assert.deepEqual(sevenByte, { ok: true, uid: "04AABBCCDDEE01" });
-  assert.match(sevenByte.uid, schemaUidRegex);
+  assert.match(sevenByte.uid, TAG_UID_PATTERN);
   assert.ok(!sevenByte.uid.includes(":"));
 
   const fourByte = normalizeTagUid("  11:22:33:44  ");
   assert.deepEqual(fourByte, { ok: true, uid: "11223344" });
-  assert.match(fourByte.uid, schemaUidRegex);
+  assert.match(fourByte.uid, TAG_UID_PATTERN);
 
   const alreadyCompact = normalizeTagUid("a1b2c3d4");
   assert.deepEqual(alreadyCompact, { ok: true, uid: "A1B2C3D4" });
@@ -238,11 +242,103 @@ test("UID 轉換：符合 shared/event_schema.json 的無冒號十六進位格�
   }
 });
 
-test("無定位仍存、不填假值、不拿過舊位置冒充、存檔後不回頭補改", async () => {
+test("合約比對：frontend UID 規則與 shared/event_schema.json 一致", async (t) => {
+  const hasSchema = await pathExists(EVENT_SCHEMA_PATH);
+  if (!hasSchema) {
+    const inFullRepo =
+      (await pathExists(path.join(REPO_ROOT, "AGENTS.md"))) ||
+      (await pathExists(path.join(REPO_ROOT, "docker-compose.yml"))) ||
+      (await pathExists(path.join(REPO_ROOT, "shared")));
+
+    if (inFullRepo) {
+      assert.fail(`儲存庫內缺少 SSOT 合約檔：${EVENT_SCHEMA_PATH}`);
+    }
+
+    t.skip("僅含 frontend/ 之容器環境無 ../shared/event_schema.json，合約比對改由儲存庫環境執行");
+    return;
+  }
+
+  const schema = JSON.parse(await readFile(EVENT_SCHEMA_PATH, "utf8"));
+  assert.equal(TAG_UID_PATTERN.source, schema.properties.tag_uid.pattern);
+  const schemaUidRegex = new RegExp(schema.properties.tag_uid.pattern);
+
+  const sample = normalizeTagUid("04:aa:bb:cc:dd:ee:01");
+  assert.equal(sample.ok, true);
+  assert.match(sample.uid, schemaUidRegex);
+});
+
+test("定位永不回應時連刷三次，三筆都立即存檔（絕不等待新定位請求）", async () => {
+  let nowMs = Date.parse("2026-12-19T05:30:00.000Z");
+  let getCurrentPositionCalls = 0;
+
+  const hangingGeolocation = {
+    watchPosition() {
+      // 故意永不呼叫 success 或 error 回呼，模擬等待定位授權或無訊號卡住
+      return 42;
+    },
+    clearWatch() {},
+    getCurrentPosition() {
+      getCurrentPositionCalls += 1;
+      // 絕不應該被呼叫，也永不回應
+    },
+  };
+
+  const store = createMemoryTapStore();
+  const reader = new FakeNdefReader();
+  const tracker = new LocationTracker({
+    geolocation: hangingGeolocation,
+    now: () => nowMs,
+  });
+
+  const controller = new TapController({
+    store,
+    createNdefReader: () => reader,
+    isSecureContext: true,
+    locationTracker: tracker,
+    now: () => nowMs,
+  });
+
+  await controller.init();
+  await controller.startScanning();
+
+  const startedAt = performance.now();
+  reader.emit("reading", { serialNumber: "04:01:02:03:04:05:01" });
+  nowMs += 100;
+  reader.emit("reading", { serialNumber: "04:01:02:03:04:05:02" });
+  nowMs += 100;
+  reader.emit("reading", { serialNumber: "04:01:02:03:04:05:03" });
+  await controller.waitForPendingSaves();
+  const elapsedMs = performance.now() - startedAt;
+
+  assert.equal(getCurrentPositionCalls, 0, "刷卡當下不得發起新的 getCurrentPosition 等待請求");
+  assert.ok(elapsedMs < 500, `預期三筆立即落盤，實際耗時 ${elapsedMs}ms`);
+
+  const state = controller.getState();
+  assert.equal(state.totalCount, 3);
+  assert.deepEqual(
+    state.records.map((r) => r.seq),
+    [3, 2, 1],
+  );
+  assert.deepEqual(
+    state.records.map((r) => r.tag_uid),
+    ["04010203040503", "04010203040502", "04010203040501"],
+  );
+  for (const record of state.records) {
+    assert.equal(record.lat, null);
+    assert.equal(record.lon, null);
+    assert.equal(record.accuracy_m, null);
+    assert.equal(record.location_status, "unavailable");
+    assert.equal(record.hdop, null);
+    assert.equal(record.sats, null);
+    assert.equal(record.battery_mv, null);
+  }
+  assert.match(state.banner.title, /已記錄成功/);
+});
+
+test("無定位仍存、不填假值、不拿過舊位置冒充（含關定位 15 秒）、存檔後不回頭補改", async () => {
   let nowMs = Date.parse("2026-12-19T06:00:00.000Z");
   let watchSuccess = null;
   let watchError = null;
-  let nextGetCurrentImpl = (_ok, err) => err({ code: 3 });
 
   const fakeGeolocation = {
     watchPosition(onSuccess, onError) {
@@ -251,8 +347,8 @@ test("無定位仍存、不填假值、不拿過舊位置冒充、存檔後不�
       return 1;
     },
     clearWatch() {},
-    getCurrentPosition(onSuccess, onError) {
-      nextGetCurrentImpl(onSuccess, onError);
+    getCurrentPosition() {
+      assert.fail("刷卡時不得呼叫 getCurrentPosition 阻塞存檔");
     },
   };
 
@@ -274,7 +370,7 @@ test("無定位仍存、不填假值、不拿過舊位置冒充、存檔後不�
   await controller.init();
   await controller.startScanning();
 
-  // 情境 1：尚未取得定位（getCurrentPosition 逾時）仍必須成功落盤，且無假值
+  // 情境 1：尚未取得定位仍必須立即落盤，且無假值
   reader.emit("reading", { serialNumber: "04:11:22:33:44:55:66" });
   await controller.waitForPendingSaves();
 
@@ -313,14 +409,8 @@ test("無定位仍存、不填假值、不拿過舊位置冒充、存檔後不�
   assert.equal(state.records[1].lat, null);
   assert.equal(state.records[1].lon, null);
 
-  // 情境 3：經過超過新鮮度視窗（15 秒後）且無法重定位 → 絕不拿過舊座標冒充當下位置
-  nowMs += MAX_LOCATION_AGE_MS + 5_000;
-  nextGetCurrentImpl = (onSuccess) =>
-    onSuccess({
-      coords: { latitude: 25.0, longitude: 121.0, accuracy: 8.4 },
-      timestamp: nowMs - (MAX_LOCATION_AGE_MS + 2_000),
-    });
-
+  // 情境 3：關掉手機定位、經過 15 秒（超過 10 秒新鮮度視窗）再刷 → 立即存為無定位，絕不拿舊座標冒充
+  nowMs += Math.max(15_000, MAX_LOCATION_AGE_MS + 5_000);
   reader.emit("reading", { serialNumber: "04:aa:bb:cc:dd:ee:03" });
   await controller.waitForPendingSaves();
 
@@ -330,8 +420,11 @@ test("無定位仍存、不填假值、不拿過舊位置冒充、存檔後不�
   assert.equal(state.records[0].lon, null);
   assert.equal(state.records[0].accuracy_m, null);
   assert.equal(state.records[0].location_status, "stale");
+  // 第 2 筆原本座標仍保留不變
+  assert.equal(state.records[1].lat, 25.0);
+  assert.equal(state.records[1].lon, 121.0);
 
-  // 情境 4：定位權限被拒仍可存檔為無定位
+  // 情境 4：定位權限被拒仍可立即存檔為無定位
   watchError({ code: 1 });
   nowMs += 1_000;
   reader.emit("reading", { serialNumber: "04:aa:bb:cc:dd:ee:04" });
@@ -348,6 +441,56 @@ test("無定位仍存、不填假值、不拿過舊位置冒充、存檔後不�
     nowMs,
   );
   assert.deepEqual(staleCheck, { ok: false, status: "stale" });
+});
+
+test("按開始時呼叫持久化儲存請求（navigator.storage.persist），被拒或失敗不影響刷卡", async () => {
+  // 案例 A：回傳 false（被拒絕）仍正常啟動並可刷卡存檔
+  {
+    let persistCalls = 0;
+    const reader = new FakeNdefReader();
+    const controller = new TapController({
+      store: createMemoryTapStore(),
+      createNdefReader: () => reader,
+      isSecureContext: true,
+      requestPersistentStorage: async () => {
+        persistCalls += 1;
+        return false;
+      },
+    });
+
+    await controller.init();
+    await controller.startScanning();
+    assert.equal(persistCalls, 1);
+    assert.equal(controller.getState().status, "scanning");
+
+    reader.emit("reading", { serialNumber: "aa:bb:cc:dd" });
+    await controller.waitForPendingSaves();
+    assert.equal(controller.getState().totalCount, 1);
+  }
+
+  // 案例 B：拋出例外仍不影響啟動與刷卡存檔
+  {
+    let persistCalls = 0;
+    const reader = new FakeNdefReader();
+    const controller = new TapController({
+      store: createMemoryTapStore(),
+      createNdefReader: () => reader,
+      isSecureContext: true,
+      requestPersistentStorage: async () => {
+        persistCalls += 1;
+        throw new Error("persist rejected");
+      },
+    });
+
+    await controller.init();
+    await controller.startScanning();
+    assert.equal(persistCalls, 1);
+    assert.equal(controller.getState().status, "scanning");
+
+    reader.emit("reading", { serialNumber: "11:22:33:44" });
+    await controller.waitForPendingSaves();
+    assert.equal(controller.getState().totalCount, 1);
+  }
 });
 
 test("連刷兩次得兩筆（不做防連發，最新一筆在最上面）", async () => {

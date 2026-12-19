@@ -10,41 +10,36 @@
 - **後端與資料庫完全不對外**：
   - Nginx 不設定任何代理到 `golf-api:8000` 的 location（也不開放 `/api`、`/health` 給外網）。
   - `golf-tracker-backend-1`、`golf-tracker-frontend-1`、`golf-tracker-postgres-1` 三個容器維持不發佈任何主機 port；`postgres` 僅連內部網路 `golf-tracker_database`。
-- **嚴格遵守 `C:/Users/88698/shared-ai/vps.md` 規範**：
+- **嚴格遵守 `C:/Users/88698/shared-ai/vps.md` 規範與 VPS 現況**：
   - 目標主機：`ssh vps`（IP `43.156.74.156`，騰訊雲 Lighthouse，雲端防火牆於 2026-10-21 已確認放行 TCP 22 / 80 / 443）。
-  - 既有應用專案位於 `/opt/apps/golf-tracker/compose.yml`（共用外部 Docker 網路 `web`，前端別名 `golf-ui:3000`）。
+  - 既有應用專案位於 `/opt/apps/golf-tracker/compose.yml`（共用外部 Docker 網路 `web`，前端別名 `golf-ui:3000`）。**實測確認 `/opt/apps/golf-tracker` 不是 Git 儲存庫**，原始碼係以 tar 打包上傳部署，且同目錄含 `.env`（權限 600）與 `data/postgres/`。
   - Nginx 與憑證流程以獨立 Docker Compose 專案放於 `/opt/apps/proxy/`，擁有者為 `ubuntu`，掛載共用外部網路 `web`。
   - 所有容器均設定 `restart: unless-stopped` 與 log 上限（`json-file`、`max-size: "10m"`、`max-file: "3"`）。
 
 ---
 
-## 2. 部署前 DNS 查詢與 Titan 信箱保護（必做）
+## 2. 部署前 DNS 唯讀核對與 Titan 信箱保護
 
-### 2.1 DNS 分工與紅線
+### 2.1 DNS 現況與紅線
 
-- `golf.fatelie.com`：已指向 VPS（`43.156.74.156`），部署前仍需再查一次確認。
-- `fatelie.com` 與 `www.fatelie.com`：由**產品負責人**修改 DNS 紀錄指向 `43.156.74.156`：
-  - `fatelie.com`（apex 根網域）：設定 `A` 紀錄指向 `43.156.74.156`（**不可用 CNAME**，避免與 MX / TXT 紀錄衝突）。
-  - `www.fatelie.com`：設定 `A` 紀錄指向 `43.156.74.156`（或 CNAME 指向 `golf.fatelie.com`）。
-- **Titan 信箱保護紅線**：
-  - **嚴禁修改、刪除或覆寫 `fatelie.com` 的任何 `MX` 與 `TXT` 紀錄**（包含 Titan Mail 收發信主機、SPF、DKIM、DMARC 與網域驗證 TXT）。
-  - 若存在指向舊主機的 `AAAA`（IPv6）紀錄，需先由產品負責人確認是否移除，避免 Let's Encrypt HTTP-01 驗證優先連線至錯誤的 IPv6 位址而簽發失敗。
+- **現況確認（無需修改 DNS）**：`golf.fatelie.com` 與 `fatelie.com` 的 `A` 紀錄皆已指向 VPS（`43.156.74.156`），`www.fatelie.com` 為指向 `fatelie.com` 的 `CNAME` 紀錄。
+- **嚴禁更動 DNS 與 Titan 信箱保護紅線**：
+  - 本次部署**不更動任何 DNS 紀錄**，尤其嚴禁修改、刪除或覆寫 `fatelie.com` 的 `MX` 與 `TXT` 紀錄（包含 Titan Mail 收發信主機、SPF、DKIM、DMARC 與網域驗證 TXT）。
 
 ### 2.2 部署前唯讀查詢指令
 
-實際部署前先從本機或 VPS 執行唯讀查詢，全部符合後才進下一個階段：
+實際施作前先執行唯讀查詢，確認解析結果無意外變動且無指向他處的 `AAAA` 紀錄（避免 Let's Encrypt HTTP-01 優先連至錯誤 IPv6 位址）：
 
 ```sh
-# 1. 確認三個網域的 A 紀錄都已指向 43.156.74.156，且無指向他處的 AAAA 紀錄
+# 1. 唯讀確認三個網域皆解析至 43.156.74.156，且無異常 AAAA 紀錄
 dig +short A golf.fatelie.com fatelie.com www.fatelie.com
+dig +short CNAME www.fatelie.com
 dig +short AAAA golf.fatelie.com fatelie.com www.fatelie.com
 
-# 2. 留存並確認 Titan 信箱的 MX 與 TXT 紀錄完整無異動
+# 2. 留存 Titan 信箱的 MX 與 TXT 快照，部署後複核完全未異動
 dig +short MX fatelie.com
 dig +short TXT fatelie.com
 ```
-
-> 若部署當下只有 `golf.fatelie.com` 的 DNS 已就緒，而 `fatelie.com` / `www.fatelie.com` 尚未生效：不得強行申請包含未生效網域的 SAN 憑證（會失敗並消耗 Let's Encrypt 驗證配額）。應先等三者 DNS 皆查詢通過，或經產品負責人確認改採分兩階段簽發（先簽 `golf.fatelie.com`，待根網域 DNS 生效後再以 `--expand` 補上 `fatelie.com` 與 `www.fatelie.com`）。
 
 ---
 
@@ -219,42 +214,95 @@ server {
 
 ---
 
-## 4. 施作步驟（核准後才執行）
+## 4. 施作步驟（核准後才執行，符合非 Git 目錄與 tar 上傳現況）
 
-1. **前置檢查（唯讀）**：
-   - 依第 2.2 節確認三個網域 A 紀錄皆指向 `43.156.74.156`、無錯誤 AAAA 紀錄，並記錄 `fatelie.com` 的 MX/TXT 快照。
-   - 檢查 VPS 現況：`ssh vps "docker ps && ss -tlnp"`，確認 `80`/`443` 未被占用、`golf-tracker-frontend-1` 在 `web` 網路內健康。
-   - 確認 `vps.md` 待辦事項（如 `/var/run/reboot-required`）是否需要先排定重開機窗口。
-2. **更新前端容器（不動後端與資料庫）**：
-   - 在 `/opt/apps/golf-tracker/` 記錄目前版本（供回滾用）：`git rev-parse HEAD`。
-   - 更新至已合併 `main` 的第 1 步版本後，只重建與重啟前端：`docker compose build frontend` → `docker compose up -d --no-deps frontend`。
-   - 驗證前端測試：`docker compose exec -T frontend npm test`。
-3. **建立 `/opt/apps/proxy/` 並取得三網域憑證**：
-   - 建立目錄與 `compose.yml`、階段一 HTTP-only `conf.d/golf.conf`。
-   - 啟動 Nginx：`docker compose -f /opt/apps/proxy/compose.yml up -d nginx`。
-   - 申請涵蓋三網域之單張 SAN 憑證（`--cert-name golf.fatelie.com`）：
-     ```sh
-     docker compose -f /opt/apps/proxy/compose.yml run --rm certbot certonly \
-       --webroot -w /var/www/certbot \
-       --cert-name golf.fatelie.com \
-       -d golf.fatelie.com \
-       -d fatelie.com \
-       -d www.fatelie.com \
-       --email <維運通知信箱> \
-       --agree-tos --no-eff-email
-     ```
-4. **切換為完整 HTTPS 設定並重載**：
-   - 備份原檔後替換 `conf.d/golf.conf` 為第 3.3 節完整設定。
-   - 檢查語法：`docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -t`。
-   - 語法通過後重載：`docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -s reload`。
-5. **設定憑證自動續期**：
-   - 先演練續期：`docker compose -f /opt/apps/proxy/compose.yml run --rm certbot renew --dry-run`。
-   - 在 VPS `ubuntu` 使用者 crontab 設定每日兩次續期檢查（避開整點），僅在憑證更新或檢查完畢後平滑重載 Nginx：
+> **全程紅線**：所有更新與復原操作**絕不動到 `/opt/apps/golf-tracker/.env`、`/opt/apps/golf-tracker/data/`（含 `data/postgres/`）、`backend/` 與資料庫容器**。
+
+### 4.1 前置檢查（唯讀）
+1. 依第 2.2 節唯讀確認三個網域解析至 `43.156.74.156`、無異常 `AAAA`，並留存 `fatelie.com` 的 `MX`/`TXT` 快照。
+2. 檢查 VPS 現況：`ssh vps "docker ps && ss -tlnp"`，確認 `80`/`443` 未被占用、`golf-tracker-frontend-1` 在 `web` 網路內健康。
+3. 確認 `vps.md` 待辦事項（如 `/var/run/reboot-required`）是否需要先排定重開機窗口。
+
+### 4.2 更新前強制備份（保留目前可用的前端映像與原始檔）
+在 VPS 上執行，**確保回滾時可直接切回既有映像而不依賴重新建置**：
+
+```sh
+cd /opt/apps/golf-tracker
+TS=$(date +%Y%m%d-%H%M%S)
+
+# 1. 保留目前運行中的前端映像（雙標籤：時間戳記備份 + 固定回滾指標）
+PREV_IMAGE_ID=$(docker inspect --format='{{.Image}}' golf-tracker-frontend-1)
+CURR_IMAGE_NAME=$(docker inspect --format='{{.Config.Image}}' golf-tracker-frontend-1)
+echo "PREV_IMAGE_ID=${PREV_IMAGE_ID} CURR_IMAGE_NAME=${CURR_IMAGE_NAME}"
+docker tag "$PREV_IMAGE_ID" "golf-tracker-frontend:backup-${TS}"
+docker tag "$PREV_IMAGE_ID" "golf-tracker-frontend:rollback-prev"
+docker image ls golf-tracker-frontend
+
+# 2. 打包備份目前的 frontend/ 原始檔（排除 node_modules 與 .next，絕不納入 .env 或 data/）
+mkdir -p /opt/apps/golf-tracker/backups
+tar --exclude='frontend/node_modules' --exclude='frontend/.next' \
+  -czf "/opt/apps/golf-tracker/backups/frontend-src-${TS}.tar.gz" \
+  -C /opt/apps/golf-tracker frontend
+ls -lh "/opt/apps/golf-tracker/backups/frontend-src-${TS}.tar.gz"
+```
+
+### 4.3 以 tar 上傳新版 `frontend/` 並僅更新前端容器
+1. **在本機**從已合併 `main` 的乾淨提交打包 `frontend/`（僅含 Git 已追蹤檔案，不含本機 `node_modules`、`.next` 或私密檔）：
+   ```sh
+   git archive --format=tar.gz -o frontend-step1.tar.gz origin/main frontend
+   scp frontend-step1.tar.gz vps:/tmp/frontend-step1.tar.gz
+   ```
+2. **在 VPS** 解壓至暫存目錄核對後替換 `frontend/`，保留舊目錄 `frontend.prev`（絕不碰 `.env`、`data/`、`backend/`、`compose.yml`）：
+   ```sh
+   cd /opt/apps/golf-tracker
+   rm -rf frontend.new
+   mkdir -p frontend.new
+   tar -xzf /tmp/frontend-step1.tar.gz --strip-components=1 -C frontend.new
+   test -f frontend.new/package.json && test -f frontend.new/Dockerfile
+   rm -rf frontend.prev
+   mv frontend frontend.prev
+   mv frontend.new frontend
+   rm -f /tmp/frontend-step1.tar.gz
+   ```
+3. **僅重建並重啟前端容器**（完全不動 `backend` 與 `postgres`）：
+   ```sh
+   cd /opt/apps/golf-tracker
+   docker compose build frontend
+   docker compose up -d --no-deps frontend
+   docker compose exec -T frontend npm test
+   ```
+   > 註：前端容器內僅含 `frontend/` 目錄，執行 `docker compose exec -T frontend npm test` 時，所有前端與第 1 步邏輯測試皆須通過（0 failed），而需跨目錄讀取 `../shared/event_schema.json` 的單獨合約比對項目會明確標記 `# SKIP` 說明原因（完整合約比對已於儲存庫環境執行）。
+
+### 4.4 建立 `/opt/apps/proxy/` 並取得三網域憑證
+1. 建立 `/opt/apps/proxy/` 目錄、`compose.yml`（第 3.1 節）與階段一 HTTP-only `conf.d/golf.conf`（第 3.2 節）。
+2. 啟動 Nginx：`docker compose -f /opt/apps/proxy/compose.yml up -d nginx`。
+3. 申請涵蓋三網域之單張 SAN 憑證（`--cert-name golf.fatelie.com`）：
+   ```sh
+   docker compose -f /opt/apps/proxy/compose.yml run --rm certbot certonly \
+     --webroot -w /var/www/certbot \
+     --cert-name golf.fatelie.com \
+     -d golf.fatelie.com \
+     -d fatelie.com \
+     -d www.fatelie.com \
+     --email <維運通知信箱> \
+     --agree-tos --no-eff-email
+   ```
+
+### 4.5 切換為完整 HTTPS 設定並設定憑證自動續期
+1. 備份階段一設定後替換 `conf.d/golf.conf` 為第 3.3 節完整設定：
+   ```sh
+   cp /opt/apps/proxy/conf.d/golf.conf /opt/apps/proxy/conf.d/golf.conf.bak
+   # 寫入完整 HTTPS 設定後檢查語法並平滑重載
+   docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -t
+   docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -s reload
+   ```
+2. 演練並設定憑證自動續期：
+   - 演練：`docker compose -f /opt/apps/proxy/compose.yml run --rm certbot renew --dry-run`
+   - 在 VPS `ubuntu` 使用者 crontab 設定每日兩次檢查（避開整點），檢查完畢後平滑重載 Nginx：
      ```cron
      17 3,15 * * * docker compose -f /opt/apps/proxy/compose.yml run --rm certbot renew --quiet && docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -s reload
      ```
-6. **同步文件**：
-   - 部署完成後依 `C:/Users/88698/shared-ai/vps.md` 同步章法，更新該檔的「現況」、「專案清單」與「變更紀錄」（絕不寫入憑證、金鑰或 `.env` 值）。
+3. 部署完成後依 `C:/Users/88698/shared-ai/vps.md` 同步章法更新該檔的「現況」、「專案清單」與「變更紀錄」（絕不寫入憑證、金鑰或 `.env` 值）。
 
 ---
 
@@ -271,21 +319,39 @@ server {
 | 憑證 SAN 涵蓋三網域 | `openssl s_client -connect golf.fatelie.com:443 -servername golf.fatelie.com` 檢視 SAN | 包含 `golf.fatelie.com`、`fatelie.com`、`www.fatelie.com` |
 | 後端不對外 | `curl -sI https://golf.fatelie.com/health`、`https://golf.fatelie.com/api/v1/events` | 皆回傳前端 404，不回傳後端 JSON |
 | 主機開放 port | `ssh vps "ss -tlnp"` | 對外監聽僅 22、80、443；無 3000、8000、5432 |
-| 續期演練 | `certbot renew --dry-run` | 成功通過 |
+| 前端容器內測試 | `docker compose -f /opt/apps/golf-tracker/compose.yml exec -T frontend npm test` | 0 failed（合約比對明確標記 SKIP） |
+| 續期演練 | `docker compose -f /opt/apps/proxy/compose.yml run --rm certbot renew --dry-run` | 成功通過 |
 | Titan 信箱保護 | `dig +short MX fatelie.com` 與 `dig +short TXT fatelie.com` | 與部署前快照完全一致 |
 | 跨模組健康腳本 | 本機執行 `scripts/check_env.sh` | VPS 內網 `golf-api:8000/health`、`golf-ui:3000/` 皆通過 |
 
 ---
 
-## 6. 復原與回滾方式
+## 6. 復原與回滾方式（零重建、不動 `.env` / `data/` / 資料庫）
 
-1. **緊急關閉對外入口（最快速，不影響任何資料）**：
+1. **緊急關閉對外入口（最快速，完全不影響應用與資料）**：
    - 執行 `docker compose -f /opt/apps/proxy/compose.yml down`。
-   - 立即關閉 VPS 80/443 對外連線，回復至僅開放 SSH 22 的部署前狀態；`/opt/apps/golf-tracker/` 容器與 `data/postgres` 完全不受影響。
-2. **Nginx 設定檔回滾**：
-   - 每次修改 `conf.d/golf.conf` 前保留備份（如 `golf.conf.bak`）；若異常即還原備份並執行 `nginx -t` 與 `nginx -s reload`。
-3. **前端版本回滾**：
-   - 於 `/opt/apps/golf-tracker/` 切回部署前記錄的穩定 commit，只重建前端：`docker compose build frontend` → `docker compose up -d --no-deps frontend`。
-   - **禁止**對 `postgres` 執行 `down -v` 或刪除 `/opt/apps/golf-tracker/data/postgres`。
-4. **憑證目錄保護**：
-   - 回滾時保留 `/opt/apps/proxy/data/certbot/conf`，避免反覆重簽觸發 Let's Encrypt 速率限制。
+   - 立即關閉 VPS 80/443 對外連線，回復至僅開放 SSH 22 的部署前狀態；`/opt/apps/golf-tracker/` 所有容器與 `data/postgres` 完全不受影響。
+2. **前端容器立即回滾（不依賴重新建置、不依賴外部網路）**：
+   - 使用第 4.2 節事先保留的本機映像 `golf-tracker-frontend:rollback-prev` 直接切回，**禁止重新執行 `docker compose build`**：
+     ```sh
+     cd /opt/apps/golf-tracker
+     CURR_IMAGE_NAME=$(docker inspect --format='{{.Config.Image}}' golf-tracker-frontend-1)
+     docker tag golf-tracker-frontend:rollback-prev "$CURR_IMAGE_NAME"
+     docker compose up -d --no-build --no-deps --force-recreate frontend
+     docker compose exec -T frontend npm test
+     ```
+   - 同步還原 `frontend/` 原始檔，使磁碟檔案與運行中映像保持一致（同樣不觸碰 `.env`、`data/`、`backend/`、`compose.yml`）：
+     ```sh
+     cd /opt/apps/golf-tracker
+     # 若 frontend.prev 仍存在：
+     rm -rf frontend.failed
+     mv frontend frontend.failed
+     mv frontend.prev frontend
+     # 或自備份檔還原：
+     # tar -xzf /opt/apps/golf-tracker/backups/frontend-src-<TS>.tar.gz -C /opt/apps/golf-tracker
+     ```
+3. **Nginx 設定檔回滾**：
+   - 若修改 `conf.d/golf.conf` 發生異常，還原備份 `cp /opt/apps/proxy/conf.d/golf.conf.bak /opt/apps/proxy/conf.d/golf.conf`，確認 `nginx -t` 通過後執行 `nginx -s reload`。
+4. **不可逾越的資料保護紅線**：
+   - 回滾全程**嚴禁**修改、覆蓋或刪除 `/opt/apps/golf-tracker/.env`、`/opt/apps/golf-tracker/data/postgres/`，**嚴禁**執行 `docker compose down -v` 或對資料庫執行任何遷移／重置。
+   - 保留 `/opt/apps/proxy/data/certbot/conf`，避免反覆重簽觸發 Let's Encrypt 速率限制。
