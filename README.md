@@ -2,7 +2,7 @@
 
 AI 協作入口：[共同規範](AGENTS.md) · [五角色執掌與啟動提示詞](roles/README.md) · [工作流程](docs/governance/WORKFLOW.md)
 
-離線紀錄器、VPS 分析服務與參數化機構的開發骨架。需求見 [PRD v1.1](docs/PRD.md)。環境稽核報告僅在本機保留。目前只提供 Hello World，沒有正式同步路由、儲存或地圖操作。
+離線紀錄器、VPS 分析服務與參數化機構的開發專案。需求見 [PRD v1.1](docs/PRD.md)。環境稽核報告僅在本機保留。Scope A 開放至手機代替硬體之刷標籤、上傳、綁定球桿與地圖檢視（分四步逐步由產品負責人手機驗收）；目前前端已實作第 1 步「Android Chrome NFC 刷標籤頁與瀏覽器本機只增儲存」，其餘子專案維持既有驗證骨架，尚未加入正式上傳、綁球桿、互動地圖、自動分洞、罰桿計分、成績卡或球桿統計。
 
 ## 開發環境
 
@@ -44,7 +44,7 @@ pio test -d firmware -e native
 | API | `backend/.venv/bin/python -m pytest -q backend` 驗證 ASGI 與合約，提供 DATABASE_URL 時加測空間查詢。以 `backend/.venv/bin/python -m uvicorn main:app --app-dir backend` 啟動，瀏覽 http://127.0.0.1:8000/health |
 | PostgreSQL | `backend/.venv/bin/python backend/main.py` 在唯讀交易查詢 PostGIS 版本和 SRID 4326。失敗時不修改資料庫 |
 | 隔離空間測試 | `cd scripts/spatial && npm ci && npm test` 在獨立記憶體 PostgreSQL WASM 建立 PostGIS，結束即釋放，不使用 DATABASE_URL |
-| 前端 | 於 frontend 執行 `npm ci && npm run build && npm test`，接著 `npm start` 瀏覽 http://localhost:3000。開發用 `npm run dev` |
+| 前端 | 於 frontend 執行 `npm ci && npm run build && npm test`（含靜態頁 smoke 測試與第 1 步刷標籤／本機儲存／錯誤提示自動化測試；僅含 `frontend/` 的容器內會明確跳過需 `../shared/` 的合約比對），接著 `npm start` 瀏覽 http://localhost:3000。開發用 `npm run dev` |
 | CAD | `cad/.venv/bin/python cad/src/hello_enclosure.py` 匯出 cad/output/test_box.stl 與 test_box.step，回讀 STEP 量測感應區與底板厚度 |
 
 GET /health 依 shared/health_schema.json 回傳服務狀態、PostgreSQL 連線及 PostGIS_Version()。完整成功回 200，未設定 DATABASE_URL、無法連線或空間查詢失敗回 503。未設定連線的本機測試會跳過真實資料庫案例。
@@ -63,4 +63,4 @@ docker compose exec -T backend python main.py
 docker compose exec -T frontend npm test
 ```
 
-共用 web 網路的 golf-api:8000、golf-ui:3000 供未來 Nginx 代理。尚未公開 HTTP 或 HTTPS。
+共用 web 網路的 golf-api:8000、golf-ui:3000 供 Nginx 代理使用。目前尚未公開 HTTP 或 HTTPS；第 1 步僅公開前端之對外部署方案見 [docs/DEPLOY_STEP1.md](docs/DEPLOY_STEP1.md)（待審核核准後另行施作）。

@@ -42,10 +42,13 @@ docker compose exec -T backend python main.py </dev/null
 docker compose exec -T backend python - <<'PY'
 import json
 from urllib.request import urlopen
-for url in ("http://golf-api:8000/health", "http://golf-ui:3000/"):
+for url, marker in (
+    ("http://golf-api:8000/health", b"Hello Golf Tracker"),
+    ("http://golf-ui:3000/", b"Golf Tracker"),
+):
     with urlopen(url, timeout=12) as response:
         body = response.read()
-        if response.status != 200 or b"Hello Golf Tracker" not in body:
+        if response.status != 200 or marker not in body:
             raise SystemExit("Unexpected response from " + url)
         if url.endswith("/health"):
             health = json.loads(body)
