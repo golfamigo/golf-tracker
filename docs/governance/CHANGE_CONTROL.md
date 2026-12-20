@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | shared/event_schema.json | 欄位、時間、座標、序列化 | 韌體、軟體 |
 | shared/api_contract.json | 認證、請求、重送、ACK | 韌體、軟體 |
+| shared/web_api_contract.json | 網頁登入、登出與事件清單介面 | 軟體 |
 | shared/health_schema.json | 服務及資料庫狀態 | 軟體及實際使用者涉及的領域 |
 | shared/hardware_pins.json | MCU 腳位、訊號與介面 | 硬體、韌體 |
 | shared/enclosure_dims.json | 板件、外殼、感應面及配合尺寸 | 機構、硬體 |

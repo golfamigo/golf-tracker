@@ -1,14 +1,30 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "method": "POST",
   "path": "/api/v1/events",
   "transport": "HTTPS",
+  "cache_control": "no-store",
   "auth_any_of": [
     {
-      "Authorization": "Bearer <token>"
+      "Authorization": "Bearer <token>",
+      "client": "hardware"
     },
     {
-      "X-API-Key": "<api_key>"
+      "X-API-Key": "<api_key>",
+      "client": "hardware"
+    },
+    {
+      "Cookie": "golf_session=<session_token>",
+      "client": "phone_web",
+      "csrf_check": "Origin header must match allowed web origin",
+      "cookie_ttl_days": 90,
+      "cookie_attributes": [
+        "HttpOnly",
+        "Secure",
+        "SameSite=Strict",
+        "Path=/",
+        "Max-Age=7776000"
+      ]
     }
   ],
   "content_type": "application/json",
@@ -17,6 +33,31 @@
     "boot_id",
     "seq"
   ],
+  "device_identity": {
+    "classification_rule": "If device_id matches phone_web.device_id_pattern, the client is classified as phone (boot_id must be 0); otherwise it is classified as hardware (uptime_ms must be an integer; sats and battery_mv remain required and allow null only when the sensor is absent, not ready, or fails to read). The events list source field uses this exact same rule.",
+    "event_device_binding": "Bind and persist the active device_id with each event at creation time. If the device later rotates to a new device_id, previously created events must still be uploaded under their original device_id in separate batches from events belonging to the new device_id.",
+    "hardware": {
+      "device_id_composition": "Combine a chip-unique hardware identifier (such as ESP32-S3 eFuse MAC) with a persisted random generation code. Suggested format: hw-<mac12>-<gen8> (recommended, not enforced), and it must not match phone_web.device_id_pattern.",
+      "lifecycle": "Normal firmware updates retain the existing device_id. If the generation code is lost, storage/NVS is erased, or the mainboard is replaced, the device must use a new device_id.",
+      "boot_id": "Strictly increments on every boot and must be persisted before writing the first event of that boot.",
+      "seq": "Starts at 0 on every boot and increments monotonically per event within the same (device_id, boot_id).",
+      "telemetry_rules": "uptime_ms must always be an integer. sats and battery_mv are required: send integers when read normally (send 0 when GNSS reports 0 satellites); send null only when the sensor is not installed, not ready, or read fails; never substitute 0 or default placeholder values."
+    },
+    "phone_web": {
+      "device_id_pattern": "^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "boot_id": 0,
+      "seq": "Reuse existing monotonic local tap_records seq continuously without resetting.",
+      "lifecycle": "Generated once on first use and persisted on phone. Clearing browser site data generates a new phone-<UUID> device_id so sequence numbers do not collide with previously uploaded events."
+    }
+  },
+  "batch_limits": {
+    "min_items": 1,
+    "max_items": 100,
+    "max_request_body_bytes": 1048576,
+    "integer_maximum": 9007199254740991,
+    "storage_integer_type": "BIGINT"
+  },
+  "batch_ordering": "Client must order events within each batch by seq ascending (or (boot_id, seq) ascending across boots) for a single device_id, and the server must insert events in the submitted array order so server row id increases in event order.",
   "request": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -33,8 +74,46 @@
       "events": {
         "type": "array",
         "minItems": 1,
+        "maxItems": 100,
         "items": {
           "$ref": "event_schema.json"
+        }
+      }
+    },
+    "if": {
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "pattern": "^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "device_id"
+      ]
+    },
+    "then": {
+      "properties": {
+        "events": {
+          "items": {
+            "properties": {
+              "boot_id": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "events": {
+          "items": {
+            "properties": {
+              "uptime_ms": {
+                "type": "integer"
+              }
+            }
+          }
         }
       }
     }
@@ -65,22 +144,39 @@
           "properties": {
             "boot_id": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 9007199254740991
             },
             "seq": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           }
         }
       }
     }
   },
-  "semantics": "ACK only after durable commit, including identical retries. Match device and submitted keys. Keep all unacknowledged events pending. Reject conflicting payloads with 409. No ACK on non-200.",
+  "immutability": "Each event binds its device_id at creation time; older events continue uploading under their original device_id in separate batches if the device later adopts a new device_id. The raw payload for a given (device_id, boot_id, seq) is fixed from its first transmission; retries must resend the exact same payload. Any timestamp derived or backfilled after the initial transmission (such as utc_time computed from uptime_ms after GPS lock) must be recorded only in derived state and must never overwrite the original event payload.",
+  "equivalence_rules": {
+    "tag_uid": "Case-insensitive hexadecimal comparison.",
+    "utc_time": "Compare as the same UTC instant; both null are equal.",
+    "accuracy_m": "Missing accuracy_m is treated as null.",
+    "numeric_fields": "Compare numeric fields (lat, lon, hdop, accuracy_m) by numeric equality (e.g. 25 equals 25.0); null matches null. Storage must preserve full precision without rounding or truncating.",
+    "integer_fields": "uptime_ms, sats, and battery_mv must match identically (null matches null).",
+    "same_batch_duplicate_key": "If the same (boot_id, seq) appears more than once within a single request batch: if payloads match under equivalence_rules, store only one row and return only one ACK entry for that key; if payloads differ, reject the entire batch with HTTP 409 without partial writes or ACK.",
+    "on_match": "Idempotent retry; include (boot_id, seq) once in ACK without duplicating or overwriting stored data.",
+    "on_mismatch": "Reject the entire batch with HTTP 409; do not modify stored data, do not partially write, and return no ACK."
+  },
+  "client_error_handling": {
+    "on_400_or_409": "Split the failed batch into smaller batches (down to single events) to isolate problematic events. Continue uploading valid events normally; retain problematic events locally and mark them as failed without deleting them."
+  },
+  "semantics": "Write the entire batch in submitted array order inside a single database transaction and return ACK only after durable commit, including identical retries per equivalence_rules. Payload and original device_id for a given key are immutable from creation/first transmission (backfilled timestamps are derived state only). Same-batch duplicate keys with identical payload commit once and return one ACK; differing payloads return 409. Match device_id and submitted keys. Keep all unacknowledged events pending. Never partially write and never return ACK on 400, 401, 403, 409, 503, or any non-200 response.",
   "errors": {
-    "400": "invalid batch",
-    "401": "invalid credentials",
-    "409": "key conflict",
-    "503": "retry later"
+    "400": "invalid batch (no ACK, no partial write)",
+    "401": "invalid credentials (no ACK, no partial write)",
+    "403": "origin check failed for cookie-authenticated write (no ACK, no partial write)",
+    "409": "key conflict (no ACK, no partial write)",
+    "503": "retry later (no ACK, no partial write)"
   }
 }

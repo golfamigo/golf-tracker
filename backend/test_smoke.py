@@ -62,28 +62,274 @@ def test_health(monkeypatch, stage):
     assert response.json()["postgis_version"] == ("3.5" if stage == "ok" else None)
 
 
-def test_contract():
+def _load_shared_json(name: str) -> dict:
     shared = Path(__file__).resolve().parents[1] / "shared"
-    event = json.loads((shared / "event_schema.json").read_text())
-    api = json.loads((shared / "api_contract.json").read_text())
+    return json.loads((shared / name).read_text(encoding="utf-8"))
+
+
+def _event_and_request_validators():
+    event = _load_shared_json("event_schema.json")
+    api = _load_shared_json("api_contract.json")
     for schema in (event, api["request"], api["response_200"]):
         Validator.check_schema(schema)
     registry = Registry().with_resource("event_schema.json", Resource.from_contents(event))
-    request = Validator(api["request"], registry=registry, format_checker=Validator.FORMAT_CHECKER)
+    event_validator = Validator(event, format_checker=Validator.FORMAT_CHECKER)
+    request_validator = Validator(
+        api["request"], registry=registry, format_checker=Validator.FORMAT_CHECKER
+    )
+    ack_validator = Validator(api["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    return api, event_validator, request_validator, ack_validator
+
+
+def test_contract():
+    api, event_validator, request, ack = _event_and_request_validators()
+    assert api["version"] == "1.2"
+    assert api["batch_limits"]["max_items"] == 100
+    assert api["device_identity"]["phone_web"]["boot_id"] == 0
+    assert any("Authorization" in item for item in api["auth_any_of"])
+    assert any("X-API-Key" in item for item in api["auth_any_of"])
+    assert any("Cookie" in item for item in api["auth_any_of"])
+    for code in ("400", "401", "409", "503"):
+        assert code in api["errors"]
+
+    # 1. 硬體未定位（未鎖定衛星時間與座標，但有整數 uptime_ms、sats、battery_mv）→ 通過
+    hw_unfixed = dict(
+        boot_id=1, seq=0, uptime_ms=3000, utc_time=None, tag_uid="AABBCCDD",
+        lat=None, lon=None, hdop=None, sats=0, battery_mv=3800,
+    )
+    event_validator.validate(hw_unfixed)
+    request.validate(dict(device_id="demo", events=[hw_unfixed]))
+
+    # 2. 硬體有定位（無 accuracy_m）→ 通過
+    hw_fixed = dict(
+        boot_id=1, seq=1, uptime_ms=5000, utc_time="2026-12-20T01:00:00Z", tag_uid="AABBCCDD",
+        lat=25.0, lon=121.0, hdop=1.2, sats=8, battery_mv=3820,
+    )
+    event_validator.validate(hw_fixed)
+    request.validate(dict(device_id="demo", events=[hw_unfixed, hw_fixed]))
+
+    # 3. 手機有定位（uptime_ms/hdop/sats/battery_mv 為 null，帶 accuracy_m）→ 通過
+    phone_device_id = "phone-11111111-2222-4333-8444-555555555555"
+    phone_fixed = dict(
+        boot_id=0, seq=1, uptime_ms=None, utc_time="2026-12-20T01:00:00.123Z",
+        tag_uid="04AABBCCDDEE01", lat=25.0, lon=121.0, accuracy_m=8.4,
+        hdop=None, sats=None, battery_mv=None,
+    )
+    event_validator.validate(phone_fixed)
+    request.validate(dict(device_id=phone_device_id, events=[phone_fixed]))
+
+    # 4. 手機無定位（accuracy_m 為 null 或省略皆可）→ 通過
+    phone_no_loc_null = dict(
+        boot_id=0, seq=2, uptime_ms=None, utc_time="2026-12-20T01:00:05Z",
+        tag_uid="04AABBCCDDEE01", lat=None, lon=None, accuracy_m=None,
+        hdop=None, sats=None, battery_mv=None,
+    )
+    phone_no_loc_omitted = dict(
+        boot_id=0, seq=3, uptime_ms=None, utc_time="2026-12-20T01:00:10Z",
+        tag_uid="04AABBCCDDEE01", lat=None, lon=None,
+        hdop=None, sats=None, battery_mv=None,
+    )
+    event_validator.validate(phone_no_loc_null)
+    event_validator.validate(phone_no_loc_omitted)
+    request.validate(dict(device_id=phone_device_id, events=[phone_no_loc_null, phone_no_loc_omitted]))
+
+    # 5. 拒絕案例：完全沒有時間（uptime_ms 與 utc_time 皆為 null）
+    no_time = {**phone_no_loc_null, "utc_time": None}
+    assert not event_validator.is_valid(no_time)
+    assert not request.is_valid(dict(device_id=phone_device_id, events=[no_time]))
+
+    # 6. 拒絕案例：無座標卻有誤差（包含正數與 0）
+    no_coord_with_acc = {**phone_no_loc_null, "accuracy_m": 12.5}
+    no_coord_with_zero_acc = {**phone_no_loc_null, "accuracy_m": 0}
+    assert not event_validator.is_valid(no_coord_with_acc)
+    assert not event_validator.is_valid(no_coord_with_zero_acc)
+
+    # 7. 拒絕案例：只有半個座標（只有 lat 或只有 lon）
+    only_lat = {**phone_fixed, "lon": None}
+    only_lon = {**phone_fixed, "lat": None}
+    assert not event_validator.is_valid(only_lat)
+    assert not event_validator.is_valid(only_lon)
+
+    # 8. 拒絕案例：多餘欄位（例如手機本機用的 location_status 或其他未定義欄位）
+    with_location_status = {**phone_fixed, "location_status": "ok"}
+    with_extra_field = {**hw_fixed, "extra": 1}
+    assert not event_validator.is_valid(with_location_status)
+    assert not event_validator.is_valid(with_extra_field)
+
+    # 9. 依 device_id 強制檢查（依審核裁定採納韌體意見）：
+    #    硬體 sats、battery_mv 各自（或同時）為 null 可通過，但欄位缺少被拒；硬體 uptime_ms 為 null 被拒
+    hw_with_time = {**hw_fixed}
+    for nullable_hw_field in ("sats", "battery_mv"):
+        hw_with_null = {**hw_with_time, nullable_hw_field: None}
+        event_validator.validate(hw_with_null)
+        request.validate(dict(device_id="hw-aabbccddeeff-12345678", events=[hw_with_null]))
+        hw_missing_field = dict(hw_with_time)
+        hw_missing_field.pop(nullable_hw_field)
+        assert not event_validator.is_valid(hw_missing_field), (
+            f"硬體缺少 {nullable_hw_field} 欄位應被拒絕"
+        )
+        assert not request.is_valid(dict(device_id="demo", events=[hw_missing_field]))
+
+    hw_both_null = {**hw_with_time, "sats": None, "battery_mv": None}
+    request.validate(dict(device_id="hw-aabbccddeeff-12345678", events=[hw_both_null]))
+
+    hw_null_uptime = {**hw_with_time, "uptime_ms": None}
+    assert not request.is_valid(dict(device_id="demo", events=[hw_null_uptime]))
+    assert not request.is_valid(dict(device_id="hw-aabbccddeeff-12345678", events=[hw_null_uptime]))
+    hw_missing_uptime = dict(hw_with_time)
+    hw_missing_uptime.pop("uptime_ms")
+    assert not request.is_valid(dict(device_id="demo", events=[hw_missing_uptime]))
+
+    # 10. 依 device_id 強制檢查：手機 boot_id 非 0 被拒
+    phone_nonzero_boot = {**phone_fixed, "boot_id": 1}
+    assert not request.is_valid(dict(device_id=phone_device_id, events=[phone_nonzero_boot]))
+
+    # 11. 依 device_id 強制檢查：格式不正確的 phone- 識別碼歸類為硬體，搭配 uptime_ms=null 被拒
+    for malformed_phone_id in (
+        "phone-",
+        "phone-12345",
+        "phone-not-a-uuid",
+        "phone-11111111-2222-4333-8444-55555555555g",
+    ):
+        assert not request.is_valid(dict(device_id=malformed_phone_id, events=[phone_fixed])), (
+            f"無效手機識別碼 {malformed_phone_id} 搭配 uptime_ms=null 應被拒絕"
+        )
+
+    # 12. 確認硬體裝置識別與綁定規則欄位存在
+    hw_identity = api["device_identity"]["hardware"]
+    assert "hw-<mac12>-<gen8>" in hw_identity["device_id_composition"]
+    assert "0" in hw_identity["seq"]
+    assert "event_device_binding" in api["device_identity"]
+
+    # 13. 整數上限 9007199254740991（MAX_SAFE_INTEGER）：上限值可通過，超過上限被拒
+    max_safe_int = 9007199254740991
+    assert api["batch_limits"]["integer_maximum"] == max_safe_int
+    for field in ("boot_id", "seq", "uptime_ms", "sats", "battery_mv"):
+        at_max = {**hw_fixed, field: max_safe_int}
+        above_max = {**hw_fixed, field: max_safe_int + 1}
+        event_validator.validate(at_max)
+        request.validate(dict(device_id="demo", events=[at_max]))
+        assert not event_validator.is_valid(above_max), f"{field} 超過上限應被拒絕"
+        assert not request.is_valid(dict(device_id="demo", events=[above_max]))
+
+    # 14. 確認規則欄位存在（送出順序、內容不可變、同批重複鍵、數值相等比對）
+    assert "seq" in api["batch_ordering"]
+    assert "derived" in api["immutability"]
+    assert "same_batch_duplicate_key" in api["equivalence_rules"]
+    assert "numeric_fields" in api["equivalence_rules"]
+
+    # 15. 其他邊界拒絕：負誤差、缺必填欄位、超界座標、非 Z 時區、單批超過 100 筆、重複 ACK
+    assert not event_validator.is_valid({**phone_fixed, "accuracy_m": -0.1})
+    assert not event_validator.is_valid({**phone_fixed, "lat": 91})
+    assert not event_validator.is_valid({**phone_fixed, "utc_time": "2026-12-20T09:00:00+08:00"})
+    missing_sats = dict(phone_fixed)
+    missing_sats.pop("sats")
+    assert not event_validator.is_valid(missing_sats)
+
+    batch_100 = [dict(phone_no_loc_omitted, seq=i) for i in range(100)]
+    batch_101 = [dict(phone_no_loc_omitted, seq=i) for i in range(101)]
+    request.validate(dict(device_id=phone_device_id, events=batch_100))
+    assert not request.is_valid(dict(device_id=phone_device_id, events=batch_101))
+    assert not request.is_valid(dict(device_id=phone_device_id, events=[]))
+
     key = dict(boot_id=1, seq=0)
-    item = dict(**key, uptime_ms=3, utc_time=None, tag_uid="AABBCCDD",
-                lat=None, lon=None, hdop=None, sats=0, battery_mv=3800)
-    batch = dict(device_id="demo", events=[item])
-    request.validate(batch)
-    ack = Validator(api["response_200"])
     ack.validate(dict(device_id="demo", ack=[key]))
     assert not ack.is_valid(dict(device_id="demo", ack=[key, key]))
-    item.update(lat=25)
-    assert not request.is_valid(batch)
-    item.update(lon=121, utc_time="2026-01-01T00:00:00Z")
-    request.validate(batch)
-    item.update(lat=91)
-    assert not request.is_valid(batch)
+    assert not ack.is_valid(dict(device_id="demo", ack=[dict(boot_id=0, seq=max_safe_int + 1)]))
+
+
+def test_web_api_contract():
+    web = _load_shared_json("web_api_contract.json")
+    assert web["version"] == "1.0"
+    assert web["cache_control"] == "no-store"
+    assert web["cookie"]["ttl_days"] == 90
+    assert web["cookie"]["max_age_seconds"] == 7776000
+    assert set(web["disabled_endpoints"]) >= {"/docs", "/redoc", "/openapi.json"}
+    assert set(web["cookie"]["attributes"]) >= {
+        "HttpOnly",
+        "Secure",
+        "SameSite=Strict",
+        "Max-Age=7776000",
+    }
+
+    endpoints = web["endpoints"]
+    assert "id DESC" in endpoints["events_list"]["ordering"]
+    assert "received_at" not in endpoints["events_list"]["ordering"]
+    assert "device_id_pattern" in endpoints["events_list"]["source_classification"]
+    login_req = Validator(endpoints["login"]["request"], format_checker=Validator.FORMAT_CHECKER)
+    login_res = Validator(endpoints["login"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    logout_res = Validator(endpoints["logout"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    list_query = Validator(endpoints["events_list"]["query"], format_checker=Validator.FORMAT_CHECKER)
+    list_res = Validator(endpoints["events_list"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+
+    for schema in (
+        endpoints["login"]["request"],
+        endpoints["login"]["response_200"],
+        endpoints["logout"]["response_200"],
+        endpoints["events_list"]["query"],
+        endpoints["events_list"]["response_200"],
+    ):
+        Validator.check_schema(schema)
+
+    login_req.validate(dict(password="synthetic-test-only"))
+    assert not login_req.is_valid(dict(password=""))
+    assert not login_req.is_valid(dict(password="synthetic-test-only", extra=True))
+
+    login_res.validate(dict(authenticated=True))
+    assert not login_res.is_valid(dict(authenticated=False))
+
+    logout_res.validate(dict(authenticated=False))
+    assert not logout_res.is_valid(dict(authenticated=True))
+
+    list_query.validate(dict(limit=50))
+    list_query.validate(dict(limit=20, before_id=10))
+    assert not list_query.is_valid(dict(limit=0))
+    assert not list_query.is_valid(dict(limit=101))
+    assert not list_query.is_valid(dict(before_id=0))
+
+    list_res.validate(
+        dict(
+            total=2,
+            next_before_id=1,
+            items=[
+                dict(
+                    id=2,
+                    device_id="phone-11111111-2222-4333-8444-555555555555",
+                    source="phone",
+                    boot_id=0,
+                    seq=2,
+                    received_at="2026-12-20T01:01:00Z",
+                    utc_time="2026-12-20T01:00:58Z",
+                    uptime_ms=None,
+                    tag_uid="04AABBCCDDEE01",
+                    lat=None,
+                    lon=None,
+                    accuracy_m=None,
+                    hdop=None,
+                    sats=None,
+                    battery_mv=None,
+                ),
+                dict(
+                    id=1,
+                    device_id="hw-demo-01",
+                    source="hardware",
+                    boot_id=3,
+                    seq=0,
+                    received_at="2026-12-20T01:00:10Z",
+                    utc_time=None,
+                    uptime_ms=4200,
+                    tag_uid="AABBCCDD",
+                    lat=None,
+                    lon=None,
+                    accuracy_m=None,
+                    hdop=None,
+                    sats=0,
+                    battery_mv=3800,
+                ),
+            ],
+        )
+    )
+    assert not list_res.is_valid(dict(total=0, next_before_id=None, items=[], extra=1))
 
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL missing")
