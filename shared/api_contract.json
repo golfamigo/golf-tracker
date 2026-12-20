@@ -1,14 +1,27 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "method": "POST",
   "path": "/api/v1/events",
   "transport": "HTTPS",
+  "cache_control": "no-store",
   "auth_any_of": [
     {
-      "Authorization": "Bearer <token>"
+      "Authorization": "Bearer <token>",
+      "client": "hardware"
     },
     {
-      "X-API-Key": "<api_key>"
+      "X-API-Key": "<api_key>",
+      "client": "hardware"
+    },
+    {
+      "Cookie": "golf_session=<session_token>",
+      "client": "phone_web",
+      "csrf_check": "Origin header must match allowed web origin",
+      "cookie_attributes": [
+        "HttpOnly",
+        "Secure",
+        "SameSite=Strict"
+      ]
     }
   ],
   "content_type": "application/json",
@@ -17,6 +30,20 @@
     "boot_id",
     "seq"
   ],
+  "device_identity": {
+    "hardware": "Provisioned non-empty device_id; boot_id increments per reboot; seq increments per event.",
+    "phone_web": {
+      "device_id_pattern": "^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "boot_id": 0,
+      "seq": "Reuse existing monotonic local tap_records seq.",
+      "lifecycle": "Generated once on first use and persisted on phone. Clearing browser site data generates a new phone-<UUID> device_id so sequence numbers do not collide with previously uploaded events."
+    }
+  },
+  "batch_limits": {
+    "min_items": 1,
+    "max_items": 100,
+    "max_request_body_bytes": 1048576
+  },
   "request": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -33,6 +60,7 @@
       "events": {
         "type": "array",
         "minItems": 1,
+        "maxItems": 100,
         "items": {
           "$ref": "event_schema.json"
         }
@@ -76,11 +104,23 @@
       }
     }
   },
-  "semantics": "ACK only after durable commit, including identical retries. Match device and submitted keys. Keep all unacknowledged events pending. Reject conflicting payloads with 409. No ACK on non-200.",
+  "equivalence_rules": {
+    "tag_uid": "Case-insensitive hexadecimal comparison.",
+    "utc_time": "Compare as the same UTC instant; both null are equal.",
+    "accuracy_m": "Missing accuracy_m is treated as null.",
+    "other_fields": "uptime_ms, lat, lon, hdop, sats, and battery_mv must match identically.",
+    "on_match": "Idempotent retry; include (boot_id, seq) in ACK without duplicating or overwriting stored data.",
+    "on_mismatch": "Reject the entire batch with HTTP 409; do not modify stored data, do not partially write, and return no ACK."
+  },
+  "client_error_handling": {
+    "on_400_or_409": "Split the failed batch into smaller batches (down to single events) to isolate problematic events. Continue uploading valid events normally; retain problematic events locally and mark them as failed without deleting them."
+  },
+  "semantics": "Write the entire batch inside a single database transaction and return ACK only after durable commit, including identical retries per equivalence_rules. Match device_id and submitted keys. Keep all unacknowledged events pending. Reject conflicting payloads with 409. Never partially write and never return ACK on 400, 401, 403, 409, 503, or any non-200 response.",
   "errors": {
-    "400": "invalid batch",
-    "401": "invalid credentials",
-    "409": "key conflict",
-    "503": "retry later"
+    "400": "invalid batch (no ACK, no partial write)",
+    "401": "invalid credentials (no ACK, no partial write)",
+    "403": "origin check failed for cookie-authenticated write (no ACK, no partial write)",
+    "409": "key conflict (no ACK, no partial write)",
+    "503": "retry later (no ACK, no partial write)"
   }
 }

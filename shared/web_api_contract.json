@@ -1,0 +1,254 @@
+{
+  "version": "1.0",
+  "transport": "HTTPS",
+  "cache_control": "no-store",
+  "cookie": {
+    "name": "golf_session",
+    "attributes": [
+      "HttpOnly",
+      "Secure",
+      "SameSite=Strict",
+      "Path=/"
+    ]
+  },
+  "csrf": "All state-changing cookie-authenticated requests (login, logout, and cookie-authenticated event uploads) must validate the Origin header against the allowed web origin.",
+  "disabled_endpoints": [
+    "/docs",
+    "/redoc",
+    "/openapi.json"
+  ],
+  "endpoints": {
+    "login": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "content_type": "application/json",
+      "auth": "none (web password verified against hash stored in server .env; separate from hardware API_KEY)",
+      "rate_limit": "Rate-limited on both reverse proxy and backend; return HTTP 429 when attempts are exceeded.",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "authenticated"
+        ],
+        "properties": {
+          "authenticated": {
+            "const": true
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid request body",
+        "401": "invalid password",
+        "403": "invalid origin",
+        "429": "too many login attempts",
+        "503": "web auth unavailable"
+      }
+    },
+    "logout": {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "auth": "optional web session cookie (idempotent; clears golf_session with Max-Age=0)",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "authenticated"
+        ],
+        "properties": {
+          "authenticated": {
+            "const": false
+          }
+        }
+      },
+      "errors": {
+        "403": "invalid origin"
+      }
+    },
+    "events_list": {
+      "method": "GET",
+      "path": "/api/v1/events",
+      "auth": "Requires valid web session cookie; unauthenticated requests return HTTP 401.",
+      "ordering": "Newest first (ordered by received_at DESC, id DESC).",
+      "query": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "before_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Keyset pagination cursor returning events older than this server row id."
+          }
+        }
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "next_before_id"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_before_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "device_id",
+                "source",
+                "boot_id",
+                "seq",
+                "received_at",
+                "utc_time",
+                "uptime_ms",
+                "tag_uid",
+                "lat",
+                "lon",
+                "accuracy_m",
+                "hdop",
+                "sats",
+                "battery_mv"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "device_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "phone",
+                    "hardware"
+                  ]
+                },
+                "boot_id": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "seq": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "received_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "Z$"
+                },
+                "utc_time": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "pattern": "Z$"
+                },
+                "uptime_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "tag_uid": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-fA-F]{2})+$"
+                },
+                "lat": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "accuracy_m": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "hdop": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "sats": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "battery_mv": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid query parameters",
+        "401": "unauthenticated",
+        "503": "database unavailable"
+      }
+    }
+  }
+}
