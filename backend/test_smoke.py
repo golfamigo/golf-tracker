@@ -156,19 +156,35 @@ def test_contract():
     assert not event_validator.is_valid(with_location_status)
     assert not event_validator.is_valid(with_extra_field)
 
-    # 9. 依 device_id 強制檢查：硬體三個欄位各自為 null 被拒
+    # 9. 依 device_id 強制檢查（依審核裁定採納韌體意見）：
+    #    硬體 sats、battery_mv 各自（或同時）為 null 可通過，但欄位缺少被拒；硬體 uptime_ms 為 null 被拒
     hw_with_time = {**hw_fixed}
-    for field in ("uptime_ms", "sats", "battery_mv"):
-        bad_hw = {**hw_with_time, field: None}
-        assert not request.is_valid(dict(device_id="demo", events=[bad_hw])), (
-            f"硬體 {field}=null 應被拒絕"
+    for nullable_hw_field in ("sats", "battery_mv"):
+        hw_with_null = {**hw_with_time, nullable_hw_field: None}
+        event_validator.validate(hw_with_null)
+        request.validate(dict(device_id="hw-aabbccddeeff-12345678", events=[hw_with_null]))
+        hw_missing_field = dict(hw_with_time)
+        hw_missing_field.pop(nullable_hw_field)
+        assert not event_validator.is_valid(hw_missing_field), (
+            f"硬體缺少 {nullable_hw_field} 欄位應被拒絕"
         )
+        assert not request.is_valid(dict(device_id="demo", events=[hw_missing_field]))
+
+    hw_both_null = {**hw_with_time, "sats": None, "battery_mv": None}
+    request.validate(dict(device_id="hw-aabbccddeeff-12345678", events=[hw_both_null]))
+
+    hw_null_uptime = {**hw_with_time, "uptime_ms": None}
+    assert not request.is_valid(dict(device_id="demo", events=[hw_null_uptime]))
+    assert not request.is_valid(dict(device_id="hw-aabbccddeeff-12345678", events=[hw_null_uptime]))
+    hw_missing_uptime = dict(hw_with_time)
+    hw_missing_uptime.pop("uptime_ms")
+    assert not request.is_valid(dict(device_id="demo", events=[hw_missing_uptime]))
 
     # 10. 依 device_id 強制檢查：手機 boot_id 非 0 被拒
     phone_nonzero_boot = {**phone_fixed, "boot_id": 1}
     assert not request.is_valid(dict(device_id=phone_device_id, events=[phone_nonzero_boot]))
 
-    # 11. 依 device_id 強制檢查：格式不正確的 phone- 識別碼歸類為硬體，搭配 null 被拒
+    # 11. 依 device_id 強制檢查：格式不正確的 phone- 識別碼歸類為硬體，搭配 uptime_ms=null 被拒
     for malformed_phone_id in (
         "phone-",
         "phone-12345",
@@ -176,10 +192,16 @@ def test_contract():
         "phone-11111111-2222-4333-8444-55555555555g",
     ):
         assert not request.is_valid(dict(device_id=malformed_phone_id, events=[phone_fixed])), (
-            f"無效手機識別碼 {malformed_phone_id} 搭配 null 欄位應被拒絕"
+            f"無效手機識別碼 {malformed_phone_id} 搭配 uptime_ms=null 應被拒絕"
         )
 
-    # 12. 整數上限 9007199254740991（MAX_SAFE_INTEGER）：上限值可通過，超過上限被拒
+    # 12. 確認硬體裝置識別與綁定規則欄位存在
+    hw_identity = api["device_identity"]["hardware"]
+    assert "hw-<mac12>-<gen8>" in hw_identity["device_id_composition"]
+    assert "0" in hw_identity["seq"]
+    assert "event_device_binding" in api["device_identity"]
+
+    # 13. 整數上限 9007199254740991（MAX_SAFE_INTEGER）：上限值可通過，超過上限被拒
     max_safe_int = 9007199254740991
     assert api["batch_limits"]["integer_maximum"] == max_safe_int
     for field in ("boot_id", "seq", "uptime_ms", "sats", "battery_mv"):
@@ -190,13 +212,13 @@ def test_contract():
         assert not event_validator.is_valid(above_max), f"{field} 超過上限應被拒絕"
         assert not request.is_valid(dict(device_id="demo", events=[above_max]))
 
-    # 13. 確認規則欄位存在（送出順序、內容不可變、同批重複鍵、數值相等比對）
+    # 14. 確認規則欄位存在（送出順序、內容不可變、同批重複鍵、數值相等比對）
     assert "seq" in api["batch_ordering"]
     assert "derived" in api["immutability"]
     assert "same_batch_duplicate_key" in api["equivalence_rules"]
     assert "numeric_fields" in api["equivalence_rules"]
 
-    # 14. 其他邊界拒絕：負誤差、缺必填欄位、超界座標、非 Z 時區、單批超過 100 筆、重複 ACK
+    # 15. 其他邊界拒絕：負誤差、缺必填欄位、超界座標、非 Z 時區、單批超過 100 筆、重複 ACK
     assert not event_validator.is_valid({**phone_fixed, "accuracy_m": -0.1})
     assert not event_validator.is_valid({**phone_fixed, "lat": 91})
     assert not event_validator.is_valid({**phone_fixed, "utc_time": "2026-12-20T09:00:00+08:00"})
