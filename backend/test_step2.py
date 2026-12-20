@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import httpx
+import psycopg
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -260,13 +261,9 @@ def _reset_raw_events_via_admin():
     """測試前以管理連線重建空表（因 raw_events 禁止 DELETE/TRUNCATE）。"""
     admin_url = _admin_url_or_db()
     migration = Path(__file__).resolve().parent / "migrations/001_raw_events.sql"
-    engine = create_engine(make_url(admin_url).set(drivername="postgresql+psycopg"))
-    try:
-        with engine.begin() as conn:
-            conn.exec_driver_sql("DROP TABLE IF EXISTS raw_events CASCADE")
-            conn.exec_driver_sql(migration.read_text(encoding="utf-8"))
-    finally:
-        engine.dispose()
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        conn.execute("DROP TABLE IF EXISTS raw_events CASCADE")
+        conn.execute(migration.read_text(encoding="utf-8"))
 
 
 def _count_rows() -> int:
