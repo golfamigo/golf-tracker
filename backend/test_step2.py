@@ -349,6 +349,19 @@ def test_password_hash_has_no_dollar_and_setup_script_is_idempotent(tmp_path):
     assert not ok_empty
     assert env_file.read_text(encoding="utf-8") == initial_content
 
+    # 超過 256 字密碼 → 拒絕且不得改動 .env
+    ok_long, msg_long = configure_env_file(env_file, read_password=lambda _: "p" * 257)
+    assert not ok_long
+    assert "256" in msg_long
+    assert env_file.read_text(encoding="utf-8") == initial_content
+
+    # 剛好 256 字密碼 → 允許設定且雜湊不含 $
+    exact_256 = "p" * 256
+    answers_256 = iter([exact_256, exact_256])
+    ok_256, _msg_256 = configure_env_file(env_file, read_password=lambda _: next(answers_256))
+    assert ok_256
+    env_file.write_text(initial_content, encoding="utf-8")
+
     # 第一次正確設定 → 產生無 $ 雜湊、自動產生 SESSION_SECRET 與 ALLOWED_ORIGIN
     answers_first = iter(["first-synthetic-pw", "first-synthetic-pw"])
     ok_1, _msg_1 = configure_env_file(env_file, read_password=lambda _: next(answers_first))

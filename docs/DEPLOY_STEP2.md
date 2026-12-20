@@ -128,11 +128,12 @@ limit_req_zone $binary_remote_addr zone=golf_login_limit:10m rate=5r/m;
 limit_req_status 429;
 ```
 
-於 `server_name golf.fatelie.com;` 內新增（其餘 80/443 與轉址區塊維持第 1 步設定）：
+於 `server_name golf.fatelie.com;` 443 區塊內**保留原有的** `resolver 127.0.0.11 valid=30s ipv6=off;` 與 `set $golf_ui_upstream http://golf-ui:3000;`（**切勿重複新增 `resolver`，否則 `nginx -t` 會失敗**），**只新增** `set $golf_api_upstream` 與以下兩個 `location` 區塊（其餘 80/443 與轉址區塊維持第 1 步設定）：
 
 ```nginx
-    resolver 127.0.0.11 valid=30s ipv6=off;
-    set $golf_ui_upstream http://golf-ui:3000;
+    # 原有兩行保留勿重複新增：
+    #   resolver 127.0.0.11 valid=30s ipv6=off;
+    #   set $golf_ui_upstream http://golf-ui:3000;
     set $golf_api_upstream http://golf-api:8000;
 
     location = /api/v1/auth/login {
@@ -163,10 +164,16 @@ limit_req_status 429;
     }
 ```
 
-檢查並平滑重載 Nginx：
+檢查設定並於 `nginx -t` 通過後才平滑重載；若 `nginx -t` 失敗則立即還原備份並中止：
 ```sh
-docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -t
-docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -s reload
+if docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -t; then
+  docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -s reload
+else
+  echo "nginx -t 失敗，立即還原備份設定" >&2
+  cp -p "/opt/apps/proxy/conf.d/golf.conf.pre-step2-${TS}.bak" /opt/apps/proxy/conf.d/golf.conf
+  docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -t
+  exit 1
+fi
 ```
 
 ---

@@ -19,6 +19,7 @@ from security import hash_password
 
 DEFAULT_ENV_PATH = Path("/opt/apps/golf-tracker/.env")
 DEFAULT_ALLOWED_ORIGIN = "https://golf.fatelie.com"
+MAX_PASSWORD_LENGTH = 256
 
 
 def configure_env_file(
@@ -30,6 +31,8 @@ def configure_env_file(
     first = read_password("請輸入網頁登入密碼（輸入時不顯示）: ")
     if not first or not first.strip():
         return False, "密碼不可為空，未更動 .env。"
+    if len(first) > MAX_PASSWORD_LENGTH:
+        return False, f"密碼長度不可超過 {MAX_PASSWORD_LENGTH} 字，未更動 .env。"
     second = read_password("請再次輸入確認: ")
     if first != second:
         return False, "兩次輸入不一致，未更動 .env。"

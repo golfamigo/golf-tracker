@@ -20,7 +20,9 @@ import { TapController } from "../lib/tap-controller.mjs";
 import {
   EventUploader,
   extractConfirmedSeqs,
+  fetchEventsPage,
   fetchWithTimeout,
+  reduceEventsLoadState,
 } from "../lib/uploader.mjs";
 import { createFakeIndexedDb } from "./fake-idb.mjs";
 
@@ -677,6 +679,205 @@ test("上傳卡住會逾時並自動重試；恢復連線或按立即補傳可�
   assert.equal(firstRequestAborted, true);
   assert.equal(attempt2, 2);
   assert.equal((await store2.loadUploadStates())[1].status, "uploaded");
+});
+
+test("標頭已到、內容停住：自動逾時補傳、online 事件、手動補傳三種情境皆能中止並補傳成功", async () => {
+  const makeStalledBodyScenario = async (mode) => {
+    const store = createMemoryTapStore([], {
+      deviceId: "phone-11111111-2222-4333-8444-555555555555",
+    });
+    await store.append({
+      tag_uid: "04AABBCCDDEE77",
+      utc_time: "2026-12-20T05:30:00Z",
+      lat: null,
+      lon: null,
+      accuracy_m: null,
+      location_status: "unavailable",
+      hdop: null,
+      sats: null,
+      battery_mv: null,
+    });
+
+    let attempts = 0;
+    let bodySignalAborted = false;
+    let resolveBodyStarted;
+    const bodyStartedPromise = new Promise((resolve) => {
+      resolveBodyStarted = resolve;
+    });
+    let scheduledRetry = null;
+
+    const uploader = new EventUploader({
+      store,
+      uploadTimeoutMs: mode === "timeout" ? 30 : 20_000,
+      setTimer: (fn, ms) => {
+        if (ms <= 100) {
+          return setTimeout(fn, ms);
+        }
+        scheduledRetry = fn;
+        return "retry-timer";
+      },
+      clearTimer: (handle) => {
+        if (handle !== "retry-timer") {
+          clearTimeout(handle);
+        }
+      },
+      fetchImpl: async (_url, init) => {
+        attempts += 1;
+        if (attempts === 1) {
+          // 立即送回 HTTP 200 標頭，但讀取回應內容（response.json）時永久停住
+          init.signal.addEventListener("abort", () => {
+            bodySignalAborted = true;
+          });
+          return {
+            status: 200,
+            ok: true,
+            json() {
+              resolveBodyStarted();
+              return new Promise(() => {
+                // 模擬伺服器送出部分內容後卡住不結束
+              });
+            },
+          };
+        }
+        const body = JSON.parse(init.body);
+        return makeJsonResponse(200, {
+          device_id: body.device_id,
+          ack: body.events.map((e) => ({ boot_id: 0, seq: e.seq })),
+        });
+      },
+    });
+
+    if (mode === "timeout") {
+      await uploader.syncNow();
+      assert.equal(bodySignalAborted, true);
+      assert.equal(attempts, 1);
+      assert.equal(uploader.getState().syncStatus, "retrying");
+      assert.equal(typeof scheduledRetry, "function");
+
+      scheduledRetry();
+      await uploader.syncNow();
+      assert.equal(attempts, 2);
+      assert.equal((await store.loadUploadStates())[1].status, "uploaded");
+      return;
+    }
+
+    const stuckPromise = uploader.syncNow();
+    await bodyStartedPromise;
+
+    // 模擬 online 事件或手動按「立即補傳」皆透過 triggerSync({ abortInFlight: true }) 中止內容停住的請求
+    const recoveryPromise = uploader.triggerSync({ abortInFlight: true });
+    await Promise.all([stuckPromise, recoveryPromise]);
+
+    assert.equal(bodySignalAborted, true);
+    assert.equal(attempts, 2);
+    assert.equal((await store.loadUploadStates())[1].status, "uploaded");
+  };
+
+  await makeStalledBodyScenario("timeout");
+  await makeStalledBodyScenario("online");
+  await makeStalledBodyScenario("manual");
+});
+
+test("事件清單頁：沒網路或逾時（含標頭已到但內容停住）時切換為錯誤可重試狀態，不得停在 loading", async () => {
+  const initialState = {
+    authState: "loading",
+    items: [],
+    total: 0,
+    nextBeforeId: null,
+    errorMessage: null,
+  };
+
+  // 1. 沒網路（fetch 失敗）→ 離開 loading 進入 error 並附帶錯誤訊息，絕不停在「正在確認登入狀態…」
+  const offlineResult = await fetchEventsPage({
+    fetchImpl: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+    timeoutMs: 100,
+  });
+  assert.equal(offlineResult.kind, "network_error");
+  const afterOffline = reduceEventsLoadState(initialState, offlineResult);
+  assert.equal(afterOffline.authState, "error");
+  assert.match(afterOffline.errorMessage ?? "", /無法連線/);
+
+  // 2. 標頭逾時 → 離開 loading 進入 error
+  let headerSignalAborted = false;
+  const headerTimeoutResult = await fetchEventsPage({
+    fetchImpl: (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => {
+          headerSignalAborted = true;
+          reject(init.signal.reason ?? new Error("aborted"));
+        });
+      }),
+    timeoutMs: 25,
+  });
+  assert.equal(headerSignalAborted, true);
+  assert.equal(headerTimeoutResult.kind, "timeout");
+  const afterHeaderTimeout = reduceEventsLoadState(initialState, headerTimeoutResult);
+  assert.equal(afterHeaderTimeout.authState, "error");
+  assert.match(afterHeaderTimeout.errorMessage ?? "", /逾時/);
+
+  // 3. 標頭已到、內容停住 → 仍會於 timeoutMs 逾時中止並離開 loading
+  let bodySignalAborted = false;
+  const bodyTimeoutResult = await fetchEventsPage({
+    fetchImpl: async (_url, init) => {
+      init.signal.addEventListener("abort", () => {
+        bodySignalAborted = true;
+      });
+      return {
+        status: 200,
+        ok: true,
+        json() {
+          return new Promise(() => {});
+        },
+      };
+    },
+    timeoutMs: 25,
+  });
+  assert.equal(bodySignalAborted, true);
+  assert.equal(bodyTimeoutResult.kind, "timeout");
+  const afterBodyTimeout = reduceEventsLoadState(initialState, bodyTimeoutResult);
+  assert.equal(afterBodyTimeout.authState, "error");
+
+  // 4. 網路恢復後按重試 → 順利載入清單並切回 authenticated
+  const okResult = await fetchEventsPage({
+    fetchImpl: async () =>
+      makeJsonResponse(200, {
+        items: [
+          {
+            id: 1,
+            device_id: "phone-11111111-2222-4333-8444-555555555555",
+            source: "phone",
+            boot_id: 0,
+            seq: 1,
+            received_at: "2026-12-20T06:00:00Z",
+            utc_time: "2026-12-20T06:00:00Z",
+            uptime_ms: null,
+            tag_uid: "04AABBCCDD",
+            lat: null,
+            lon: null,
+            accuracy_m: null,
+            hdop: null,
+            sats: null,
+            battery_mv: null,
+          },
+        ],
+        total: 1,
+        next_before_id: null,
+      }),
+    timeoutMs: 100,
+  });
+  const afterRetry = reduceEventsLoadState(afterBodyTimeout, okResult);
+  assert.equal(afterRetry.authState, "authenticated");
+  assert.equal(afterRetry.total, 1);
+  assert.equal(afterRetry.items.length, 1);
+  assert.equal(afterRetry.errorMessage, null);
+
+  // 5. 已登入後重新整理失敗 → 保留既有清單且顯示錯誤訊息
+  const afterRefreshFail = reduceEventsLoadState(afterRetry, offlineResult);
+  assert.equal(afterRefreshFail.authState, "authenticated");
+  assert.equal(afterRefreshFail.items.length, 1);
+  assert.match(afterRefreshFail.errorMessage ?? "", /無法連線/);
 });
 
 test("上傳異常（400/409）的紀錄可由介面重試且不改動原始紀錄", async () => {

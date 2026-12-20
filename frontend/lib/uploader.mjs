@@ -3,9 +3,12 @@ export const BASE_RETRY_DELAY_MS = 2_000;
 export const MAX_RETRY_DELAY_MS = 60_000;
 export const UPLOAD_TIMEOUT_MS = 20_000;
 export const LOGIN_TIMEOUT_MS = 15_000;
+export const EVENTS_TIMEOUT_MS = 15_000;
 
 /**
- * 帶逾時與外部中止支援的 fetch 包裝（供上傳與登入共用）。
+ * 帶逾時與外部中止支援的 fetch + 回應內容讀取包裝：
+ * 計時器與 AbortController 一路涵蓋到回應內容（如 response.json()）讀取完成，
+ * 避免標頭已送達但內容停住時永久卡住或無法中止。
  *
  * @param {typeof fetch} fetchImpl
  * @param {string} url
@@ -13,15 +16,44 @@ export const LOGIN_TIMEOUT_MS = 15_000;
  * @param {{
  *   timeoutMs: number,
  *   controller?: AbortController,
+ *   readBody?: (response: Response) => Promise<any>,
  *   setTimer?: (fn: () => void, ms: number) => any,
  *   clearTimer?: (handle: any) => void,
  * }} options
  */
-export async function fetchWithTimeout(fetchImpl, url, init, options) {
+export async function fetchJsonWithTimeout(fetchImpl, url, init, options) {
   const controller = options.controller ?? new AbortController();
   const setTimer = options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
   const clearTimer = options.clearTimer ?? ((handle) => globalThis.clearTimeout(handle));
+  const readBody = options.readBody ?? ((res) => (res.ok ? res.json() : Promise.resolve(null)));
   let timedOut = false;
+
+  const makeAbortError = () =>
+    timedOut
+      ? Object.assign(new Error("Request timed out"), { name: "TimeoutError" })
+      : Object.assign(new Error("Request aborted"), { name: "AbortError" });
+
+  const raceWithAbort = (promise) => {
+    if (controller.signal.aborted) {
+      return Promise.reject(makeAbortError());
+    }
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        reject(makeAbortError());
+      };
+      controller.signal.addEventListener("abort", onAbort, { once: true });
+      Promise.resolve(promise).then(
+        (value) => {
+          controller.signal.removeEventListener("abort", onAbort);
+          resolve(value);
+        },
+        (error) => {
+          controller.signal.removeEventListener("abort", onAbort);
+          reject(error);
+        },
+      );
+    });
+  };
 
   const timer = setTimer(() => {
     timedOut = true;
@@ -33,10 +65,14 @@ export async function fetchWithTimeout(fetchImpl, url, init, options) {
   }, options.timeoutMs);
 
   try {
-    return await fetchImpl(url, {
-      ...init,
-      signal: controller.signal,
-    });
+    const response = await raceWithAbort(
+      fetchImpl(url, {
+        ...init,
+        signal: controller.signal,
+      }),
+    );
+    const body = await raceWithAbort(readBody(response));
+    return { response, body };
   } catch (error) {
     if (timedOut) {
       throw Object.assign(new Error("Request timed out"), { name: "TimeoutError" });
@@ -49,6 +85,162 @@ export async function fetchWithTimeout(fetchImpl, url, init, options) {
       // Ignore timer cleanup errors.
     }
   }
+}
+
+/**
+ * 帶逾時與外部中止支援的 fetch 包裝（供不需讀回應內文的登入請求使用）。
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {string} url
+ * @param {RequestInit} init
+ * @param {{
+ *   timeoutMs: number,
+ *   controller?: AbortController,
+ *   setTimer?: (fn: () => void, ms: number) => any,
+ *   clearTimer?: (handle: any) => void,
+ * }} options
+ */
+export async function fetchWithTimeout(fetchImpl, url, init, options) {
+  const { response } = await fetchJsonWithTimeout(fetchImpl, url, init, {
+    ...options,
+    readBody: () => Promise.resolve(null),
+  });
+  return response;
+}
+
+/**
+ * 載入伺服器事件清單分頁（逾時涵蓋標頭與 JSON 內容讀取）。
+ *
+ * @param {{
+ *   fetchImpl?: typeof fetch,
+ *   beforeId?: number | null,
+ *   limit?: number,
+ *   timeoutMs?: number,
+ *   controller?: AbortController,
+ *   setTimer?: (fn: () => void, ms: number) => any,
+ *   clearTimer?: (handle: any) => void,
+ * }} [options]
+ */
+export async function fetchEventsPage(options = {}) {
+  const fetchImpl = options.fetchImpl ?? ((...args) => globalThis.fetch(...args));
+  const limit = options.limit ?? 50;
+  const timeoutMs = options.timeoutMs ?? EVENTS_TIMEOUT_MS;
+  const qs = new URLSearchParams({ limit: String(limit) });
+  if (options.beforeId !== null && options.beforeId !== undefined) {
+    qs.set("before_id", String(options.beforeId));
+  }
+
+  try {
+    const { response, body } = await fetchJsonWithTimeout(
+      fetchImpl,
+      `/api/v1/events?${qs.toString()}`,
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      },
+      {
+        timeoutMs,
+        controller: options.controller,
+        setTimer: options.setTimer,
+        clearTimer: options.clearTimer,
+        readBody: (res) => (res.ok ? res.json() : Promise.resolve(null)),
+      },
+    );
+
+    if (response.status === 401) {
+      return { kind: "unauthenticated" };
+    }
+    if (!response.ok) {
+      return {
+        kind: "http_error",
+        status: response.status,
+        message: "載入事件清單失敗，請稍後重試。",
+      };
+    }
+    if (!body || !Array.isArray(body.items) || typeof body.total !== "number") {
+      return {
+        kind: "http_error",
+        status: response.status,
+        message: "伺服器回傳格式異常，請稍後重試。",
+      };
+    }
+    return {
+      kind: "ok",
+      data: {
+        items: body.items,
+        total: body.total,
+        next_before_id: body.next_before_id ?? null,
+      },
+    };
+  } catch (error) {
+    const isTimeout =
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      error.name === "TimeoutError";
+    if (isTimeout) {
+      return {
+        kind: "timeout",
+        message: "連線逾時，無法載入事件清單，請檢查網路後重試。",
+      };
+    }
+    return {
+      kind: "network_error",
+      message: "無法連線至伺服器，請檢查網路狀態後重試。",
+    };
+  }
+}
+
+/**
+ * 依事件清單請求結果更新畫面狀態：
+ * 初始載入失敗或逾時時切換至 error（顯示無法連線與重試按鈕），絕不停留在 loading。
+ *
+ * @param {{
+ *   authState: "loading" | "authenticated" | "unauthenticated" | "error",
+ *   items: any[],
+ *   total: number,
+ *   nextBeforeId: number | null,
+ *   errorMessage: string | null,
+ * }} prevState
+ * @param {any} result
+ * @param {{ append?: boolean }} [options]
+ */
+export function reduceEventsLoadState(prevState, result, options = {}) {
+  const append = Boolean(options.append);
+  if (result.kind === "unauthenticated") {
+    return {
+      authState: "unauthenticated",
+      items: [],
+      total: 0,
+      nextBeforeId: null,
+      errorMessage: null,
+    };
+  }
+  if (result.kind === "ok") {
+    let nextItems = result.data.items;
+    if (append) {
+      const seen = new Set(prevState.items.map((row) => row.id));
+      nextItems = [...prevState.items];
+      for (const row of result.data.items) {
+        if (!seen.has(row.id)) {
+          nextItems.push(row);
+        }
+      }
+    }
+    return {
+      authState: "authenticated",
+      items: nextItems,
+      total: result.data.total,
+      nextBeforeId: result.data.next_before_id ?? null,
+      errorMessage: null,
+    };
+  }
+  return {
+    ...prevState,
+    authState: prevState.authState === "authenticated" ? "authenticated" : "error",
+    errorMessage: result.message,
+  };
 }
 
 /**
@@ -499,8 +691,9 @@ export class EventUploader {
     this._activeAbortController = controller;
 
     let response;
+    let body = null;
     try {
-      response = await fetchWithTimeout(
+      const result = await fetchJsonWithTimeout(
         this.fetchImpl,
         "/api/v1/events",
         {
@@ -516,8 +709,11 @@ export class EventUploader {
           controller,
           setTimer: this.setTimer,
           clearTimer: this.clearTimer,
+          readBody: (res) => (res.status === 200 ? res.json() : Promise.resolve(null)),
         },
       );
+      response = result.response;
+      body = result.body;
     } catch {
       if (this._abortedForRestart) {
         return "restarted";
@@ -534,13 +730,6 @@ export class EventUploader {
     }
 
     if (response.status === 200) {
-      let body = null;
-      try {
-        body = await response.json();
-      } catch {
-        return "retryable_error";
-      }
-
       const confirmedSeqs = extractConfirmedSeqs(body, deviceId, submittedSeqs);
       if (confirmedSeqs.length > 0) {
         const uploadedAt = new Date(this.now()).toISOString();

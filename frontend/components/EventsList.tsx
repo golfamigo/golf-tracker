@@ -1,9 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatAccuracyMeters } from "../lib/location.mjs";
-import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
+import {
+  EVENTS_TIMEOUT_MS,
+  fetchEventsPage,
+  fetchWithTimeout,
+  LOGIN_TIMEOUT_MS,
+  reduceEventsLoadState,
+  type EventsLoadState,
+} from "../lib/uploader.mjs";
 
 interface ServerEventItem {
   id: number;
@@ -21,12 +28,6 @@ interface ServerEventItem {
   hdop: number | null;
   sats: number | null;
   battery_mv: number | null;
-}
-
-interface EventsPageResponse {
-  items: ServerEventItem[];
-  total: number;
-  next_before_id: number | null;
 }
 
 function formatLocalDateTime(utcIso: string | null): string {
@@ -49,72 +50,79 @@ function formatLocalDateTime(utcIso: string | null): string {
 }
 
 export default function EventsList() {
-  const [authState, setAuthState] = useState<"loading" | "authenticated" | "unauthenticated">(
-    "loading",
-  );
-  const [items, setItems] = useState<ServerEventItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [nextBeforeId, setNextBeforeId] = useState<number | null>(null);
+  const [listState, setListState] = useState<EventsLoadState<ServerEventItem>>({
+    authState: "loading",
+    items: [],
+    total: 0,
+    nextBeforeId: null,
+    errorMessage: null,
+  });
   const [loadingMore, setLoadingMore] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const activeControllerRef = useRef<AbortController | null>(null);
+  const reqSeqRef = useRef(0);
+
+  const { authState, items, total, nextBeforeId, errorMessage } = listState;
 
   const loadPage = useCallback(async (beforeId: number | null, append: boolean) => {
-    setErrorMessage(null);
+    const reqId = reqSeqRef.current + 1;
+    reqSeqRef.current = reqId;
+    if (activeControllerRef.current) {
+      try {
+        activeControllerRef.current.abort();
+      } catch {
+        // Ignore abort errors on superseded request.
+      }
+    }
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
+
+    setListState((prev) => ({
+      ...prev,
+      authState: prev.authState === "authenticated" ? "authenticated" : "loading",
+      errorMessage: null,
+    }));
     if (append) {
       setLoadingMore(true);
     }
+
     try {
-      const qs = new URLSearchParams({ limit: "50" });
-      if (beforeId !== null) {
-        qs.set("before_id", String(beforeId));
-      }
-      const response = await fetch(`/api/v1/events?${qs.toString()}`, {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
+      const result = await fetchEventsPage<ServerEventItem>({
+        fetchImpl: fetch,
+        beforeId,
+        limit: 50,
+        timeoutMs: EVENTS_TIMEOUT_MS,
+        controller,
       });
-      if (response.status === 401) {
-        setItems([]);
-        setTotal(0);
-        setNextBeforeId(null);
-        setAuthState("unauthenticated");
+      if (reqSeqRef.current !== reqId) {
         return;
       }
-      if (!response.ok) {
-        setErrorMessage("載入事件清單失敗，請稍後再試。");
-        setAuthState("authenticated");
-        return;
-      }
-      const data = (await response.json()) as EventsPageResponse;
-      setAuthState("authenticated");
-      setTotal(data.total);
-      setNextBeforeId(data.next_before_id);
-      if (append) {
-        setItems((prev) => {
-          const seen = new Set(prev.map((row) => row.id));
-          const merged = [...prev];
-          for (const row of data.items) {
-            if (!seen.has(row.id)) {
-              merged.push(row);
-            }
-          }
-          return merged;
-        });
-      } else {
-        setItems(data.items);
-      }
-    } catch {
-      setErrorMessage("無法連線至伺服器，請檢查網路狀態。");
+      setListState((prev) => reduceEventsLoadState(prev, result, { append }));
     } finally {
-      setLoadingMore(false);
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
+      }
+      if (reqSeqRef.current === reqId) {
+        setLoadingMore(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     void loadPage(null, false);
+    return () => {
+      reqSeqRef.current += 1;
+      if (activeControllerRef.current) {
+        try {
+          activeControllerRef.current.abort();
+        } catch {
+          // Ignore unmount abort errors.
+        }
+        activeControllerRef.current = null;
+      }
+    };
   }, [loadPage]);
 
   const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -164,6 +172,15 @@ export default function EventsList() {
   };
 
   const handleLogout = async () => {
+    reqSeqRef.current += 1;
+    if (activeControllerRef.current) {
+      try {
+        activeControllerRef.current.abort();
+      } catch {
+        // Ignore abort errors on logout.
+      }
+      activeControllerRef.current = null;
+    }
     try {
       await fetch("/api/v1/auth/logout", {
         method: "POST",
@@ -172,10 +189,13 @@ export default function EventsList() {
     } catch {
       // Ignore network errors on logout.
     }
-    setItems([]);
-    setTotal(0);
-    setNextBeforeId(null);
-    setAuthState("unauthenticated");
+    setListState({
+      authState: "unauthenticated",
+      items: [],
+      total: 0,
+      nextBeforeId: null,
+      errorMessage: null,
+    });
   };
 
   return (
@@ -215,6 +235,25 @@ export default function EventsList() {
           <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
             正在確認登入狀態…
           </div>
+        )}
+
+        {authState === "error" && (
+          <section
+            role="alert"
+            className="bg-white rounded-3xl p-6 shadow-sm border border-red-200 max-w-md mx-auto space-y-4"
+          >
+            <h2 className="text-2xl font-bold text-red-900">無法連線至伺服器</h2>
+            <p className="text-base text-stone-700">
+              {errorMessage ?? "無法連線至伺服器，請檢查網路狀態後重試。"}
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadPage(null, false)}
+              className="w-full min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer"
+            >
+              重新嘗試
+            </button>
+          </section>
         )}
 
         {authState === "unauthenticated" && (
@@ -267,9 +306,16 @@ export default function EventsList() {
             {errorMessage && (
               <div
                 role="alert"
-                className="rounded-2xl bg-red-50 border border-red-300 p-4 text-red-900 font-semibold"
+                className="rounded-2xl bg-red-50 border border-red-300 p-4 text-red-900 font-semibold flex flex-wrap items-center justify-between gap-3"
               >
-                {errorMessage}
+                <span>{errorMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadPage(null, false)}
+                  className="px-4 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold cursor-pointer"
+                >
+                  重試
+                </button>
               </div>
             )}
 
