@@ -3,6 +3,7 @@ export const MAX_FUTURE_SKEW_MS = 5_000;
 
 /**
  * 驗證定位資料是否完整且在新鮮度視窗內，絕不採用過舊位置冒充當下位置。
+ * 提示狀態框與刷卡存檔共用同一個新鮮度判斷。
  *
  * @param {any} position
  * @param {number} nowMs
@@ -73,8 +74,10 @@ function mapGeolocationError(error) {
 }
 
 /**
- * 背景追蹤當下定位，刷卡時僅同步讀取手上已有的新鮮定位；
- * 沒有新鮮定位就立刻回傳無定位，絕不等待新的定位請求，也不拿過舊位置冒充。
+ * 背景追蹤當下定位：
+ * - 提示狀態框與刷卡存檔共用同一個 validatePositionSnapshot 新鮮度判斷。
+ * - 位置滿 10 秒自動更新提示，停止感應時清除計時器。
+ * - 刷卡時僅同步讀取手上已有的新鮮定位，絕不等待新定位請求。
  */
 export class LocationTracker {
   /**
@@ -82,6 +85,8 @@ export class LocationTracker {
    *   geolocation?: Geolocation | null,
    *   now?: () => number,
    *   maxAgeMs?: number,
+   *   setTimer?: (fn: () => void, ms: number) => any,
+   *   clearTimer?: (handle: any) => void,
    *   onStatusChange?: (notice: { kind: "ready" | "waiting" | "warning", text: string }) => void,
    * }} [options]
    */
@@ -89,14 +94,20 @@ export class LocationTracker {
     this.geolocation = options.geolocation ?? null;
     this.now = options.now ?? (() => Date.now());
     this.maxAgeMs = options.maxAgeMs ?? MAX_LOCATION_AGE_MS;
+    this.setTimer = options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
+    this.clearTimer = options.clearTimer ?? ((handle) => globalThis.clearTimeout(handle));
     this.onStatusChange = options.onStatusChange ?? null;
     this.watchId = null;
     this.lastPosition = null;
     this.lastErrorStatus = null;
+    this._expiryTimer = null;
+    this._running = false;
   }
 
   start() {
     this.stop();
+    this._running = true;
+
     if (!this.geolocation) {
       this.lastErrorStatus = "unsupported";
       this._emit({
@@ -114,35 +125,24 @@ export class LocationTracker {
     try {
       this.watchId = this.geolocation.watchPosition(
         (position) => {
+          if (!this._running) {
+            return;
+          }
           this.lastPosition = position;
           this.lastErrorStatus = null;
-          const validated = validatePositionSnapshot(
-            position,
-            this.now(),
-            this.maxAgeMs,
-          );
-          if (validated.ok) {
-            this._emit({
-              kind: "ready",
-              text: `定位已就緒（目前誤差 ±${formatAccuracyMeters(validated.accuracy_m)} 公尺）`,
-            });
-          }
+          this.refreshNotice();
         },
         (error) => {
+          if (!this._running) {
+            return;
+          }
           const status = mapGeolocationError(error);
           this.lastErrorStatus = status;
           if (status === "permission_denied") {
             this.lastPosition = null;
-            this._emit({
-              kind: "warning",
-              text: "未開啟定位權限，刷標籤時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
-            });
-          } else {
-            this._emit({
-              kind: "waiting",
-              text: "目前定位訊號不足，刷標籤仍會立刻存檔並標記為「無定位」。",
-            });
           }
+          // 錯誤處理改走同一個 refreshNotice()，確保 10 秒內仍有效的舊位置提示與實際存檔一致
+          this.refreshNotice();
         },
         {
           enableHighAccuracy: true,
@@ -159,6 +159,8 @@ export class LocationTracker {
   }
 
   stop() {
+    this._running = false;
+    this._clearExpiryTimer();
     if (this.watchId !== null && this.geolocation) {
       try {
         this.geolocation.clearWatch(this.watchId);
@@ -169,6 +171,52 @@ export class LocationTracker {
     this.watchId = null;
     this.lastPosition = null;
     this.lastErrorStatus = null;
+  }
+
+  /**
+   * 依與 getCurrentSnapshot() 完全相同的規則刷新定位狀態提示，並排程 10 秒到期通知。
+   */
+  refreshNotice() {
+    if (!this._running) {
+      return;
+    }
+    this._clearExpiryTimer();
+
+    const snapshot = this.getCurrentSnapshot();
+    if (snapshot.location_status === "ok" && snapshot.accuracy_m !== null && this.lastPosition) {
+      this._emit({
+        kind: "ready",
+        text: `定位已就緒（目前誤差 ±${formatAccuracyMeters(snapshot.accuracy_m)} 公尺）`,
+      });
+      const ageMs = this.now() - this.lastPosition.timestamp;
+      const delayMs = Math.max(1, this.maxAgeMs - ageMs + 1);
+      this._expiryTimer = this.setTimer(() => {
+        this._expiryTimer = null;
+        this.refreshNotice();
+      }, delayMs);
+      return;
+    }
+
+    if (snapshot.location_status === "stale") {
+      this._emit({
+        kind: "warning",
+        text: "定位已超過 10 秒未更新，目前刷標籤將記為「無定位」。",
+      });
+      return;
+    }
+
+    if (snapshot.location_status === "permission_denied") {
+      this._emit({
+        kind: "warning",
+        text: "未開啟定位權限，刷標籤時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
+      });
+      return;
+    }
+
+    this._emit({
+      kind: "waiting",
+      text: "目前定位訊號不足，刷標籤仍會立刻存檔並標記為「無定位」。",
+    });
   }
 
   /**
@@ -238,6 +286,17 @@ export class LocationTracker {
       accuracy_m: null,
       location_status: "unavailable",
     };
+  }
+
+  _clearExpiryTimer() {
+    if (this._expiryTimer !== null) {
+      try {
+        this.clearTimer(this._expiryTimer);
+      } catch {
+        // Ignore timer cleanup errors.
+      }
+      this._expiryTimer = null;
+    }
   }
 
   /** @param {{ kind: "ready" | "waiting" | "warning", text: string }} notice */

@@ -3,6 +3,9 @@ import type { LocationStatus } from "./location.mjs";
 export declare const DB_NAME: string;
 export declare const DB_VERSION: number;
 export declare const STORE_NAME: string;
+export declare const DEVICE_META_STORE: string;
+export declare const UPLOAD_STATE_STORE: string;
+export declare const PHONE_DEVICE_ID_PATTERN: RegExp;
 
 export interface TapRecordDraft {
   tag_uid: string;
@@ -20,15 +23,43 @@ export interface TapRecord extends TapRecordDraft {
   readonly seq: number;
 }
 
+export interface UploadStateRecord {
+  readonly seq: number;
+  readonly device_id: string;
+  readonly status: "pending" | "uploaded" | "failed";
+  readonly uploaded_at?: string;
+  readonly error_code?: number;
+  readonly error_message?: string;
+}
+
 export interface TapRecordStore {
   readonly loadAll: () => Promise<readonly TapRecord[]>;
   readonly append: (draft: TapRecordDraft) => Promise<TapRecord>;
+  readonly getOrCreateDeviceId?: () => Promise<string>;
+  readonly loadUploadStates?: () => Promise<Record<number, UploadStateRecord>>;
+  readonly bindPendingDeviceId?: (seqs: number[], deviceId: string) => Promise<void>;
+  readonly markUploaded?: (
+    entries: Array<{ seq: number; device_id: string; uploaded_at: string }>,
+  ) => Promise<void>;
+  readonly markUploadFailed?: (
+    entries: Array<{
+      seq: number;
+      device_id: string;
+      error_code: number;
+      error_message: string;
+    }>,
+  ) => Promise<void>;
+  readonly resetFailedUploadStates?: (seqs?: number[]) => Promise<number>;
 }
+
+export declare function generatePhoneDeviceId(uuidFn?: () => string): string;
 
 export declare function createIndexedDbTapStore(
   idb?: IDBFactory | null,
+  options?: { generateUuid?: () => string },
 ): TapRecordStore;
 
 export declare function createMemoryTapStore(
   backingRows?: TapRecord[],
+  options?: { deviceId?: string; uploadStates?: Map<number, UploadStateRecord> },
 ): TapRecordStore;

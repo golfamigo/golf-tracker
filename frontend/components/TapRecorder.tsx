@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { describeLocationStatus } from "../lib/errors.mjs";
 import { formatAccuracyMeters, LocationTracker } from "../lib/location.mjs";
@@ -9,15 +10,24 @@ import {
   type NdefReaderLike,
   type TapControllerState,
 } from "../lib/tap-controller.mjs";
+import { EventUploader, fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 
 const INITIAL_STATE: TapControllerState = {
   status: "idle",
   isLoaded: false,
+  loadError: false,
   isBusySaving: false,
   records: [],
   totalCount: 0,
+  uploadStates: {},
+  uploadedCount: 0,
+  pendingCount: 0,
+  failedCount: 0,
+  syncStatus: "idle",
+  authStatus: "unknown",
+  syncNotice: null,
   banner: null,
   locationNotice: null,
 };
@@ -40,14 +50,26 @@ function formatLocalDateTime(utcIso: string): string {
 
 export default function TapRecorder() {
   const controllerRef = useRef<TapController | null>(null);
+  const uploaderRef = useRef<EventUploader | null>(null);
   const [state, setState] = useState<TapControllerState>(INITIAL_STATE);
+  const [password, setPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [showLoginBox, setShowLoginBox] = useState(false);
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Service worker registration failure must not block tap recording.
+      });
+    }
+
     const win = window as Window & { NDEFReader?: NdefReaderConstructor };
     const store = createIndexedDbTapStore(window.indexedDB);
     const locationTracker = new LocationTracker({
       geolocation: navigator.geolocation ?? null,
     });
+    const uploader = new EventUploader({ store });
     const controller = new TapController({
       store,
       isSecureContext: window.isSecureContext,
@@ -58,6 +80,7 @@ export default function TapRecorder() {
         return new win.NDEFReader();
       },
       locationTracker,
+      uploader,
       requestPersistentStorage: async () => {
         if (typeof navigator.storage?.persist !== "function") {
           return false;
@@ -70,11 +93,32 @@ export default function TapRecorder() {
     });
 
     controllerRef.current = controller;
+    uploaderRef.current = uploader;
     void controller.init();
 
+    const handleOnline = () => {
+      void uploader.triggerSync({ abortInFlight: true });
+    };
+    const triggerSync = () => {
+      void uploader.triggerSync();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void uploader.triggerSync();
+      }
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("focus", triggerSync);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("focus", triggerSync);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       controller.destroy();
       controllerRef.current = null;
+      uploaderRef.current = null;
     };
   }, []);
 
@@ -86,30 +130,152 @@ export default function TapRecorder() {
     controllerRef.current?.stopScanning();
   };
 
+  const handleManualSync = () => {
+    void uploaderRef.current?.triggerSync({ abortInFlight: true });
+  };
+
+  const handleRetryFailed = (seqs?: number[]) => {
+    void uploaderRef.current?.retryFailed(seqs);
+  };
+
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!password) {
+      setAuthError("請輸入登入密碼。");
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const response = await fetchWithTimeout(
+        fetch,
+        "/api/v1/auth/login",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        },
+        { timeoutMs: LOGIN_TIMEOUT_MS },
+      );
+      if (response.status === 200) {
+        setPassword("");
+        setShowLoginBox(false);
+        await uploaderRef.current?.onLoginSuccess();
+        return;
+      }
+      if (response.status === 401) {
+        setAuthError("密碼不正確，請重新輸入。");
+        return;
+      }
+      if (response.status === 429) {
+        setAuthError("登入嘗試次數過多，請稍等幾分鐘後再試。");
+        return;
+      }
+      setAuthError("登入服務暫時無法使用，刷標籤紀錄仍會保存在手機。");
+    } catch (error) {
+      const isTimeout =
+        typeof error === "object" &&
+        error !== null &&
+        "name" in error &&
+        error.name === "TimeoutError";
+      setAuthError(
+        isTimeout
+          ? "登入連線逾時，請確認網路訊號後再試（仍可繼續離線刷卡）。"
+          : "目前無法連上網路，請恢復連線後再登入（仍可繼續離線刷卡）。",
+      );
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Even if offline, clear local UI auth state.
+    } finally {
+      uploaderRef.current?.onLoggedOut();
+      setAuthBusy(false);
+    }
+  };
+
   const isScanning = state.status === "scanning";
   const isStarting = state.status === "starting";
+  const needsLogin = state.syncStatus === "needs_login";
+  const shouldShowLoginForm = needsLogin || showLoginBox;
 
   return (
     <main className="min-h-screen bg-stone-100 text-stone-950">
       <header className="bg-emerald-950 text-white px-5 pt-6 pb-5 shadow-md">
-        <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold tracking-wider text-emerald-300">
-              Golf Tracker
-            </p>
-            <h1 className="text-3xl font-bold tracking-tight mt-0.5">
-              NFC 刷標籤紀錄
-            </h1>
+        <div className="max-w-lg mx-auto space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold tracking-wider text-emerald-300">
+                Golf Tracker
+              </p>
+              <h1 className="text-3xl font-bold tracking-tight mt-0.5">
+                NFC 刷標籤紀錄
+              </h1>
+            </div>
+            <div
+              className="bg-emerald-900 border border-emerald-700 rounded-2xl px-4 py-2 text-right shrink-0"
+              aria-live="polite"
+            >
+              <p className="text-xs text-emerald-200 font-medium">總筆數</p>
+              <p className="text-3xl font-extrabold leading-none mt-1">
+                {state.loadError ? (
+                  <span className="text-lg font-bold text-amber-200">暫無法讀取</span>
+                ) : (
+                  <>
+                    {state.totalCount}
+                    <span className="text-base font-semibold ml-1">筆</span>
+                  </>
+                )}
+              </p>
+            </div>
           </div>
-          <div
-            className="bg-emerald-900 border border-emerald-700 rounded-2xl px-4 py-2 text-right shrink-0"
-            aria-live="polite"
-          >
-            <p className="text-xs text-emerald-200 font-medium">總筆數</p>
-            <p className="text-3xl font-extrabold leading-none mt-1">
-              {state.totalCount}
-              <span className="text-base font-semibold ml-1">筆</span>
-            </p>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-800/80">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+              {state.loadError ? (
+                <span className="bg-amber-400 text-stone-950 px-3 py-1 rounded-full">
+                  暫時無法讀取本機紀錄
+                </span>
+              ) : (
+                <>
+                  <span className="bg-emerald-900/90 text-emerald-100 px-3 py-1 rounded-full">
+                    已上傳 {state.uploadedCount} 筆
+                  </span>
+                  <span
+                    className={`px-3 py-1 rounded-full ${
+                      state.pendingCount > 0
+                        ? "bg-amber-400 text-stone-950"
+                        : "bg-emerald-900/90 text-emerald-200"
+                    }`}
+                  >
+                    待上傳 {state.pendingCount} 筆
+                  </span>
+                  {state.failedCount > 0 && (
+                    <span className="bg-red-500 text-white px-3 py-1 rounded-full">
+                      異常保留 {state.failedCount} 筆
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+
+            <Link
+              href="/events"
+              className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
+            >
+              查看事件清單 →
+            </Link>
           </div>
         </div>
       </header>
@@ -179,6 +345,104 @@ export default function TapRecorder() {
           )}
         </section>
 
+        <section
+          aria-label="登入與上傳狀態"
+          className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="text-base font-bold text-stone-900">
+                {needsLogin
+                  ? "請重新登入"
+                  : state.syncStatus === "syncing"
+                    ? "自動上傳中…"
+                    : state.syncStatus === "offline"
+                      ? "離線模式（紀錄已存手機）"
+                      : state.authStatus === "authenticated"
+                        ? "已登入・自動補傳啟用"
+                        : "雲端補傳"}
+              </p>
+              {state.syncNotice && (
+                <p className="text-sm text-stone-700">{state.syncNotice}</p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {state.pendingCount > 0 && !needsLogin && (
+                <button
+                  type="button"
+                  onClick={handleManualSync}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-950 text-sm font-bold cursor-pointer"
+                >
+                  立即補傳
+                </button>
+              )}
+              {state.failedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleRetryFailed()}
+                  className="px-3.5 py-2 rounded-xl bg-red-100 text-red-900 text-sm font-bold cursor-pointer"
+                >
+                  重試異常紀錄（{state.failedCount} 筆）
+                </button>
+              )}
+              {state.authStatus === "authenticated" ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={authBusy}
+                  className="px-3.5 py-2 rounded-xl bg-stone-200 text-stone-900 text-sm font-semibold cursor-pointer"
+                >
+                  登出
+                </button>
+              ) : (
+                !shouldShowLoginForm && (
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginBox(true)}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold cursor-pointer"
+                  >
+                    登入上傳
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+
+          {shouldShowLoginForm && (
+            <form onSubmit={handleLogin} className="space-y-3 pt-2 border-t border-stone-200">
+              {needsLogin && (
+                <p className="text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">
+                  請重新登入以自動補傳待上傳紀錄（未登入仍可繼續離線刷標籤）。
+                </p>
+              )}
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="請輸入網頁登入密碼"
+                  autoComplete="current-password"
+                  aria-label="網頁登入密碼"
+                  className="flex-1 min-w-0 rounded-xl border border-stone-300 px-3.5 py-2.5 text-base bg-stone-50"
+                />
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-base font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                >
+                  {authBusy ? "登入中…" : "登入"}
+                </button>
+              </div>
+              {authError && (
+                <p className="text-sm font-semibold text-red-700" role="alert">
+                  {authError}
+                </p>
+              )}
+            </form>
+          )}
+        </section>
+
         {state.banner && (
           <section
             role={state.banner.kind === "error" ? "alert" : "status"}
@@ -203,14 +467,20 @@ export default function TapRecorder() {
             <h2 className="text-2xl font-bold text-stone-950">
               刷卡紀錄（最新在最上）
             </h2>
-            <span className="text-lg font-bold text-emerald-900">
-              共 {state.totalCount} 筆
-            </span>
+            {!state.loadError && (
+              <span className="text-lg font-bold text-emerald-900">
+                共 {state.totalCount} 筆
+              </span>
+            )}
           </div>
 
           {!state.isLoaded ? (
             <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
               正在讀取手機裡的紀錄…
+            </div>
+          ) : state.loadError ? (
+            <div className="bg-amber-50 rounded-2xl p-6 border-2 border-amber-400 text-lg text-amber-950 leading-relaxed font-medium">
+              暫時無法讀取手機裡的既有紀錄，請依上方提示處理（例如先關閉其他舊的高爾夫分頁）後重新整理本頁；原本的紀錄不會遺失。
             </div>
           ) : state.records.length === 0 ? (
             <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700 leading-relaxed">
@@ -224,6 +494,8 @@ export default function TapRecorder() {
                   record.lat !== null &&
                   record.lon !== null &&
                   record.accuracy_m !== null;
+                const uploadState = state.uploadStates[record.seq];
+                const uploadStatus = uploadState?.status ?? "pending";
 
                 return (
                   <li
@@ -232,7 +504,7 @@ export default function TapRecorder() {
                       isLatest ? "border-emerald-600" : "border-stone-200"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-extrabold text-emerald-900">
                           #{record.seq}
@@ -242,6 +514,21 @@ export default function TapRecorder() {
                             最新
                           </span>
                         )}
+                        <span
+                          className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                            uploadStatus === "uploaded"
+                              ? "bg-emerald-100 text-emerald-900"
+                              : uploadStatus === "failed"
+                                ? "bg-red-100 text-red-900"
+                                : "bg-amber-100 text-amber-950"
+                          }`}
+                        >
+                          {uploadStatus === "uploaded"
+                            ? "已上傳"
+                            : uploadStatus === "failed"
+                              ? `上傳異常（${uploadState?.error_code ?? ""}，已保留）`
+                              : "待上傳"}
+                        </span>
                       </div>
                       <time
                         dateTime={record.utc_time}
@@ -286,6 +573,19 @@ export default function TapRecorder() {
                         </span>
                       )}
                     </div>
+
+                    {uploadStatus === "failed" && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-red-800 bg-red-50 rounded-xl px-3 py-2 border border-red-200">
+                        <span>{uploadState?.error_message || "此筆上傳異常，已保留於本機"}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRetryFailed([record.seq])}
+                          className="px-3 py-1 rounded-lg bg-red-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          重試此筆
+                        </button>
+                      </div>
+                    )}
                   </li>
                 );
               })}
