@@ -10,13 +10,14 @@ import {
   type NdefReaderLike,
   type TapControllerState,
 } from "../lib/tap-controller.mjs";
-import { EventUploader } from "../lib/uploader.mjs";
+import { EventUploader, fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 
 const INITIAL_STATE: TapControllerState = {
   status: "idle",
   isLoaded: false,
+  loadError: false,
   isBusySaving: false,
   records: [],
   totalCount: 0,
@@ -95,6 +96,9 @@ export default function TapRecorder() {
     uploaderRef.current = uploader;
     void controller.init();
 
+    const handleOnline = () => {
+      void uploader.triggerSync({ abortInFlight: true });
+    };
     const triggerSync = () => {
       void uploader.triggerSync();
     };
@@ -104,12 +108,12 @@ export default function TapRecorder() {
       }
     };
 
-    window.addEventListener("online", triggerSync);
+    window.addEventListener("online", handleOnline);
     window.addEventListener("focus", triggerSync);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      window.removeEventListener("online", triggerSync);
+      window.removeEventListener("online", handleOnline);
       window.removeEventListener("focus", triggerSync);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       controller.destroy();
@@ -127,7 +131,11 @@ export default function TapRecorder() {
   };
 
   const handleManualSync = () => {
-    void uploaderRef.current?.triggerSync();
+    void uploaderRef.current?.triggerSync({ abortInFlight: true });
+  };
+
+  const handleRetryFailed = (seqs?: number[]) => {
+    void uploaderRef.current?.retryFailed(seqs);
   };
 
   const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -139,12 +147,17 @@ export default function TapRecorder() {
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const response = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
+      const response = await fetchWithTimeout(
+        fetch,
+        "/api/v1/auth/login",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        },
+        { timeoutMs: LOGIN_TIMEOUT_MS },
+      );
       if (response.status === 200) {
         setPassword("");
         setShowLoginBox(false);
@@ -160,8 +173,17 @@ export default function TapRecorder() {
         return;
       }
       setAuthError("登入服務暫時無法使用，刷標籤紀錄仍會保存在手機。");
-    } catch {
-      setAuthError("目前無法連上網路，請恢復連線後再登入（仍可繼續離線刷卡）。");
+    } catch (error) {
+      const isTimeout =
+        typeof error === "object" &&
+        error !== null &&
+        "name" in error &&
+        error.name === "TimeoutError";
+      setAuthError(
+        isTimeout
+          ? "登入連線逾時，請確認網路訊號後再試（仍可繼續離線刷卡）。"
+          : "目前無法連上網路，請恢復連線後再登入（仍可繼續離線刷卡）。",
+      );
     } finally {
       setAuthBusy(false);
     }
@@ -207,30 +229,44 @@ export default function TapRecorder() {
             >
               <p className="text-xs text-emerald-200 font-medium">總筆數</p>
               <p className="text-3xl font-extrabold leading-none mt-1">
-                {state.totalCount}
-                <span className="text-base font-semibold ml-1">筆</span>
+                {state.loadError ? (
+                  <span className="text-lg font-bold text-amber-200">暫無法讀取</span>
+                ) : (
+                  <>
+                    {state.totalCount}
+                    <span className="text-base font-semibold ml-1">筆</span>
+                  </>
+                )}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-800/80">
             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span className="bg-emerald-900/90 text-emerald-100 px-3 py-1 rounded-full">
-                已上傳 {state.uploadedCount} 筆
-              </span>
-              <span
-                className={`px-3 py-1 rounded-full ${
-                  state.pendingCount > 0
-                    ? "bg-amber-400 text-stone-950"
-                    : "bg-emerald-900/90 text-emerald-200"
-                }`}
-              >
-                待上傳 {state.pendingCount} 筆
-              </span>
-              {state.failedCount > 0 && (
-                <span className="bg-red-500 text-white px-3 py-1 rounded-full">
-                  異常保留 {state.failedCount} 筆
+              {state.loadError ? (
+                <span className="bg-amber-400 text-stone-950 px-3 py-1 rounded-full">
+                  暫時無法讀取本機紀錄
                 </span>
+              ) : (
+                <>
+                  <span className="bg-emerald-900/90 text-emerald-100 px-3 py-1 rounded-full">
+                    已上傳 {state.uploadedCount} 筆
+                  </span>
+                  <span
+                    className={`px-3 py-1 rounded-full ${
+                      state.pendingCount > 0
+                        ? "bg-amber-400 text-stone-950"
+                        : "bg-emerald-900/90 text-emerald-200"
+                    }`}
+                  >
+                    待上傳 {state.pendingCount} 筆
+                  </span>
+                  {state.failedCount > 0 && (
+                    <span className="bg-red-500 text-white px-3 py-1 rounded-full">
+                      異常保留 {state.failedCount} 筆
+                    </span>
+                  )}
+                </>
               )}
             </div>
 
@@ -331,15 +367,23 @@ export default function TapRecorder() {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {state.pendingCount > 0 && !needsLogin && (
                 <button
                   type="button"
                   onClick={handleManualSync}
-                  disabled={state.syncStatus === "syncing"}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-950 text-sm font-bold cursor-pointer disabled:opacity-60"
+                  className="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-950 text-sm font-bold cursor-pointer"
                 >
                   立即補傳
+                </button>
+              )}
+              {state.failedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleRetryFailed()}
+                  className="px-3.5 py-2 rounded-xl bg-red-100 text-red-900 text-sm font-bold cursor-pointer"
+                >
+                  重試異常紀錄（{state.failedCount} 筆）
                 </button>
               )}
               {state.authStatus === "authenticated" ? (
@@ -423,14 +467,20 @@ export default function TapRecorder() {
             <h2 className="text-2xl font-bold text-stone-950">
               刷卡紀錄（最新在最上）
             </h2>
-            <span className="text-lg font-bold text-emerald-900">
-              共 {state.totalCount} 筆
-            </span>
+            {!state.loadError && (
+              <span className="text-lg font-bold text-emerald-900">
+                共 {state.totalCount} 筆
+              </span>
+            )}
           </div>
 
           {!state.isLoaded ? (
             <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
               正在讀取手機裡的紀錄…
+            </div>
+          ) : state.loadError ? (
+            <div className="bg-amber-50 rounded-2xl p-6 border-2 border-amber-400 text-lg text-amber-950 leading-relaxed font-medium">
+              暫時無法讀取手機裡的既有紀錄，請依上方提示處理（例如先關閉其他舊的高爾夫分頁）後重新整理本頁；原本的紀錄不會遺失。
             </div>
           ) : state.records.length === 0 ? (
             <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700 leading-relaxed">
@@ -524,10 +574,17 @@ export default function TapRecorder() {
                       )}
                     </div>
 
-                    {uploadStatus === "failed" && uploadState?.error_message && (
-                      <p className="text-sm font-medium text-red-800 bg-red-50 rounded-xl px-3 py-2 border border-red-200">
-                        {uploadState.error_message}
-                      </p>
+                    {uploadStatus === "failed" && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-red-800 bg-red-50 rounded-xl px-3 py-2 border border-red-200">
+                        <span>{uploadState?.error_message || "此筆上傳異常，已保留於本機"}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRetryFailed([record.seq])}
+                          className="px-3 py-1 rounded-lg bg-red-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          重試此筆
+                        </button>
+                      </div>
                     )}
                   </li>
                 );

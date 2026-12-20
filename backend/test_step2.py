@@ -17,8 +17,10 @@ from security import (
     SESSION_TTL_SECONDS,
     create_session_token,
     hash_password,
+    verify_password,
     verify_session_token,
 )
+from set_web_auth import configure_env_file
 
 ALLOWED_ORIGIN = "https://golf.fatelie.com"
 PHONE_ID = "phone-11111111-2222-4333-8444-555555555555"
@@ -243,8 +245,208 @@ def test_commit_failure_never_returns_ack(configured_auth, monkeypatch):
     assert "ack" not in resp.json()
 
 
+def test_abnormal_inputs_return_400_401_403_never_500_or_503(configured_auth):
+    # 1. 非 ASCII 標頭／Cookie／Origin（以 raw Latin-1/UTF-8 bytes 送入 ASGI）：須回 401 或 403，不得回 500
+    r_api_key = _req(
+        "POST",
+        "/api/v1/events",
+        headers=[(b"x-api-key", b"key-\xe9-nonascii")],
+        json={"device_id": HW_ID, "events": [_sample_hw_event(1, 0)]},
+    )
+    assert r_api_key.status_code == 401
+
+    r_bearer = _req(
+        "POST",
+        "/api/v1/events",
+        headers=[(b"authorization", b"Bearer tok-\xe9-nonascii")],
+        json={"device_id": HW_ID, "events": [_sample_hw_event(1, 0)]},
+    )
+    assert r_bearer.status_code == 401
+
+    r_cookie = _req(
+        "GET",
+        "/api/v1/events",
+        headers=[(b"cookie", f"{COOKIE_NAME}=nonascii-\xe9.sig-\xe9".encode("latin-1"))],
+    )
+    assert r_cookie.status_code == 401
+
+    r_origin_login = _req(
+        "POST",
+        "/api/v1/auth/login",
+        headers=[(b"origin", b"https://caf\xe9.example")],
+        json={"password": TEST_WEB_PASS},
+    )
+    assert r_origin_login.status_code == 403
+
+    r_origin_events = _req(
+        "POST",
+        "/api/v1/events",
+        headers=[
+            (b"origin", b"https://caf\xe9.example"),
+            (b"cookie", f"{COOKIE_NAME}={create_session_token(TEST_SESSION_SECRET)}".encode("ascii")),
+        ],
+        json={"device_id": PHONE_ID, "events": [_sample_phone_event(1)]},
+    )
+    assert r_origin_events.status_code == 403
+
+    # 2. 超大數字（1 後面 400 個 0）回 400，不得回 500
+    huge_num = "1" + ("0" * 400)
+    raw_huge_lat = (
+        f'{{"device_id":"{PHONE_ID}","events":[{{"boot_id":0,"seq":1,"uptime_ms":null,'
+        f'"utc_time":"2026-12-20T01:00:00Z","tag_uid":"04AABBCC","lat":{huge_num},'
+        f'"lon":121.0,"accuracy_m":5,"hdop":null,"sats":null,"battery_mv":null}}]}}'
+    )
+    r_huge = _req(
+        "POST",
+        "/api/v1/events",
+        headers={"X-API-Key": TEST_API_KEY, "Content-Type": "application/json"},
+        content=raw_huge_lat.encode("utf-8"),
+    )
+    assert r_huge.status_code == 400
+
+    # 3. device_id 含孤立代理字元（\uD800）回 400，不得回 503
+    raw_surrogate = (
+        '{"device_id":"hw-\\ud800-bad","events":[{"boot_id":1,"seq":0,"uptime_ms":1000,'
+        '"utc_time":null,"tag_uid":"AABBCCDD","lat":null,"lon":null,'
+        '"hdop":null,"sats":0,"battery_mv":3800}]}'
+    )
+    r_surrogate = _req(
+        "POST",
+        "/api/v1/events",
+        headers={"X-API-Key": TEST_API_KEY, "Content-Type": "application/json"},
+        content=raw_surrogate.encode("utf-8"),
+    )
+    assert r_surrogate.status_code == 400
+
+    # 登入密碼含孤立代理字元回 400
+    r_pw_surrogate = _req(
+        "POST",
+        "/api/v1/auth/login",
+        headers={"Origin": ALLOWED_ORIGIN, "Content-Type": "application/json"},
+        content=b'{"password":"bad\\ud800pass"}',
+    )
+    assert r_pw_surrogate.status_code == 400
+
+
+def test_password_hash_has_no_dollar_and_setup_script_is_idempotent(tmp_path):
+    hashed = hash_password(TEST_WEB_PASS)
+    assert "$" not in hashed
+    assert verify_password(TEST_WEB_PASS, hashed)
+    assert not verify_password("wrong", hashed)
+
+    env_file = tmp_path / ".env"
+    initial_content = "DATABASE_URL=postgresql://example/golf\nAPI_KEY=synthetic-keep\n"
+    env_file.write_text(initial_content, encoding="utf-8")
+
+    # 兩次輸入不一致 → 不得改動 .env
+    answers_mismatch = iter(["pass-one", "pass-two"])
+    ok_m, _msg_m = configure_env_file(env_file, read_password=lambda _: next(answers_mismatch))
+    assert not ok_m
+    assert env_file.read_text(encoding="utf-8") == initial_content
+
+    # 空白密碼 → 不得改動 .env
+    ok_empty, _msg_e = configure_env_file(env_file, read_password=lambda _: "   ")
+    assert not ok_empty
+    assert env_file.read_text(encoding="utf-8") == initial_content
+
+    # 第一次正確設定 → 產生無 $ 雜湊、自動產生 SESSION_SECRET 與 ALLOWED_ORIGIN
+    answers_first = iter(["first-synthetic-pw", "first-synthetic-pw"])
+    ok_1, _msg_1 = configure_env_file(env_file, read_password=lambda _: next(answers_first))
+    assert ok_1
+    lines_1 = env_file.read_text(encoding="utf-8").splitlines()
+    hash_lines_1 = [line for line in lines_1 if line.startswith("WEB_PASSWORD_HASH=")]
+    secret_lines_1 = [line for line in lines_1 if line.startswith("SESSION_SECRET=")]
+    assert len(hash_lines_1) == 1
+    assert len(secret_lines_1) == 1
+    assert "$" not in hash_lines_1[0]
+    assert verify_password("first-synthetic-pw", hash_lines_1[0].split("=", 1)[1])
+
+    # 第二次重複執行（更換密碼）→ 取代舊雜湊、不產生重複設定、保留原 SESSION_SECRET
+    answers_second = iter(["second-synthetic-pw", "second-synthetic-pw"])
+    ok_2, _msg_2 = configure_env_file(env_file, read_password=lambda _: next(answers_second))
+    assert ok_2
+    lines_2 = env_file.read_text(encoding="utf-8").splitlines()
+    hash_lines_2 = [line for line in lines_2 if line.startswith("WEB_PASSWORD_HASH=")]
+    secret_lines_2 = [line for line in lines_2 if line.startswith("SESSION_SECRET=")]
+    origin_lines_2 = [line for line in lines_2 if line.startswith("ALLOWED_ORIGIN=")]
+    assert len(hash_lines_2) == 1
+    assert len(secret_lines_2) == 1
+    assert len(origin_lines_2) == 1
+    assert secret_lines_2[0] == secret_lines_1[0]
+    assert verify_password("second-synthetic-pw", hash_lines_2[0].split("=", 1)[1])
+    assert "API_KEY=synthetic-keep" in lines_2
+
+
+SAFE_TEST_DB_NAME = "golf_ci_test"
+SAFE_TEST_DB_HOSTS = frozenset({"127.0.0.1", "localhost"})
+
+
+def assert_safe_test_admin_db_url(
+    admin_url: str | None,
+    require_db_tests: str | None,
+) -> str:
+    """只允許在 REQUIRE_DB_TESTS=1、本機主機且為專用測試資料庫 golf_ci_test 時重建資料表。"""
+    if require_db_tests != "1":
+        raise RuntimeError("Destructive DB reset refused: REQUIRE_DB_TESTS must be 1")
+    if not admin_url or not admin_url.strip():
+        raise RuntimeError("Destructive DB reset refused: ADMIN_DATABASE_URL must be explicitly set")
+    parsed = make_url(admin_url.strip())
+    if parsed.host not in SAFE_TEST_DB_HOSTS:
+        raise RuntimeError(f"Destructive DB reset refused for non-local host: {parsed.host}")
+    if parsed.database != SAFE_TEST_DB_NAME:
+        raise RuntimeError(
+            f"Destructive DB reset refused for non-test database: {parsed.database}"
+        )
+    return admin_url.strip()
+
+
+def test_destructive_reset_guard_aborts_without_connecting(monkeypatch):
+    connect_mock = MagicMock(side_effect=AssertionError("Must not attempt DB connection"))
+    monkeypatch.setattr("test_step2.psycopg.connect", connect_mock)
+
+    # 1. 未設 REQUIRE_DB_TESTS=1 → 中止不連線
+    monkeypatch.delenv("REQUIRE_DB_TESTS", raising=False)
+    monkeypatch.setenv("ADMIN_DATABASE_URL", "postgresql://postgres:pw@127.0.0.1:5432/golf_ci_test")
+    with pytest.raises(RuntimeError):
+        _reset_raw_events_via_admin()
+    assert connect_mock.call_count == 0
+
+    # 2. 未設 ADMIN_DATABASE_URL（即使設了 DATABASE_URL 也不得退回使用）→ 中止不連線
+    monkeypatch.setenv("REQUIRE_DB_TESTS", "1")
+    monkeypatch.delenv("ADMIN_DATABASE_URL", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://postgres:pw@127.0.0.1:5432/golf_ci_test")
+    with pytest.raises(RuntimeError):
+        _reset_raw_events_via_admin()
+    assert connect_mock.call_count == 0
+
+    # 3. 主機非本機（如遠端 IP 或主機名）→ 中止不連線
+    for bad_host_url in (
+        "postgresql://postgres:pw@198.51.100.5:5432/golf_ci_test",
+        "postgresql://postgres:pw@postgres:5432/golf_ci_test",
+    ):
+        monkeypatch.setenv("ADMIN_DATABASE_URL", bad_host_url)
+        with pytest.raises(RuntimeError):
+            _reset_raw_events_via_admin()
+    assert connect_mock.call_count == 0
+
+    # 4. 資料庫名稱為正式庫 golf → 中止不連線
+    monkeypatch.setenv("ADMIN_DATABASE_URL", "postgresql://postgres:pw@127.0.0.1:5432/golf")
+    with pytest.raises(RuntimeError):
+        _reset_raw_events_via_admin()
+    assert connect_mock.call_count == 0
+
+    # 5. 合法條件（REQUIRE_DB_TESTS=1 + localhost/127.0.0.1 + golf_ci_test）可通過檢查
+    assert (
+        assert_safe_test_admin_db_url(
+            "postgresql://postgres:pw@localhost:5432/golf_ci_test",
+            "1",
+        )
+        == "postgresql://postgres:pw@localhost:5432/golf_ci_test"
+    )
+
+
 def _db_tests_enabled() -> bool:
-    return bool(os.getenv("DATABASE_URL")) or os.getenv("REQUIRE_DB_TESTS") == "1"
+    return os.getenv("REQUIRE_DB_TESTS") == "1"
 
 
 def _require_db_url() -> str:
@@ -253,13 +455,12 @@ def _require_db_url() -> str:
     return url
 
 
-def _admin_url_or_db() -> str:
-    return os.getenv("ADMIN_DATABASE_URL", "").strip() or _require_db_url()
-
-
 def _reset_raw_events_via_admin():
-    """測試前以管理連線重建空表（因 raw_events 禁止 DELETE/TRUNCATE）。"""
-    admin_url = _admin_url_or_db()
+    """僅於測試專用本機資料庫 golf_ci_test 重建空表（嚴格防呆，絕不退回 DATABASE_URL）。"""
+    admin_url = assert_safe_test_admin_db_url(
+        os.getenv("ADMIN_DATABASE_URL"),
+        os.getenv("REQUIRE_DB_TESTS"),
+    )
     migration = Path(__file__).resolve().parent / "migrations/001_raw_events.sql"
     with psycopg.connect(admin_url, autocommit=True) as conn:
         conn.execute("DROP TABLE IF EXISTS raw_events CASCADE")
@@ -477,7 +678,11 @@ def test_db_append_only_blocks_update_delete_truncate(configured_auth):
     assert resp.status_code == 200
 
     # 應用帳號（golf_app）與管理帳號皆不得 UPDATE / DELETE / TRUNCATE
-    for target_url in {_require_db_url(), _admin_url_or_db()}:
+    admin_url = assert_safe_test_admin_db_url(
+        os.getenv("ADMIN_DATABASE_URL"),
+        os.getenv("REQUIRE_DB_TESTS"),
+    )
+    for target_url in {_require_db_url(), admin_url}:
         engine = create_engine(make_url(target_url).set(drivername="postgresql+psycopg"))
         try:
             for sql in (

@@ -3,6 +3,8 @@ import type { TapRecord, TapRecordStore, UploadStateRecord } from "./storage.mjs
 export declare const MAX_BATCH_SIZE: number;
 export declare const BASE_RETRY_DELAY_MS: number;
 export declare const MAX_RETRY_DELAY_MS: number;
+export declare const UPLOAD_TIMEOUT_MS: number;
+export declare const LOGIN_TIMEOUT_MS: number;
 
 export type SyncStatus = "idle" | "syncing" | "needs_login" | "retrying" | "offline";
 export type AuthStatus = "unknown" | "authenticated" | "unauthenticated";
@@ -13,6 +15,18 @@ export interface UploaderState {
   notice: string | null;
   uploadStates: Record<number, UploadStateRecord>;
 }
+
+export declare function fetchWithTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  options: {
+    timeoutMs: number;
+    controller?: AbortController;
+    setTimer?: (fn: () => void, ms: number) => unknown;
+    clearTimer?: (handle: unknown) => void;
+  },
+): Promise<Response>;
 
 export declare function buildUploadEventPayload(record: TapRecord): Record<string, unknown>;
 export declare function extractConfirmedSeqs(
@@ -28,6 +42,7 @@ export declare class EventUploader {
     fetchImpl?: typeof fetch;
     isOnline?: () => boolean;
     now?: () => number;
+    uploadTimeoutMs?: number;
     setTimer?: (fn: () => void, ms: number) => unknown;
     clearTimer?: (handle: unknown) => void;
     onUpdate?: (snapshot: UploaderState) => void;
@@ -35,7 +50,8 @@ export declare class EventUploader {
 
   getState(): UploaderState;
   refreshStates(): Promise<void>;
-  triggerSync(): Promise<void>;
+  triggerSync(options?: { abortInFlight?: boolean }): Promise<void>;
+  retryFailed(seqs?: number[]): Promise<void>;
   syncNow(): Promise<void>;
   onLoginSuccess(): Promise<void>;
   onLoggedOut(): void;

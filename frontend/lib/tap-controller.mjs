@@ -105,6 +105,7 @@ export class TapController {
     this.state = {
       status: "idle",
       isLoaded: false,
+      loadError: false,
       isBusySaving: false,
       records: [],
       totalCount: 0,
@@ -139,6 +140,7 @@ export class TapController {
       this.state = {
         ...this.state,
         isLoaded: true,
+        loadError: false,
         records: [...records],
         totalCount: records.length,
         uploadStates: { ...uploadStates },
@@ -155,6 +157,7 @@ export class TapController {
       this.state = {
         ...this.state,
         isLoaded: true,
+        loadError: true,
         banner: {
           kind: "error",
           code: classified.code === "STORAGE_FAILED" ? fallback.code : classified.code,

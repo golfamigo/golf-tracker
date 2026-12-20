@@ -362,6 +362,52 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
       });
     },
 
+    async resetFailedUploadStates(seqs) {
+      const targetSet = Array.isArray(seqs) && seqs.length > 0 ? new Set(seqs.map(Number)) : null;
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(UPLOAD_STATE_STORE, "readwrite");
+        const uploadStore = tx.objectStore(UPLOAD_STATE_STORE);
+        let resetCount = 0;
+        let settled = false;
+        const fail = (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err ?? new Error("Failed to reset failed upload states"));
+          }
+        };
+        tx.oncomplete = () => {
+          if (!settled) {
+            settled = true;
+            resolve(resetCount);
+          }
+        };
+        tx.onerror = () => fail(tx.error);
+        tx.onabort = () => fail(tx.error);
+
+        const getAllReq = uploadStore.getAll();
+        getAllReq.onerror = () => fail(getAllReq.error);
+        getAllReq.onsuccess = () => {
+          const rows = Array.isArray(getAllReq.result) ? getAllReq.result : [];
+          for (const row of rows) {
+            if (row.status !== "failed") {
+              continue;
+            }
+            if (targetSet && !targetSet.has(Number(row.seq))) {
+              continue;
+            }
+            resetCount += 1;
+            const putReq = uploadStore.put({
+              seq: Number(row.seq),
+              device_id: row.device_id,
+              status: "pending",
+            });
+            putReq.onerror = () => fail(putReq.error);
+          }
+        };
+      });
+    },
+
     async append(draft) {
       validateDraftRecord(draft);
       const db = await openDb();
@@ -505,6 +551,25 @@ export function createMemoryTapStore(backingRows = [], options = {}) {
           error_message: item.error_message,
         });
       }
+    },
+    async resetFailedUploadStates(seqs) {
+      const targetSet = Array.isArray(seqs) && seqs.length > 0 ? new Set(seqs.map(Number)) : null;
+      let count = 0;
+      for (const [seq, value] of uploadStates.entries()) {
+        if (value.status !== "failed") {
+          continue;
+        }
+        if (targetSet && !targetSet.has(Number(seq))) {
+          continue;
+        }
+        count += 1;
+        uploadStates.set(Number(seq), {
+          seq: Number(seq),
+          device_id: value.device_id,
+          status: "pending",
+        });
+      }
+      return count;
     },
     async append(draft) {
       validateDraftRecord(draft);

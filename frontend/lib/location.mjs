@@ -138,19 +138,11 @@ export class LocationTracker {
           }
           const status = mapGeolocationError(error);
           this.lastErrorStatus = status;
-          this._clearExpiryTimer();
           if (status === "permission_denied") {
             this.lastPosition = null;
-            this._emit({
-              kind: "warning",
-              text: "未開啟定位權限，刷標籤時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
-            });
-          } else {
-            this._emit({
-              kind: "waiting",
-              text: "目前定位訊號不足，刷標籤仍會立刻存檔並標記為「無定位」。",
-            });
           }
+          // 錯誤處理改走同一個 refreshNotice()，確保 10 秒內仍有效的舊位置提示與實際存檔一致
+          this.refreshNotice();
         },
         {
           enableHighAccuracy: true,

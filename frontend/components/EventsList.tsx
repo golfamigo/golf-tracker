@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { formatAccuracyMeters } from "../lib/location.mjs";
+import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 
 interface ServerEventItem {
   id: number;
@@ -125,12 +126,17 @@ export default function EventsList() {
     setLoginBusy(true);
     setLoginError(null);
     try {
-      const response = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
+      const response = await fetchWithTimeout(
+        fetch,
+        "/api/v1/auth/login",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        },
+        { timeoutMs: LOGIN_TIMEOUT_MS },
+      );
       if (response.status === 200) {
         setPassword("");
         await loadPage(null, false);
@@ -145,8 +151,13 @@ export default function EventsList() {
         return;
       }
       setLoginError("登入服務暫時無法使用。");
-    } catch {
-      setLoginError("無法連線至伺服器，請稍後再試。");
+    } catch (error) {
+      const isTimeout =
+        typeof error === "object" &&
+        error !== null &&
+        "name" in error &&
+        error.name === "TimeoutError";
+      setLoginError(isTimeout ? "登入連線逾時，請稍後再試。" : "無法連線至伺服器，請稍後再試。");
     } finally {
       setLoginBusy(false);
     }

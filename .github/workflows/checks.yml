@@ -13,13 +13,13 @@ jobs:
       postgres:
         image: postgis/postgis:17-3.5
         env:
-          POSTGRES_DB: golf
+          POSTGRES_DB: golf_ci_test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci_postgres_password
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d golf"
+          --health-cmd "pg_isready -U postgres -d golf_ci_test"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 20
@@ -51,8 +51,8 @@ jobs:
           docker compose config --quiet
       - name: Run backend tests with temporary PostGIS
         env:
-          ADMIN_DATABASE_URL: postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf
-          DATABASE_URL: postgresql://golf_app:ci_app_password@127.0.0.1:5432/golf
+          ADMIN_DATABASE_URL: postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf_ci_test
+          DATABASE_URL: postgresql://golf_app:ci_app_password@127.0.0.1:5432/golf_ci_test
           REQUIRE_DB_TESTS: "1"
         run: |
           python3 -m venv .ci-backend-venv
@@ -61,7 +61,7 @@ jobs:
           from pathlib import Path
           import psycopg
 
-          admin_url = "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf"
+          admin_url = "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf_ci_test"
           migration_sql = Path("backend/migrations/001_raw_events.sql").read_text(encoding="utf-8")
           with psycopg.connect(admin_url, autocommit=True) as conn:
               conn.execute(
@@ -70,7 +70,7 @@ jobs:
                   "CREATE ROLE golf_app LOGIN PASSWORD 'ci_app_password'; "
                   "END IF; END $$;"
               )
-              conn.execute("GRANT CONNECT ON DATABASE golf TO golf_app;")
+              conn.execute("GRANT CONNECT ON DATABASE golf_ci_test TO golf_app;")
               conn.execute("GRANT USAGE ON SCHEMA public TO golf_app;")
               conn.execute(migration_sql)
           PY

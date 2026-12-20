@@ -72,6 +72,14 @@ def _parse_int(value: Any, name: str, *, allow_null: bool) -> int | None:
     return value
 
 
+def _ensure_valid_utf8(value: str, name: str) -> str:
+    try:
+        value.encode("utf-8", errors="strict")
+    except UnicodeEncodeError as exc:
+        raise ValidationError(f"{name} contains invalid Unicode surrogate") from exc
+    return value
+
+
 def _parse_float(
     value: Any,
     name: str,
@@ -83,7 +91,10 @@ def _parse_float(
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValidationError(f"{name} must be a number or null")
-    num = float(value)
+    try:
+        num = float(value)
+    except OverflowError as exc:
+        raise ValidationError(f"{name} out of float range") from exc
     if not math.isfinite(num):
         raise ValidationError(f"{name} must be finite")
     if min_val is not None and num < min_val:
@@ -131,7 +142,7 @@ def format_utc_time(value: datetime | None) -> str | None:
 def parse_device_id(value: Any) -> str:
     if not isinstance(value, str) or not value or not DEVICE_ID_RE.match(value):
         raise ValidationError("device_id must be a non-empty single-line string")
-    return value
+    return _ensure_valid_utf8(value, "device_id")
 
 
 def parse_tag_uid(value: Any) -> str:

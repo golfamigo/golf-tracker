@@ -49,6 +49,7 @@ export interface TapRecordStore {
       error_message: string;
     }>,
   ) => Promise<void>;
+  readonly resetFailedUploadStates?: (seqs?: number[]) => Promise<number>;
 }
 
 export declare function generatePhoneDeviceId(uuidFn?: () => string): string;

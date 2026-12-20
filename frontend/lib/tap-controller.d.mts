@@ -14,6 +14,7 @@ export interface FeedbackBanner {
 export interface TapControllerState {
   status: ScanStatus;
   isLoaded: boolean;
+  loadError: boolean;
   isBusySaving: boolean;
   records: TapRecord[];
   totalCount: number;

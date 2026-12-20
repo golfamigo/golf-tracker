@@ -12,7 +12,7 @@
   - `/health`、`/docs`、`/redoc`、`/openapi.json` 不對外公開（`/docs`、`/redoc`、`/openapi.json` 已於 FastAPI 關閉；`/health` 不由 Nginx 轉發給 `golf-api`，仍由前端回 404）。
   - `postgres:5432` 維持僅連內部網路 `golf-tracker_database`，不發佈任何主機 port。
 - **密碼與密鑰處理紅線**：
-  - 網頁密碼由**產品負責人直接在自己的終端機以隱藏輸入設定**（使用 `backend/hash_password.py` 產生 `scrypt` 雜湊寫入 `.env` 的 `WEB_PASSWORD_HASH`）；**AI agent 絕不得經手、顯示、傳遞或記錄明文密碼、雜湊或 `.env` 值**。
+  - 網頁密碼由**產品負責人直接在自己的終端機以隱藏輸入設定**（於上傳新版 `backend/` 後，執行一行 `python3 /opt/apps/golf-tracker/backend/set_web_auth.py` 並輸入兩次密碼，產生**不含 `$` 符號**之冒號分隔 `scrypt` 雜湊寫入 `.env` 的 `WEB_PASSWORD_HASH`，避免 Docker Compose 讀取 `.env` 時觸發變數展開）；**AI agent 絕不得經手、顯示、傳遞或記錄明文密碼、雜湊或 `.env` 值**。
   - 網頁密碼（`WEB_PASSWORD_HASH`）與硬體金鑰（`API_KEY`）完全分開。
 
 ---
@@ -24,14 +24,17 @@
 ```sh
 cd /opt/apps/golf-tracker
 TS=$(date +%Y%m%d-%H%M%S)
-mkdir -p /opt/apps/golf-tracker/backups/db /opt/apps/golf-tracker/backups/env /opt/apps/golf-tracker/backups/src
-chmod 700 /opt/apps/golf-tracker/backups /opt/apps/golf-tracker/backups/db /opt/apps/golf-tracker/backups/env
+mkdir -p /opt/apps/golf-tracker/backups/pre-migration /opt/apps/golf-tracker/backups/daily /opt/apps/golf-tracker/backups/env /opt/apps/golf-tracker/backups/src
+chmod 700 /opt/apps/golf-tracker/backups /opt/apps/golf-tracker/backups/pre-migration /opt/apps/golf-tracker/backups/daily /opt/apps/golf-tracker/backups/env
 
-# 1. 資料庫完整邏輯備份（權限 600）
-docker compose exec -T postgres pg_dump -U postgres -d golf --format=custom --compress=9 \
-  > "/opt/apps/golf-tracker/backups/db/golf-pre-step2-${TS}.dump"
-chmod 600 "/opt/apps/golf-tracker/backups/db/golf-pre-step2-${TS}.dump"
-ls -lh "/opt/apps/golf-tracker/backups/db/golf-pre-step2-${TS}.dump"
+# 1. 遷移前資料庫完整邏輯備份（獨立存放於 pre-migration/，與每日備份分離、權限 600）
+PRE_TMP="/opt/apps/golf-tracker/backups/pre-migration/.golf-pre-step2-${TS}.dump.tmp"
+PRE_OUT="/opt/apps/golf-tracker/backups/pre-migration/golf-pre-step2-${TS}.dump"
+docker compose exec -T postgres pg_dump -U postgres -d golf --format=custom --compress=9 > "$PRE_TMP"
+test -s "$PRE_TMP"
+chmod 600 "$PRE_TMP"
+mv "$PRE_TMP" "$PRE_OUT"
+ls -lh "$PRE_OUT"
 
 # 2. 備份 .env（維持權限 600，不顯示內容）
 cp -p /opt/apps/golf-tracker/.env "/opt/apps/golf-tracker/backups/env/env-${TS}.bak"
@@ -57,28 +60,7 @@ tar --exclude='frontend/node_modules' --exclude='frontend/.next' --exclude='back
 
 ---
 
-## 3. 網頁密碼與 Session 密鑰設定（由產品負責人於自己終端機執行）
-
-由產品負責人親自透過 `ssh vps` 在自己終端機操作（agent 不參與輸入或檢視輸出）：
-
-1. 產生隨機 `SESSION_SECRET`（至少 32 bytes hex）並附加至 `/opt/apps/golf-tracker/.env`：
-   ```sh
-   # 產品負責人於自己終端機執行
-   python3 -c 'import secrets; print("SESSION_SECRET=" + secrets.token_hex(32))' >> /opt/apps/golf-tracker/.env
-   ```
-2. 以隱藏輸入執行 `hash_password.py`（密碼不回顯於螢幕與 shell 歷史）產生 `WEB_PASSWORD_HASH` 並寫入 `/opt/apps/golf-tracker/.env`：
-   ```sh
-   # 產品負責人於自己終端機執行（輸入密碼時畫面不顯示）
-   HASH=$(python3 /opt/apps/golf-tracker/backend/hash_password.py)
-   printf 'WEB_PASSWORD_HASH=%s\nALLOWED_ORIGIN=https://golf.fatelie.com\n' "$HASH" >> /opt/apps/golf-tracker/.env
-   unset HASH
-   chmod 600 /opt/apps/golf-tracker/.env
-   ```
-3. 確認 `API_KEY` 與 `WEB_PASSWORD_HASH` 分開存在且 `.env` 權限仍為 `600`（不列印檔案內容）。
-
----
-
-## 4. 上傳程式碼、套用編號 SQL 遷移與更新前後端容器
+## 3. 上傳程式碼（先放妥新版 `backend/set_web_auth.py` 與遷移檔）
 
 1. **在本機**從已合併 `main` 的核准提交打包 `docker-compose.yml`、`backend/`、`frontend/`（僅 Git 已追蹤檔案）：
    ```sh
@@ -91,6 +73,7 @@ tar --exclude='frontend/node_modules' --exclude='frontend/.next' --exclude='back
    rm -rf release.new
    mkdir -p release.new
    tar -xzf /tmp/step2-release.tar.gz -C release.new
+   test -f release.new/backend/set_web_auth.py
    test -f release.new/backend/migrations/001_raw_events.sql
    test -f release.new/frontend/public/sw.js
    rm -rf backend.prev frontend.prev
@@ -102,13 +85,28 @@ tar --exclude='frontend/node_modules' --exclude='frontend/.next' --exclude='back
    mv release.new/docker-compose.yml compose.yml
    rm -rf release.new /tmp/step2-release.tar.gz
    ```
-3. **套用編號 SQL 遷移 `001_raw_events.sql`**（以 `postgres` 管理帳號執行，不動既有資料；自動確認 `golf_app` 對 `raw_events` 僅有 `SELECT, INSERT` 並啟用 `UPDATE/DELETE/TRUNCATE` 阻擋觸發器）：
+
+---
+
+## 4. 網頁密碼設定（由產品負責人於自己終端機一行完成）、遷移與啟動容器
+
+1. **由產品負責人親自透過 `ssh vps` 在自己終端機執行這一行**（agent 不參與輸入或檢視輸出）：
+   ```sh
+   # 產品負責人於自己終端機執行（輸入兩次密碼，畫面不顯示）
+   python3 /opt/apps/golf-tracker/backend/set_web_auth.py
+   ```
+   - 腳本特性：
+     - 隱藏輸入密碼兩次；若空白、兩次不一致或雜湊失敗，會印出錯誤並**完全不動 `.env`**。
+     - 產出的 `WEB_PASSWORD_HASH` 以冒號分隔（`scrypt:16384:8:1:<salt>:<hash>`），**完全不含 `$`**，不會被 Docker Compose 當成環境變數展開。
+     - 若 `.env` 尚未設定 `SESSION_SECRET` 或 `ALLOWED_ORIGIN`，自動補齊（`SESSION_SECRET` 僅在缺少時產生，已存在則保留不覆寫）；若未來要更換網頁密碼，重跑同一行指令即可原地替換 `WEB_PASSWORD_HASH` 而不重複寫入，全程維持 `.env` 權限 `600` 且絕不印出密碼、雜湊或密鑰。
+   - 確認 `API_KEY` 與 `WEB_PASSWORD_HASH` 分開存在且 `.env` 權限仍為 `600`（不列印檔案內容）。
+2. **套用編號 SQL 遷移 `001_raw_events.sql`**（以 `postgres` 管理帳號執行，不動既有資料；自動確認 `golf_app` 對 `raw_events` 僅有 `SELECT, INSERT` 並啟用 `UPDATE/DELETE/TRUNCATE` 阻擋觸發器）：
    ```sh
    cd /opt/apps/golf-tracker
    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d golf \
      < /opt/apps/golf-tracker/backend/migrations/001_raw_events.sql
    ```
-4. **僅重建並重啟 `backend` 與 `frontend`**（不動 `postgres`）：
+3. **僅重建並重啟 `backend` 與 `frontend`**（不動 `postgres`）：
    ```sh
    cd /opt/apps/golf-tracker
    docker compose config --quiet
@@ -176,23 +174,37 @@ docker compose -f /opt/apps/proxy/compose.yml exec -T nginx nginx -s reload
 ## 6. 每日資料庫備份（保留 14 份）與暫時庫還原實測
 
 ### 6.1 建立每日備份腳本與排程
-建立 `/opt/apps/golf-tracker/backup_db.sh`（權限 `700`，只產出壓縮 dump 並自動清理第 15 份以後舊檔）：
+建立 `/opt/apps/golf-tracker/backup_db.sh`（權限 `700`）：
+- 每日備份獨立寫入 `/opt/apps/golf-tracker/backups/daily/golf-daily-<TS>.dump`，與 `/opt/apps/golf-tracker/backups/pre-migration/` 的遷移前備份完全隔離，**絕不會誤刪遷移前備份**。
+- 先寫入暫存檔並確認 `pg_dump` 成功且檔案非空（`test -s`），再設為權限 `600` 並原子更名；失敗時自動刪除殘留暫存檔且不執行舊檔清理。
 
 ```sh
 #!/usr/bin/env bash
 set -euo pipefail
-BACKUP_DIR="/opt/apps/golf-tracker/backups/db"
+BACKUP_DIR="/opt/apps/golf-tracker/backups/daily"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 TS=$(date +%Y%m%d-%H%M%S)
-OUT="${BACKUP_DIR}/golf-${TS}.dump"
+TMP="${BACKUP_DIR}/.golf-daily-${TS}.dump.tmp"
+OUT="${BACKUP_DIR}/golf-daily-${TS}.dump"
+
+cleanup() {
+  rm -f "$TMP"
+}
+trap cleanup EXIT
 
 docker compose -f /opt/apps/golf-tracker/compose.yml exec -T postgres \
-  pg_dump -U postgres -d golf --format=custom --compress=9 > "$OUT"
-chmod 600 "$OUT"
+  pg_dump -U postgres -d golf --format=custom --compress=9 > "$TMP"
 
-# 僅保留最新 14 份每日備份
-ls -1t "${BACKUP_DIR}"/golf-*.dump | tail -n +15 | xargs -r rm -f
+test -s "$TMP"
+chmod 600 "$TMP"
+mv "$TMP" "$OUT"
+
+# 僅針對 daily/ 內的 golf-daily-*.dump 保留最新 14 份，絕不動 pre-migration/
+mapfile -t DAILY_FILES < <(ls -1t "${BACKUP_DIR}"/golf-daily-*.dump 2>/dev/null || true)
+if (( ${#DAILY_FILES[@]} > 14 )); then
+  rm -f -- "${DAILY_FILES[@]:14}"
+fi
 ```
 
 於 `ubuntu` crontab 新增每日 `02:30` 排程（保留既有 certbot 續期排程）：
@@ -205,7 +217,7 @@ ls -1t "${BACKUP_DIR}"/golf-*.dump | tail -n +15 | xargs -r rm -f
 
 ```sh
 /opt/apps/golf-tracker/backup_db.sh
-LATEST_DUMP=$(ls -1t /opt/apps/golf-tracker/backups/db/golf-*.dump | head -n 1)
+LATEST_DUMP=$(ls -1t /opt/apps/golf-tracker/backups/daily/golf-daily-*.dump | head -n 1)
 
 docker compose -f /opt/apps/golf-tracker/compose.yml exec -T postgres \
   psql -v ON_ERROR_STOP=1 -U postgres -d postgres \

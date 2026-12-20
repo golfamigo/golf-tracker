@@ -101,7 +101,7 @@ async def auth_login(request: Request):
         return JSONResponse({"detail": "invalid request body"}, status_code=400)
     try:
         payload = json.loads(raw_body.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
         return JSONResponse({"detail": "invalid request body"}, status_code=400)
 
     if (
@@ -110,6 +110,10 @@ async def auth_login(request: Request):
         or not isinstance(payload["password"], str)
         or not (1 <= len(payload["password"]) <= 256)
     ):
+        return JSONResponse({"detail": "invalid request body"}, status_code=400)
+    try:
+        payload["password"].encode("utf-8", errors="strict")
+    except UnicodeEncodeError:
         return JSONResponse({"detail": "invalid request body"}, status_code=400)
 
     if not verify_password(payload["password"], password_hash):
@@ -177,7 +181,7 @@ async def post_events(request: Request):
     try:
         payload = json.loads(raw_body.decode("utf-8"))
         device_id, events = parse_event_batch(payload)
-    except (UnicodeDecodeError, json.JSONDecodeError, ValidationError):
+    except (UnicodeDecodeError, json.JSONDecodeError, ValidationError, ValueError, OverflowError):
         return JSONResponse({"detail": "invalid batch"}, status_code=400)
 
     url = os.getenv("DATABASE_URL", "").strip()

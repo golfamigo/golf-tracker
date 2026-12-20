@@ -1,6 +1,55 @@
 export const MAX_BATCH_SIZE = 100;
 export const BASE_RETRY_DELAY_MS = 2_000;
 export const MAX_RETRY_DELAY_MS = 60_000;
+export const UPLOAD_TIMEOUT_MS = 20_000;
+export const LOGIN_TIMEOUT_MS = 15_000;
+
+/**
+ * 帶逾時與外部中止支援的 fetch 包裝（供上傳與登入共用）。
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {string} url
+ * @param {RequestInit} init
+ * @param {{
+ *   timeoutMs: number,
+ *   controller?: AbortController,
+ *   setTimer?: (fn: () => void, ms: number) => any,
+ *   clearTimer?: (handle: any) => void,
+ * }} options
+ */
+export async function fetchWithTimeout(fetchImpl, url, init, options) {
+  const controller = options.controller ?? new AbortController();
+  const setTimer = options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
+  const clearTimer = options.clearTimer ?? ((handle) => globalThis.clearTimeout(handle));
+  let timedOut = false;
+
+  const timer = setTimer(() => {
+    timedOut = true;
+    try {
+      controller.abort();
+    } catch {
+      // Ignore abort errors on timeout.
+    }
+  }, options.timeoutMs);
+
+  try {
+    return await fetchImpl(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (timedOut) {
+      throw Object.assign(new Error("Request timed out"), { name: "TimeoutError" });
+    }
+    throw error;
+  } finally {
+    try {
+      clearTimer(timer);
+    } catch {
+      // Ignore timer cleanup errors.
+    }
+  }
+}
 
 /**
  * 將本機 tap_records 轉成符合 shared/event_schema.json 的事件 payload。
@@ -83,9 +132,10 @@ export function computeRetryDelayMs(attempt) {
 
 /**
  * 第 2 步手機端自動補傳引擎：
+ * - 上傳請求具 20 秒逾時，逾時視為可重試；online 與手動補傳可中止卡住的請求並重送。
  * - 按 device_id 分組、每批依 seq 由小到大送出（最多 100 筆）。
  * - 只把本次送出且在合法 ACK 內的鍵標記已上傳。
- * - 400/409 拆小批次隔離問題筆，其餘照常上傳，問題筆保留並標示。
+ * - 400/409 拆小批次隔離問題筆，問題筆保留並可由使用者觸發重試（不動原始紀錄）。
  * - 401 標記「請重新登入」並停止自動重試，待登入後自動續傳。
  * - 503/網路錯誤以指數退避自動重試；絕不阻擋刷卡落盤。
  */
@@ -96,6 +146,7 @@ export class EventUploader {
    *   fetchImpl?: typeof fetch,
    *   isOnline?: () => boolean,
    *   now?: () => number,
+   *   uploadTimeoutMs?: number,
    *   setTimer?: (fn: () => void, ms: number) => any,
    *   clearTimer?: (handle: any) => void,
    *   onUpdate?: (snapshot: any) => void,
@@ -110,12 +161,15 @@ export class EventUploader {
       deps.isOnline ??
       (() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
     this.now = deps.now ?? (() => Date.now());
+    this.uploadTimeoutMs = deps.uploadTimeoutMs ?? UPLOAD_TIMEOUT_MS;
     this.setTimer = deps.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
     this.clearTimer = deps.clearTimer ?? ((handle) => globalThis.clearTimeout(handle));
     this.onUpdate = deps.onUpdate ?? null;
 
     this._syncing = false;
     this._activeSyncPromise = null;
+    this._activeAbortController = null;
+    this._abortedForRestart = false;
     this._rerunRequested = false;
     this._retryAttempt = 0;
     this._retryTimer = null;
@@ -147,12 +201,47 @@ export class EventUploader {
     }
   }
 
-  triggerSync() {
+  /**
+   * 觸發補傳。若傳入 { abortInFlight: true }（例如 online 恢復或使用者按「立即補傳」），
+   * 會立即中止目前可能卡住的請求並重新送出。
+   *
+   * @param {{ abortInFlight?: boolean }} [options]
+   */
+  triggerSync(options = {}) {
     if (this._destroyed) {
       return Promise.resolve();
     }
     this._clearRetryTimer();
+    if (options.abortInFlight && this._syncing) {
+      this._retryAttempt = 0;
+      this._rerunRequested = true;
+      this._abortedForRestart = true;
+      if (this._activeAbortController) {
+        try {
+          this._activeAbortController.abort();
+        } catch {
+          // Ignore abort errors.
+        }
+      }
+      return this._activeSyncPromise ?? this.syncNow();
+    }
     return this.syncNow();
+  }
+
+  /**
+   * 將標記為異常（failed）的紀錄狀態重設為待上傳並重新送出，絕不改動原始 tap_records。
+   *
+   * @param {number[]} [seqs]
+   */
+  async retryFailed(seqs) {
+    if (this._destroyed) {
+      return;
+    }
+    if (typeof this.store.resetFailedUploadStates === "function") {
+      await this.store.resetFailedUploadStates(seqs);
+      await this.refreshStates();
+    }
+    return this.triggerSync({ abortInFlight: true });
   }
 
   onLoginSuccess() {
@@ -165,11 +254,18 @@ export class EventUploader {
       notice: null,
     };
     this._emit();
-    return this.syncNow();
+    return this.triggerSync({ abortInFlight: true });
   }
 
   onLoggedOut() {
     this._clearRetryTimer();
+    if (this._activeAbortController) {
+      try {
+        this._activeAbortController.abort();
+      } catch {
+        // Ignore abort errors.
+      }
+    }
     this.state = {
       ...this.state,
       authStatus: "unauthenticated",
@@ -182,6 +278,14 @@ export class EventUploader {
   destroy() {
     this._destroyed = true;
     this._clearRetryTimer();
+    if (this._activeAbortController) {
+      try {
+        this._activeAbortController.abort();
+      } catch {
+        // Ignore abort errors.
+      }
+      this._activeAbortController = null;
+    }
   }
 
   syncNow() {
@@ -208,6 +312,7 @@ export class EventUploader {
   async _runSyncLoop() {
     do {
       this._rerunRequested = false;
+      this._abortedForRestart = false;
       await this._runSingleSyncPass();
     } while (
       this._rerunRequested &&
@@ -261,7 +366,6 @@ export class EventUploader {
         return;
       }
 
-      // 為舊版（第 1 步）尚未綁定 device_id 的紀錄補綁裝置識別碼（不動 tap_records）
       const unboundSeqs = pending
         .filter((rec) => !uploadStates[rec.seq]?.device_id)
         .map((rec) => rec.seq);
@@ -276,7 +380,6 @@ export class EventUploader {
         }
       }
 
-      // 依綁定的 device_id 分組，各組嚴格依 seq 由小到大送出，每批最多 100 筆
       /** @type {Map<string, any[]>} */
       const groups = new Map();
       for (const rec of pending) {
@@ -297,12 +400,17 @@ export class EventUploader {
 
       let needsLogin = false;
       let hadTransientFailure = false;
+      let restarted = false;
 
       for (const [deviceId, groupRecords] of groups.entries()) {
         groupRecords.sort((a, b) => Number(a.seq) - Number(b.seq));
         for (let offset = 0; offset < groupRecords.length; offset += MAX_BATCH_SIZE) {
           const chunk = groupRecords.slice(offset, offset + MAX_BATCH_SIZE);
           const result = await this._uploadChunk(deviceId, chunk, uploadStates);
+          if (result === "restarted") {
+            restarted = true;
+            break;
+          }
           if (result === "needs_login") {
             needsLogin = true;
             break;
@@ -312,9 +420,13 @@ export class EventUploader {
             break;
           }
         }
-        if (needsLogin || hadTransientFailure) {
+        if (restarted || needsLogin || hadTransientFailure) {
           break;
         }
+      }
+
+      if (restarted) {
+        return;
       }
 
       if (needsLogin) {
@@ -355,6 +467,9 @@ export class EventUploader {
       };
       this._emit();
     } catch {
+      if (this._abortedForRestart) {
+        return;
+      }
       this._retryAttempt += 1;
       const delayMs = computeRetryDelayMs(this._retryAttempt);
       this.state = {
@@ -371,7 +486,7 @@ export class EventUploader {
    * @param {string} deviceId
    * @param {any[]} chunk
    * @param {Record<number, any>} uploadStates
-   * @returns {Promise<"ok" | "needs_login" | "retryable_error">}
+   * @returns {Promise<"ok" | "needs_login" | "retryable_error" | "restarted">}
    */
   async _uploadChunk(deviceId, chunk, uploadStates) {
     const submittedSeqs = new Set(chunk.map((item) => Number(item.seq)));
@@ -380,18 +495,38 @@ export class EventUploader {
       events: chunk.map(buildUploadEventPayload),
     };
 
+    const controller = new AbortController();
+    this._activeAbortController = controller;
+
     let response;
     try {
-      response = await this.fetchImpl("/api/v1/events", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
+      response = await fetchWithTimeout(
+        this.fetchImpl,
+        "/api/v1/events",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+        {
+          timeoutMs: this.uploadTimeoutMs,
+          controller,
+          setTimer: this.setTimer,
+          clearTimer: this.clearTimer,
+        },
+      );
     } catch {
+      if (this._abortedForRestart) {
+        return "restarted";
+      }
       return "retryable_error";
+    } finally {
+      if (this._activeAbortController === controller) {
+        this._activeAbortController = null;
+      }
     }
 
     if (response.status === 401) {
@@ -431,7 +566,6 @@ export class EventUploader {
         this._emit();
       }
 
-      // 若伺服器未把本批全部送出鍵都納入 ACK，缺漏的筆維持待上傳並排程重試
       if (confirmedSeqs.length < submittedSeqs.size) {
         return "retryable_error";
       }

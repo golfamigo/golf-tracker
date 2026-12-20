@@ -15,25 +15,42 @@ SCRYPT_P = 1
 SCRYPT_DKLEN = 32
 
 
+def _const_eq(left: str, right: str) -> bool:
+    """安全常數時間字串比對：將字串轉為 UTF-8 位元組，避免非 ASCII 字元觸發 TypeError。"""
+    try:
+        return hmac.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
+    except UnicodeEncodeError:
+        return False
+
+
 def hash_password(password: str, salt: bytes | None = None) -> str:
     if not isinstance(password, str) or not password:
         raise ValueError("Password must be a non-empty string")
+    try:
+        password_bytes = password.encode("utf-8", errors="strict")
+    except UnicodeEncodeError as exc:
+        raise ValueError("Password contains invalid Unicode characters") from exc
     actual_salt = salt if salt is not None else secrets.token_bytes(16)
     derived = hashlib.scrypt(
-        password.encode("utf-8"),
+        password_bytes,
         salt=actual_salt,
         n=SCRYPT_N,
         r=SCRYPT_R,
         p=SCRYPT_P,
         dklen=SCRYPT_DKLEN,
     )
-    return f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${actual_salt.hex()}${derived.hex()}"
+    # 使用冒號分隔，完全不含 $，避免 Docker Compose .env 變數展開誤清雜湊
+    return f"scrypt:{SCRYPT_N}:{SCRYPT_R}:{SCRYPT_P}:{actual_salt.hex()}:{derived.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
     if not isinstance(password, str) or not password or not isinstance(stored_hash, str):
         return False
-    parts = stored_hash.strip().split("$")
+    try:
+        password_bytes = password.encode("utf-8", errors="strict")
+    except UnicodeEncodeError:
+        return False
+    parts = stored_hash.strip().split(":")
     if len(parts) != 6 or parts[0] != "scrypt":
         return False
     try:
@@ -48,7 +65,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return False
     try:
         actual = hashlib.scrypt(
-            password.encode("utf-8"),
+            password_bytes,
             salt=salt,
             n=n,
             r=r,
@@ -95,12 +112,13 @@ def verify_session_token(
     if len(parts) != 2:
         return False
     payload_b64, sig_b64 = parts
-    expected_sig = hmac.new(
-        secret.encode("utf-8"),
-        payload_b64.encode("ascii"),
-        hashlib.sha256,
-    ).digest()
     try:
+        payload_b64_bytes = payload_b64.encode("ascii")
+        expected_sig = hmac.new(
+            secret.encode("utf-8"),
+            payload_b64_bytes,
+            hashlib.sha256,
+        ).digest()
         actual_sig = _b64url_decode(sig_b64)
         payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
     except Exception:
@@ -124,13 +142,13 @@ def verify_hardware_api_key(
     if not expected_api_key:
         return False
     if api_key_header is not None:
-        return hmac.compare_digest(api_key_header, expected_api_key)
+        return _const_eq(api_key_header, expected_api_key)
     if authorization_header is not None:
         prefix = "Bearer "
         if authorization_header.startswith(prefix):
             token = authorization_header[len(prefix):]
             if token:
-                return hmac.compare_digest(token, expected_api_key)
+                return _const_eq(token, expected_api_key)
     return False
 
 
@@ -139,7 +157,7 @@ def verify_origin(origin_header: str | None, allowed_origin: str) -> bool:
         return False
     if "\n" in origin_header or "\r" in origin_header:
         return False
-    return hmac.compare_digest(origin_header, allowed_origin.rstrip("/"))
+    return _const_eq(origin_header, allowed_origin.rstrip("/"))
 
 
 class LoginRateLimiter:
