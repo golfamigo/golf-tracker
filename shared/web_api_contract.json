@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "transport": "HTTPS",
   "cache_control": "no-store",
   "cookie": {
@@ -15,12 +15,101 @@
       "Max-Age=7776000"
     ]
   },
-  "csrf": "All state-changing cookie-authenticated requests (login, logout, and cookie-authenticated event uploads) must validate the Origin header against the allowed web origin.",
+  "csrf": "All state-changing cookie-authenticated requests (login, logout, cookie-authenticated event uploads, and all tag binding writes) must validate the Origin header against the allowed web origin.",
   "disabled_endpoints": [
     "/docs",
     "/redoc",
     "/openapi.json"
   ],
+  "tag_rules": {
+    "uid_normalization": "tag_uid is matched case-insensitively against ^(?:[0-9a-fA-F]{2})+$ and stored/returned as uppercase hexadecimal without colons.",
+    "custom_name": "Trimmed leading/trailing whitespace must be 1 to 20 Unicode characters, with no control characters (U+0000-U+001F, U+007F-U+009F, U+2028, U+2029). Stored and returned as plain text.",
+    "penalty_display_name": "罰桿貼紙",
+    "append_only": "Tag bindings are append-only. Latest row per tag_uid determines current state. Submitting identical state does not insert a duplicate row. Hardware API keys (Authorization Bearer / X-API-Key) are rejected with HTTP 401 on all tag endpoints."
+  },
+  "definitions": {
+    "tag_item": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag_uid",
+        "status",
+        "tag_kind",
+        "club_code",
+        "display_name",
+        "club_category",
+        "event_count",
+        "updated_at"
+      ],
+      "properties": {
+        "tag_uid": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "disabled",
+            "unbound"
+          ]
+        },
+        "tag_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "club",
+            "penalty",
+            null
+          ]
+        },
+        "club_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "display_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "club_category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "wood",
+            "hybrid",
+            "iron",
+            "wedge",
+            "putter",
+            null
+          ]
+        },
+        "event_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      }
+    }
+  },
   "endpoints": {
     "login": {
       "method": "POST",
@@ -88,7 +177,7 @@
     "events_list": {
       "method": "GET",
       "path": "/api/v1/events",
-      "auth": "Requires valid web session cookie; unauthenticated requests return HTTP 401.",
+      "auth": "Requires valid web session cookie; hardware API keys and unauthenticated requests return HTTP 401.",
       "ordering": "Newest first, ordered strictly by id DESC.",
       "source_classification": "source is 'phone' if and only if device_id matches api_contract.json device_identity.phone_web.device_id_pattern (^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$); otherwise 'hardware'.",
       "query": {
@@ -148,6 +237,10 @@
                 "utc_time",
                 "uptime_ms",
                 "tag_uid",
+                "tag_name",
+                "tag_kind",
+                "club_category",
+                "tag_disabled",
                 "lat",
                 "lon",
                 "accuracy_m",
@@ -207,6 +300,49 @@
                   "type": "string",
                   "pattern": "^(?:[0-9a-fA-F]{2})+$"
                 },
+                "tag_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 20,
+                  "description": "Current display name of the tag (club name or '罰桿貼紙'); null when unbound."
+                },
+                "tag_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "club",
+                    "penalty",
+                    null
+                  ],
+                  "description": "Current tag type; null when unbound."
+                },
+                "club_category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "wood",
+                    "hybrid",
+                    "iron",
+                    "wedge",
+                    "putter",
+                    null
+                  ],
+                  "description": "Club category when tag_kind is 'club'; null for penalty or unbound."
+                },
+                "tag_disabled": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "true if currently deactivated, false if active, null when unbound."
+                },
                 "lat": {
                   "type": [
                     "number",
@@ -261,6 +397,379 @@
       "errors": {
         "400": "invalid query parameters",
         "401": "unauthenticated",
+        "503": "database unavailable"
+      }
+    },
+    "tags_list": {
+      "method": "GET",
+      "path": "/api/v1/tags",
+      "auth": "Requires valid web session cookie only; hardware API keys and unauthenticated requests return HTTP 401.",
+      "description": "Returns all active bound tags, disabled tags, and unbound tags that have appeared in raw_events, each with its event_count.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tags"
+        ],
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/tag_item"
+            }
+          }
+        },
+        "$defs": {
+          "tag_item": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tag_uid",
+              "status",
+              "tag_kind",
+              "club_code",
+              "display_name",
+              "club_category",
+              "event_count",
+              "updated_at"
+            ],
+            "properties": {
+              "tag_uid": {
+                "type": "string",
+                "pattern": "^(?:[0-9A-F]{2})+$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "disabled",
+                  "unbound"
+                ]
+              },
+              "tag_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "club",
+                  "penalty",
+                  null
+                ]
+              },
+              "club_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "display_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "club_category": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "wood",
+                  "hybrid",
+                  "iron",
+                  "wedge",
+                  "putter",
+                  null
+                ]
+              },
+              "event_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "pattern": "Z$"
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "401": "unauthenticated",
+        "503": "database unavailable"
+      }
+    },
+    "tag_save": {
+      "method": "PUT",
+      "path": "/api/v1/tags/{tag_uid}",
+      "content_type": "application/json",
+      "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
+      "description": "Bind a tag to a built-in club, custom club, or penalty sticker, or unbind it. Optionally deactivates specified old active tag_uids atomically in the same database transaction.",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "binding_type",
+              "club_code"
+            ],
+            "properties": {
+              "binding_type": {
+                "const": "club"
+              },
+              "club_code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16
+              },
+              "deactivate_tag_uids": {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-fA-F]{2})+$"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "binding_type",
+              "custom_name",
+              "club_category"
+            ],
+            "properties": {
+              "binding_type": {
+                "const": "club"
+              },
+              "custom_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "club_category": {
+                "type": "string",
+                "enum": [
+                  "wood",
+                  "hybrid",
+                  "iron",
+                  "wedge",
+                  "putter"
+                ]
+              },
+              "deactivate_tag_uids": {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-fA-F]{2})+$"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "binding_type"
+            ],
+            "properties": {
+              "binding_type": {
+                "const": "penalty"
+              },
+              "deactivate_tag_uids": {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-fA-F]{2})+$"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "binding_type"
+            ],
+            "properties": {
+              "binding_type": {
+                "const": "unbind"
+              }
+            }
+          }
+        ]
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "deactivated_tag_uids",
+          "changed"
+        ],
+        "properties": {
+          "tag": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tag_uid",
+              "status",
+              "tag_kind",
+              "club_code",
+              "display_name",
+              "club_category",
+              "event_count",
+              "updated_at"
+            ],
+            "properties": {
+              "tag_uid": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" },
+              "status": { "type": "string", "enum": ["active", "disabled", "unbound"] },
+              "tag_kind": { "type": ["string", "null"], "enum": ["club", "penalty", null] },
+              "club_code": { "type": ["string", "null"] },
+              "display_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 },
+              "club_category": { "type": ["string", "null"], "enum": ["wood", "hybrid", "iron", "wedge", "putter", null] },
+              "event_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" }
+            }
+          },
+          "deactivated_tag_uids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-F]{2})+$"
+            }
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid request body",
+        "401": "unauthenticated",
+        "403": "invalid origin",
+        "409": "deactivate target not active",
+        "503": "database unavailable"
+      }
+    },
+    "tag_deactivate": {
+      "method": "POST",
+      "path": "/api/v1/tags/{tag_uid}/deactivate",
+      "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
+      "description": "Deactivates a currently bound tag while preserving its display name on historical records. Idempotent if already disabled.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "changed"
+        ],
+        "properties": {
+          "tag": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tag_uid",
+              "status",
+              "tag_kind",
+              "club_code",
+              "display_name",
+              "club_category",
+              "event_count",
+              "updated_at"
+            ],
+            "properties": {
+              "tag_uid": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" },
+              "status": { "type": "string", "enum": ["active", "disabled", "unbound"] },
+              "tag_kind": { "type": ["string", "null"], "enum": ["club", "penalty", null] },
+              "club_code": { "type": ["string", "null"] },
+              "display_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 },
+              "club_category": { "type": ["string", "null"], "enum": ["wood", "hybrid", "iron", "wedge", "putter", null] },
+              "event_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" }
+            }
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid tag_uid",
+        "401": "unauthenticated",
+        "403": "invalid origin",
+        "409": "tag is not bound",
+        "503": "database unavailable"
+      }
+    },
+    "tag_reactivate": {
+      "method": "POST",
+      "path": "/api/v1/tags/{tag_uid}/reactivate",
+      "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
+      "description": "Reactivates a disabled tag with its previous club/penalty binding. Idempotent if already active.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "changed"
+        ],
+        "properties": {
+          "tag": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tag_uid",
+              "status",
+              "tag_kind",
+              "club_code",
+              "display_name",
+              "club_category",
+              "event_count",
+              "updated_at"
+            ],
+            "properties": {
+              "tag_uid": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" },
+              "status": { "type": "string", "enum": ["active", "disabled", "unbound"] },
+              "tag_kind": { "type": ["string", "null"], "enum": ["club", "penalty", null] },
+              "club_code": { "type": ["string", "null"] },
+              "display_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 },
+              "club_category": { "type": ["string", "null"], "enum": ["wood", "hybrid", "iron", "wedge", "putter", null] },
+              "event_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" }
+            }
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid tag_uid",
+        "401": "unauthenticated",
+        "403": "invalid origin",
+        "409": "tag is not bound",
         "503": "database unavailable"
       }
     }
