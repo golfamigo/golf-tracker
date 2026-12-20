@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Golf Tracker Raw Shot Event",
-  "description": "硬體與手機共用之原始擊球感應事件合約（Append-Only）。硬體裝置仍必須送出整數 uptime_ms、sats、battery_mv；null 只給無法取得該感測值之手機使用，不得填假值。accuracy_m 為選填（單位公尺），缺少視同 null，不得換算成 hdop。location_status 只留在手機本機，不上傳。",
+  "description": "硬體與手機共用之原始擊球感應事件合約（Append-Only）。硬體裝置仍必須送出整數 uptime_ms、sats、battery_mv（於 api_contract.json 依 device_id 強制檢查）；null 只給無法取得該感測值之手機使用，不得填假值。所有整數計數／序號上限為 9007199254740991（資料庫以 BIGINT 存放）。accuracy_m 為選填（單位公尺），缺少視同 null，不得換算成 hdop。location_status 只留在手機本機，不上傳。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,12 +20,14 @@
     "boot_id": {
       "type": "integer",
       "minimum": 0,
-      "description": "硬體開機序號；手機固定為 0。"
+      "maximum": 9007199254740991,
+      "description": "硬體開機序號；手機固定為 0（於 api_contract.json 強制檢查）。資料庫以 BIGINT 存放。"
     },
     "seq": {
       "type": "integer",
       "minimum": 0,
-      "description": "裝置內單調遞增事件流水號。"
+      "maximum": 9007199254740991,
+      "description": "裝置內單調遞增事件流水號。資料庫以 BIGINT 存放。"
     },
     "uptime_ms": {
       "type": [
@@ -33,7 +35,8 @@
         "null"
       ],
       "minimum": 0,
-      "description": "硬體裝置仍必須送出整數（開機相對毫秒數，供未鎖定衛星時間時回補 utc_time）；null 只給無法取得的手機使用，不得填假值。"
+      "maximum": 9007199254740991,
+      "description": "硬體裝置仍必須送出整數（開機相對毫秒數，供未鎖定衛星時間時以衍生狀態回補時間）；null 只給無法取得的手機使用，不得填假值。資料庫以 BIGINT 存放。"
     },
     "utc_time": {
       "type": [
@@ -42,7 +45,7 @@
       ],
       "format": "date-time",
       "pattern": "Z$",
-      "description": "ISO 8601 UTC 時間字串（以 Z 結尾）。硬體尚未鎖定衛星時間時可為 null，但當 uptime_ms 為 null（手機）時必須是字串。"
+      "description": "ISO 8601 UTC 時間字串（以 Z 結尾）。硬體尚未鎖定衛星時間時可為 null，但同一鍵之內容自第一次送出起固定，後續回補時間僅能存為衍生狀態，不得改寫原事件；當 uptime_ms 為 null（手機）時必須是字串。"
     },
     "tag_uid": {
       "type": "string",
@@ -79,7 +82,8 @@
         "null"
       ],
       "minimum": 0,
-      "description": "硬體裝置仍必須送出整數（可用衛星數或 0）；null 只給無法取得的手機使用，不得填假值。"
+      "maximum": 9007199254740991,
+      "description": "硬體裝置仍必須送出整數（可用衛星數或 0）；null 只給無法取得的手機使用，不得填假值。資料庫以 BIGINT 存放。"
     },
     "battery_mv": {
       "type": [
@@ -87,7 +91,8 @@
         "null"
       ],
       "minimum": 0,
-      "description": "硬體裝置仍必須送出整數（電池毫伏）；null 只給無法取得的手機使用，不得填假值。"
+      "maximum": 9007199254740991,
+      "description": "硬體裝置仍必須送出整數（電池毫伏）；null 只給無法取得的手機使用，不得填假值。資料庫以 BIGINT 存放。"
     },
     "accuracy_m": {
       "type": [

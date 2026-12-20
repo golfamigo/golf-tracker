@@ -17,10 +17,13 @@
       "Cookie": "golf_session=<session_token>",
       "client": "phone_web",
       "csrf_check": "Origin header must match allowed web origin",
+      "cookie_ttl_days": 90,
       "cookie_attributes": [
         "HttpOnly",
         "Secure",
-        "SameSite=Strict"
+        "SameSite=Strict",
+        "Path=/",
+        "Max-Age=7776000"
       ]
     }
   ],
@@ -31,7 +34,8 @@
     "seq"
   ],
   "device_identity": {
-    "hardware": "Provisioned non-empty device_id; boot_id increments per reboot; seq increments per event.",
+    "classification_rule": "If device_id matches phone_web.device_id_pattern, the client is classified as phone (boot_id must be 0); otherwise it is classified as hardware (uptime_ms, sats, and battery_mv must all be integers). The events list source field uses this exact same rule.",
+    "hardware": "Any non-empty device_id not matching phone_web.device_id_pattern; boot_id increments per reboot; seq increments per event; uptime_ms, sats, and battery_mv must be integers.",
     "phone_web": {
       "device_id_pattern": "^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
       "boot_id": 0,
@@ -42,8 +46,11 @@
   "batch_limits": {
     "min_items": 1,
     "max_items": 100,
-    "max_request_body_bytes": 1048576
+    "max_request_body_bytes": 1048576,
+    "integer_maximum": 9007199254740991,
+    "storage_integer_type": "BIGINT"
   },
+  "batch_ordering": "Client must order events within each batch by seq ascending (or (boot_id, seq) ascending across boots), and the server must insert events in the submitted array order so server row id increases in event order.",
   "request": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -63,6 +70,49 @@
         "maxItems": 100,
         "items": {
           "$ref": "event_schema.json"
+        }
+      }
+    },
+    "if": {
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "pattern": "^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "device_id"
+      ]
+    },
+    "then": {
+      "properties": {
+        "events": {
+          "items": {
+            "properties": {
+              "boot_id": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "events": {
+          "items": {
+            "properties": {
+              "uptime_ms": {
+                "type": "integer"
+              },
+              "sats": {
+                "type": "integer"
+              },
+              "battery_mv": {
+                "type": "integer"
+              }
+            }
+          }
         }
       }
     }
@@ -93,29 +143,34 @@
           "properties": {
             "boot_id": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 9007199254740991
             },
             "seq": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           }
         }
       }
     }
   },
+  "immutability": "The raw payload for a given (device_id, boot_id, seq) is fixed from its first transmission; retries must resend the exact same payload. Any timestamp derived or backfilled after the initial transmission (such as utc_time computed from uptime_ms after GPS lock) must be recorded only in derived state and must never overwrite the original event payload.",
   "equivalence_rules": {
     "tag_uid": "Case-insensitive hexadecimal comparison.",
     "utc_time": "Compare as the same UTC instant; both null are equal.",
     "accuracy_m": "Missing accuracy_m is treated as null.",
-    "other_fields": "uptime_ms, lat, lon, hdop, sats, and battery_mv must match identically.",
-    "on_match": "Idempotent retry; include (boot_id, seq) in ACK without duplicating or overwriting stored data.",
+    "numeric_fields": "Compare numeric fields (lat, lon, hdop, accuracy_m) by numeric equality (e.g. 25 equals 25.0); null matches null. Storage must preserve full precision without rounding or truncating.",
+    "integer_fields": "uptime_ms, sats, and battery_mv must match identically (null matches null).",
+    "same_batch_duplicate_key": "If the same (boot_id, seq) appears more than once within a single request batch: if payloads match under equivalence_rules, store only one row and return only one ACK entry for that key; if payloads differ, reject the entire batch with HTTP 409 without partial writes or ACK.",
+    "on_match": "Idempotent retry; include (boot_id, seq) once in ACK without duplicating or overwriting stored data.",
     "on_mismatch": "Reject the entire batch with HTTP 409; do not modify stored data, do not partially write, and return no ACK."
   },
   "client_error_handling": {
     "on_400_or_409": "Split the failed batch into smaller batches (down to single events) to isolate problematic events. Continue uploading valid events normally; retain problematic events locally and mark them as failed without deleting them."
   },
-  "semantics": "Write the entire batch inside a single database transaction and return ACK only after durable commit, including identical retries per equivalence_rules. Match device_id and submitted keys. Keep all unacknowledged events pending. Reject conflicting payloads with 409. Never partially write and never return ACK on 400, 401, 403, 409, 503, or any non-200 response.",
+  "semantics": "Write the entire batch in submitted array order inside a single database transaction and return ACK only after durable commit, including identical retries per equivalence_rules. Payload for a given key is immutable from first transmission (backfilled timestamps are derived state only). Same-batch duplicate keys with identical payload commit once and return one ACK; differing payloads return 409. Match device_id and submitted keys. Keep all unacknowledged events pending. Never partially write and never return ACK on 400, 401, 403, 409, 503, or any non-200 response.",
   "errors": {
     "400": "invalid batch (no ACK, no partial write)",
     "401": "invalid credentials (no ACK, no partial write)",

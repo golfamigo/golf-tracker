@@ -156,7 +156,47 @@ def test_contract():
     assert not event_validator.is_valid(with_location_status)
     assert not event_validator.is_valid(with_extra_field)
 
-    # 9. 其他邊界拒絕：負誤差、缺必填欄位、超界座標、非 Z 時區、單批超過 100 筆、重複 ACK
+    # 9. 依 device_id 強制檢查：硬體三個欄位各自為 null 被拒
+    hw_with_time = {**hw_fixed}
+    for field in ("uptime_ms", "sats", "battery_mv"):
+        bad_hw = {**hw_with_time, field: None}
+        assert not request.is_valid(dict(device_id="demo", events=[bad_hw])), (
+            f"硬體 {field}=null 應被拒絕"
+        )
+
+    # 10. 依 device_id 強制檢查：手機 boot_id 非 0 被拒
+    phone_nonzero_boot = {**phone_fixed, "boot_id": 1}
+    assert not request.is_valid(dict(device_id=phone_device_id, events=[phone_nonzero_boot]))
+
+    # 11. 依 device_id 強制檢查：格式不正確的 phone- 識別碼歸類為硬體，搭配 null 被拒
+    for malformed_phone_id in (
+        "phone-",
+        "phone-12345",
+        "phone-not-a-uuid",
+        "phone-11111111-2222-4333-8444-55555555555g",
+    ):
+        assert not request.is_valid(dict(device_id=malformed_phone_id, events=[phone_fixed])), (
+            f"無效手機識別碼 {malformed_phone_id} 搭配 null 欄位應被拒絕"
+        )
+
+    # 12. 整數上限 9007199254740991（MAX_SAFE_INTEGER）：上限值可通過，超過上限被拒
+    max_safe_int = 9007199254740991
+    assert api["batch_limits"]["integer_maximum"] == max_safe_int
+    for field in ("boot_id", "seq", "uptime_ms", "sats", "battery_mv"):
+        at_max = {**hw_fixed, field: max_safe_int}
+        above_max = {**hw_fixed, field: max_safe_int + 1}
+        event_validator.validate(at_max)
+        request.validate(dict(device_id="demo", events=[at_max]))
+        assert not event_validator.is_valid(above_max), f"{field} 超過上限應被拒絕"
+        assert not request.is_valid(dict(device_id="demo", events=[above_max]))
+
+    # 13. 確認規則欄位存在（送出順序、內容不可變、同批重複鍵、數值相等比對）
+    assert "seq" in api["batch_ordering"]
+    assert "derived" in api["immutability"]
+    assert "same_batch_duplicate_key" in api["equivalence_rules"]
+    assert "numeric_fields" in api["equivalence_rules"]
+
+    # 14. 其他邊界拒絕：負誤差、缺必填欄位、超界座標、非 Z 時區、單批超過 100 筆、重複 ACK
     assert not event_validator.is_valid({**phone_fixed, "accuracy_m": -0.1})
     assert not event_validator.is_valid({**phone_fixed, "lat": 91})
     assert not event_validator.is_valid({**phone_fixed, "utc_time": "2026-12-20T09:00:00+08:00"})
@@ -173,16 +213,27 @@ def test_contract():
     key = dict(boot_id=1, seq=0)
     ack.validate(dict(device_id="demo", ack=[key]))
     assert not ack.is_valid(dict(device_id="demo", ack=[key, key]))
+    assert not ack.is_valid(dict(device_id="demo", ack=[dict(boot_id=0, seq=max_safe_int + 1)]))
 
 
 def test_web_api_contract():
     web = _load_shared_json("web_api_contract.json")
     assert web["version"] == "1.0"
     assert web["cache_control"] == "no-store"
+    assert web["cookie"]["ttl_days"] == 90
+    assert web["cookie"]["max_age_seconds"] == 7776000
     assert set(web["disabled_endpoints"]) >= {"/docs", "/redoc", "/openapi.json"}
-    assert set(web["cookie"]["attributes"]) >= {"HttpOnly", "Secure", "SameSite=Strict"}
+    assert set(web["cookie"]["attributes"]) >= {
+        "HttpOnly",
+        "Secure",
+        "SameSite=Strict",
+        "Max-Age=7776000",
+    }
 
     endpoints = web["endpoints"]
+    assert "id DESC" in endpoints["events_list"]["ordering"]
+    assert "received_at" not in endpoints["events_list"]["ordering"]
+    assert "device_id_pattern" in endpoints["events_list"]["source_classification"]
     login_req = Validator(endpoints["login"]["request"], format_checker=Validator.FORMAT_CHECKER)
     login_res = Validator(endpoints["login"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
     logout_res = Validator(endpoints["logout"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
