@@ -42,7 +42,7 @@ jobs:
                   raise SystemExit("Private file in change set")
           for path in Path("shared").rglob("*.json"):
               json.loads(path.read_text(encoding="utf8"))
-          for name in ("event_schema", "api_contract", "web_api_contract", "health_schema", "hardware_pins", "enclosure_dims"):
+          for name in ("event_schema", "api_contract", "web_api_contract", "club_catalog", "health_schema", "hardware_pins", "enclosure_dims"):
               assert isinstance(json.loads(Path("shared", name + ".json").read_text()), dict)
           PY
       - name: Check shell syntax and Compose configuration
@@ -62,7 +62,8 @@ jobs:
           import psycopg
 
           admin_url = "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf_ci_test"
-          migration_sql = Path("backend/migrations/001_raw_events.sql").read_text(encoding="utf-8")
+          m001 = Path("backend/migrations/001_raw_events.sql").read_text(encoding="utf-8")
+          m002 = Path("backend/migrations/002_tag_bindings.sql").read_text(encoding="utf-8")
           with psycopg.connect(admin_url, autocommit=True) as conn:
               conn.execute(
                   "DO $$ BEGIN "
@@ -72,7 +73,8 @@ jobs:
               )
               conn.execute("GRANT CONNECT ON DATABASE golf_ci_test TO golf_app;")
               conn.execute("GRANT USAGE ON SCHEMA public TO golf_app;")
-              conn.execute(migration_sql)
+              conn.execute(m001)
+              conn.execute(m002)
           PY
           .ci-backend-venv/bin/python -m pytest -v -rs backend
       - name: Build and test frontend

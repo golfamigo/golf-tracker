@@ -1,10 +1,12 @@
 import type { LocationStatus } from "./location.mjs";
+import type { ServerTagItem, TagBindingCacheEntry } from "./tags-client.mjs";
 
 export declare const DB_NAME: string;
 export declare const DB_VERSION: number;
 export declare const STORE_NAME: string;
 export declare const DEVICE_META_STORE: string;
 export declare const UPLOAD_STATE_STORE: string;
+export declare const TAG_BINDINGS_STORE: string;
 export declare const PHONE_DEVICE_ID_PATTERN: RegExp;
 
 export interface TapRecordDraft {
@@ -50,6 +52,10 @@ export interface TapRecordStore {
     }>,
   ) => Promise<void>;
   readonly resetFailedUploadStates?: (seqs?: number[]) => Promise<number>;
+  readonly loadTagBindings?: () => Promise<Record<string, TagBindingCacheEntry>>;
+  readonly saveTagBindings?: (
+    tags: readonly ServerTagItem[] | Record<string, TagBindingCacheEntry>,
+  ) => Promise<void>;
 }
 
 export declare function generatePhoneDeviceId(uuidFn?: () => string): string;
@@ -61,5 +67,9 @@ export declare function createIndexedDbTapStore(
 
 export declare function createMemoryTapStore(
   backingRows?: TapRecord[],
-  options?: { deviceId?: string; uploadStates?: Map<number, UploadStateRecord> },
+  options?: {
+    deviceId?: string;
+    uploadStates?: Map<number, UploadStateRecord>;
+    tagBindings?: Record<string, TagBindingCacheEntry>;
+  },
 ): TapRecordStore;

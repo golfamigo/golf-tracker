@@ -41,10 +41,10 @@ pio test -d firmware -e native
 | --- | --- |
 | 韌體 | `pio run -d firmware -e esp32-s3 -j 1` 產生 firmware.bin。實機另行燒錄後以 `pio device monitor -b 115200` 讀取 Hello Golf Tracker |
 | Native | `PLATFORMIO_RUN_JOBS=1 pio test -d firmware -e native` 驗證共用問候字串及秒轉毫秒 |
-| API | `backend/.venv/bin/python -m pytest -q backend` 驗證 ASGI、合約、安全性與設定腳本；提供唯讀 `DATABASE_URL` 時僅加測 `test_postgis` 空間查詢。會重建 `raw_events` 資料表的第 2 步資料庫整合測試預設跳過，**嚴禁指向正式 `golf` 資料庫**，僅允許於 CI 臨時本機 PostGIS（`REQUIRE_DB_TESTS=1`、`ADMIN_DATABASE_URL` 指向 `127.0.0.1`/`localhost` 之專用測試庫 `golf_ci_test`）執行。以 `backend/.venv/bin/python -m uvicorn main:app --app-dir backend` 啟動，瀏覽 http://127.0.0.1:8000/health |
+| API | `backend/.venv/bin/python -m pytest -q backend` 驗證 ASGI、合約、球桿目錄同步、安全性與設定腳本；提供唯讀 `DATABASE_URL` 時僅加測 `test_postgis` 空間查詢。會重建 `raw_events` 與 `tag_bindings` 資料表的資料庫整合測試預設跳過，**嚴禁指向正式 `golf` 資料庫**，僅允許於 CI 臨時本機 PostGIS（`REQUIRE_DB_TESTS=1`、`ADMIN_DATABASE_URL` 指向 `127.0.0.1`/`localhost` 之專用測試庫 `golf_ci_test`）依序套用 001、002 執行。以 `backend/.venv/bin/python -m uvicorn main:app --app-dir backend` 啟動，瀏覽 http://127.0.0.1:8000/health |
 | PostgreSQL | `backend/.venv/bin/python backend/main.py` 在唯讀交易查詢 PostGIS 版本和 SRID 4326。失敗時不修改資料庫 |
 | 隔離空間測試 | `cd scripts/spatial && npm ci && npm test` 在獨立記憶體 PostgreSQL WASM 建立 PostGIS，結束即釋放，不使用 DATABASE_URL |
-| 前端 | 於 frontend 執行 `npm ci && npm run build && npm test`（含靜態頁 smoke 測試與第 1／2 步刷標籤、本機升版儲存、自動補傳、重試異常紀錄、離線 Service Worker 快取自動化測試；僅含 `frontend/` 的容器內會明確跳過需 `../shared/` 的合約比對），接著 `npm start` 瀏覽 http://localhost:3000。開發用 `npm run dev` |
+| 前端 | 於 frontend 執行 `npm ci && npm run build && npm test`（含靜態頁 smoke 測試與第 1／2／3 步刷標籤、本機升版儲存、自動補傳、重試異常紀錄、離線 Service Worker 快取、球桿綁定與離線名稱顯示自動化測試；僅含 `frontend/` 的容器內會明確跳過需 `../shared/` 的合約比對），接著 `npm start` 瀏覽 http://localhost:3000。開發用 `npm run dev` |
 | CAD | `cad/.venv/bin/python cad/src/hello_enclosure.py` 匯出 cad/output/test_box.stl 與 test_box.step，回讀 STEP 量測感應區與底板厚度 |
 
 GET /health 依 shared/health_schema.json 回傳服務狀態、PostgreSQL 連線及 PostGIS_Version()。完整成功回 200，未設定 DATABASE_URL、無法連線或空間查詢失敗回 503。未設定連線的本機測試會跳過真實資料庫案例。
@@ -63,4 +63,4 @@ docker compose exec -T backend python main.py
 docker compose exec -T frontend npm test
 ```
 
-共用 web 網路的 golf-api:8000、golf-ui:3000 供 Nginx 代理使用。第 1 步前端對外部署方案見 [docs/DEPLOY_STEP1.md](docs/DEPLOY_STEP1.md)；第 2 步前後端與資料庫部署方案見 [docs/DEPLOY_STEP2.md](docs/DEPLOY_STEP2.md)（只寫不執行，待審核核准與產品負責人另行同意後才施作）。
+共用 web 網路的 golf-api:8000、golf-ui:3000 供 Nginx 代理使用。部署方案見 [docs/DEPLOY_STEP1.md](docs/DEPLOY_STEP1.md)、[docs/DEPLOY_STEP2.md](docs/DEPLOY_STEP2.md)（皆已上線），以及第 3 步部署方案 [docs/DEPLOY_STEP3.md](docs/DEPLOY_STEP3.md)（只寫不執行，待審核核准與產品負責人另行同意後才施作）。

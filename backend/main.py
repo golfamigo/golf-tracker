@@ -10,6 +10,17 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from events_store import EventConflictError, ingest_events_in_tx, list_events_in_tx
+from tags_store import (
+    MAX_TAG_REQUEST_BYTES,
+    TagBindingConflictError,
+    TagValidationError,
+    deactivate_tag_in_tx,
+    list_tags_in_tx,
+    normalize_and_validate_tag_uid,
+    parse_tag_save_payload,
+    reactivate_tag_in_tx,
+    save_tag_binding_in_tx,
+)
 from security import (
     COOKIE_NAME,
     SESSION_TTL_SECONDS,
@@ -241,6 +252,119 @@ def get_events(request: Request):
         return JSONResponse({"detail": "database unavailable"}, status_code=503)
 
     return JSONResponse(data, status_code=200)
+
+
+def _is_web_authenticated(request: Request) -> bool:
+    """只接受網頁登入 cookie，絕不接受硬體 API_KEY 或 Bearer 權杖。"""
+    session_cookie = request.cookies.get(COOKIE_NAME)
+    session_secret = os.getenv("SESSION_SECRET", "").strip()
+    return verify_session_token(session_cookie, session_secret)
+
+
+@app.get("/api/v1/tags")
+def get_tags(request: Request):
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = list_tags_in_tx(conn)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.put("/api/v1/tags/{tag_uid}")
+async def put_tag_binding(tag_uid: str, request: Request):
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    raw_body = await request.body()
+    if len(raw_body) > MAX_TAG_REQUEST_BYTES:
+        return JSONResponse({"detail": "invalid request body"}, status_code=400)
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+        parsed = parse_tag_save_payload(tag_uid, payload)
+    except (UnicodeDecodeError, json.JSONDecodeError, TagValidationError, ValueError):
+        return JSONResponse({"detail": "invalid request body"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = save_tag_binding_in_tx(conn, parsed)
+            conn.commit()
+    except TagBindingConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
+
+
+@app.post("/api/v1/tags/{tag_uid}/deactivate")
+def post_tag_deactivate(tag_uid: str, request: Request):
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    try:
+        normalized_uid = normalize_and_validate_tag_uid(tag_uid)
+    except TagValidationError:
+        return JSONResponse({"detail": "invalid tag_uid"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = deactivate_tag_in_tx(conn, normalized_uid)
+            conn.commit()
+    except TagBindingConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
+
+
+@app.post("/api/v1/tags/{tag_uid}/reactivate")
+def post_tag_reactivate(tag_uid: str, request: Request):
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    try:
+        normalized_uid = normalize_and_validate_tag_uid(tag_uid)
+    except TagValidationError:
+        return JSONResponse({"detail": "invalid tag_uid"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = reactivate_tag_in_tx(conn, normalized_uid)
+            conn.commit()
+    except TagBindingConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
 
 
 def spatial_query():

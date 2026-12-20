@@ -5,6 +5,7 @@ import {
   getErrorMessage,
 } from "./errors.mjs";
 import { formatAccuracyMeters, LocationTracker } from "./location.mjs";
+import { buildBindingsMap, resolveTagDisplay } from "./tags-client.mjs";
 import { normalizeTagUid } from "./uid.mjs";
 
 /**
@@ -47,6 +48,7 @@ export class TapController {
    *   isSecureContext: boolean,
    *   locationTracker?: LocationTracker,
    *   uploader?: any,
+   *   fetchTags?: (() => Promise<any>) | null,
    *   requestPersistentStorage?: (() => Promise<boolean> | boolean) | null,
    *   now?: () => number,
    *   onStateChange?: (state: any) => void,
@@ -57,6 +59,7 @@ export class TapController {
     this.createNdefReader = deps.createNdefReader;
     this.isSecureContext = deps.isSecureContext;
     this.uploader = deps.uploader ?? null;
+    this.fetchTags = deps.fetchTags ?? null;
     this.requestPersistentStorage = deps.requestPersistentStorage ?? null;
     this.now = deps.now ?? (() => Date.now());
     this.onStateChange = deps.onStateChange ?? null;
@@ -110,6 +113,7 @@ export class TapController {
       records: [],
       totalCount: 0,
       uploadStates: {},
+      tagBindings: {},
       uploadedCount: 0,
       pendingCount: 0,
       failedCount: 0,
@@ -126,6 +130,7 @@ export class TapController {
       ...this.state,
       records: [...this.state.records],
       uploadStates: { ...this.state.uploadStates },
+      tagBindings: { ...this.state.tagBindings },
     };
   }
 
@@ -136,6 +141,10 @@ export class TapController {
         typeof this.store.loadUploadStates === "function"
           ? await this.store.loadUploadStates()
           : {};
+      const tagBindings =
+        typeof this.store.loadTagBindings === "function"
+          ? await this.store.loadTagBindings()
+          : {};
       const counts = summarizeUploadCounts(records, uploadStates);
       this.state = {
         ...this.state,
@@ -144,12 +153,16 @@ export class TapController {
         records: [...records],
         totalCount: records.length,
         uploadStates: { ...uploadStates },
+        tagBindings: { ...tagBindings },
         ...counts,
       };
       this._emit();
 
       if (this.uploader) {
         void this.uploader.triggerSync();
+      }
+      if (this.fetchTags) {
+        void this.refreshTagBindings();
       }
     } catch (error) {
       const classified = classifyStorageError(error);
@@ -305,6 +318,36 @@ export class TapController {
     this.uploader?.destroy?.();
   }
 
+  /**
+   * 背景重新抓取貼紙名稱並快取至手機（失敗或卡住絕不影響刷卡與既有快取）。
+   */
+  async refreshTagBindings() {
+    if (typeof this.fetchTags !== "function") {
+      return;
+    }
+    try {
+      const result = await this.fetchTags();
+      if (!result || result.kind !== "ok" || !Array.isArray(result.tags)) {
+        return;
+      }
+      const nextMap = buildBindingsMap(result.tags);
+      if (typeof this.store.saveTagBindings === "function") {
+        try {
+          await this.store.saveTagBindings(result.tags);
+        } catch {
+          // Ignore cache write errors; keep in-memory map updated.
+        }
+      }
+      this.state = {
+        ...this.state,
+        tagBindings: nextMap,
+      };
+      this._emit();
+    } catch {
+      // Never block or surface disruptive errors during background name sync.
+    }
+  }
+
   waitForPendingSaves() {
     return this._saveQueue;
   }
@@ -364,18 +407,32 @@ export class TapController {
             ? `已記下位置（誤差 ±${formatAccuracyMeters(saved.accuracy_m)} 公尺）`
             : `無定位（${describeLocationStatus(saved.location_status)}），紀錄已安全存檔`;
 
+        const resolved = resolveTagDisplay(saved.tag_uid, this.state.tagBindings);
+        const tagLabel = resolved.isBound && resolved.displayName
+          ? `${resolved.displayName}（${saved.tag_uid}）`
+          : `未綁定貼紙 ${saved.tag_uid}`;
+
+        const banner = resolved.isDisabled
+          ? {
+              kind: "warning",
+              code: "TAP_SAVED_DISABLED_TAG",
+              title: `已記錄成功（第 ${saved.seq} 筆）— 提醒：這張貼紙已停用`,
+              detail: `${tagLabel} 已停用（可至「我的球桿」恢復）・${locationSummary}`,
+            }
+          : {
+              kind: "success",
+              code: "TAP_SAVED",
+              title: `已記錄成功（第 ${saved.seq} 筆）`,
+              detail: `${tagLabel}・${locationSummary}`,
+            };
+
         this.state = {
           ...this.state,
           records: nextRecords,
           totalCount: nextRecords.length,
           uploadStates: nextUploadStates,
           ...counts,
-          banner: {
-            kind: "success",
-            code: "TAP_SAVED",
-            title: `已記錄成功（第 ${saved.seq} 筆）`,
-            detail: `標籤 ${saved.tag_uid}・${locationSummary}`,
-          },
+          banner,
         };
 
         // 先落盤並顯示成功後，再背景非阻塞補傳（失敗不影響刷卡存檔）

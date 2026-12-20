@@ -1,11 +1,12 @@
 import type { LocationNotice, LocationTracker } from "./location.mjs";
 import type { TapRecord, TapRecordStore, UploadStateRecord } from "./storage.mjs";
+import type { TagBindingCacheEntry, TagsListFetchResult } from "./tags-client.mjs";
 import type { AuthStatus, EventUploader, SyncStatus } from "./uploader.mjs";
 
 export type ScanStatus = "idle" | "starting" | "scanning" | "error";
 
 export interface FeedbackBanner {
-  kind: "success" | "error" | "info";
+  kind: "success" | "warning" | "error" | "info";
   code: string;
   title: string;
   detail: string;
@@ -19,6 +20,7 @@ export interface TapControllerState {
   records: TapRecord[];
   totalCount: number;
   uploadStates: Record<number, UploadStateRecord>;
+  tagBindings: Record<string, TagBindingCacheEntry>;
   uploadedCount: number;
   pendingCount: number;
   failedCount: number;
@@ -42,6 +44,7 @@ export declare class TapController {
     isSecureContext: boolean;
     locationTracker?: LocationTracker;
     uploader?: EventUploader;
+    fetchTags?: (() => Promise<TagsListFetchResult>) | null;
     requestPersistentStorage?: (() => Promise<boolean> | boolean) | null;
     now?: () => number;
     onStateChange?: (state: TapControllerState) => void;
@@ -49,6 +52,7 @@ export declare class TapController {
 
   getState(): TapControllerState;
   init(): Promise<void>;
+  refreshTagBindings(): Promise<void>;
   startScanning(): Promise<void>;
   stopScanning(): void;
   destroy(): void;

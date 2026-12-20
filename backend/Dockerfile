@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY main.py security.py validation.py events_store.py set_web_auth.py ./
+COPY main.py security.py validation.py events_store.py tags_store.py set_web_auth.py club_catalog.json ./
 COPY migrations ./migrations
 USER 10001
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

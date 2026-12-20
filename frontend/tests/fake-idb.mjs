@@ -6,12 +6,34 @@ export function createFakeIndexedDb({
   failOnAdd = null,
   blockNextOpen = false,
   seedV1TapRecords = null,
+  seedV2State = null,
   dbName = "golf-tracker-local-v1",
 } = {}) {
   const databases = new Map();
   let shouldBlock = blockNextOpen;
 
-  if (Array.isArray(seedV1TapRecords)) {
+  if (seedV2State && typeof seedV2State === "object") {
+    const tapRows = new Map();
+    for (const rec of seedV2State.tapRecords ?? []) {
+      tapRows.set(rec.seq, { ...rec });
+    }
+    const metaRows = new Map();
+    if (seedV2State.deviceId) {
+      metaRows.set("device_id", { key: "device_id", value: seedV2State.deviceId });
+    }
+    const uploadRows = new Map();
+    for (const st of seedV2State.uploadStates ?? []) {
+      uploadRows.set(st.seq, { ...st });
+    }
+    databases.set(dbName, {
+      version: 2,
+      stores: new Map([
+        ["tap_records", { keyPath: "seq", rows: tapRows }],
+        ["device_meta", { keyPath: "key", rows: metaRows }],
+        ["upload_state", { keyPath: "seq", rows: uploadRows }],
+      ]),
+    });
+  } else if (Array.isArray(seedV1TapRecords)) {
     const rows = new Map();
     for (const rec of seedV1TapRecords) {
       rows.set(rec.seq, { ...rec });
@@ -140,6 +162,17 @@ export function createFakeIndexedDb({
                   const key = record[storeMeta.keyPath];
                   rowsMap.set(key, { ...record });
                   req.result = key;
+                  tx._pendingOps -= 1;
+                  req.onsuccess?.();
+                  tx._scheduleCheckComplete();
+                });
+                return req;
+              },
+              clear() {
+                const req = { result: undefined, error: null, onsuccess: null, onerror: null };
+                tx._pendingOps += 1;
+                queueMicrotask(() => {
+                  rowsMap.clear();
                   tx._pendingOps -= 1;
                   req.onsuccess?.();
                   tx._scheduleCheckComplete();

@@ -1,5 +1,5 @@
 export const CACHE_PREFIX = "golf-tracker-shell-";
-export const ACTIVE_CACHE_NAME = "golf-tracker-shell-v3";
+export const ACTIVE_CACHE_NAME = "golf-tracker-shell-v4";
 export const NAVIGATE_TIMEOUT_MS = 3_000;
 
 const STATIC_ASSET_HTML_RE = /\/_next\/static\/[^"'\\\s<>)]+/g;

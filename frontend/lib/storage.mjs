@@ -1,10 +1,11 @@
 import { TAG_UID_PATTERN } from "./uid.mjs";
 
 export const DB_NAME = "golf-tracker-local-v1";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 export const STORE_NAME = "tap_records";
 export const DEVICE_META_STORE = "device_meta";
 export const UPLOAD_STATE_STORE = "upload_state";
+export const TAG_BINDINGS_STORE = "tag_bindings";
 
 const DEVICE_ID_KEY = "device_id";
 export const PHONE_DEVICE_ID_PATTERN =
@@ -126,6 +127,9 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
           }
           if (!db.objectStoreNames.contains(UPLOAD_STATE_STORE)) {
             db.createObjectStore(UPLOAD_STATE_STORE, { keyPath: "seq" });
+          }
+          if (!db.objectStoreNames.contains(TAG_BINDINGS_STORE)) {
+            db.createObjectStore(TAG_BINDINGS_STORE, { keyPath: "tag_uid" });
           }
         };
         req.onblocked = () => {
@@ -484,19 +488,103 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
         };
       });
     },
+
+    async loadTagBindings() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(TAG_BINDINGS_STORE, "readonly");
+        const tagStore = tx.objectStore(TAG_BINDINGS_STORE);
+        const req = tagStore.getAll();
+        let rows = [];
+        req.onsuccess = () => {
+          rows = Array.isArray(req.result) ? req.result : [];
+        };
+        req.onerror = () => reject(req.error ?? new Error("Failed to load tag bindings"));
+        tx.oncomplete = () => {
+          /** @type {Record<string, any>} */
+          const map = {};
+          for (const row of rows) {
+            if (row && typeof row.tag_uid === "string") {
+              map[row.tag_uid.toUpperCase()] = Object.freeze({ ...row });
+            }
+          }
+          resolve(map);
+        };
+        tx.onerror = () => reject(tx.error ?? new Error("Read tag bindings failed"));
+        tx.onabort = () => reject(tx.error ?? new Error("Read tag bindings aborted"));
+      });
+    },
+
+    async saveTagBindings(tags) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(TAG_BINDINGS_STORE, "readwrite");
+        const tagStore = tx.objectStore(TAG_BINDINGS_STORE);
+        let settled = false;
+        const fail = (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err ?? new Error("Failed to save tag bindings"));
+          }
+        };
+        tx.oncomplete = () => {
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        };
+        tx.onerror = () => fail(tx.error);
+        tx.onabort = () => fail(tx.error);
+
+        const clearReq = tagStore.clear();
+        clearReq.onerror = () => fail(clearReq.error);
+        clearReq.onsuccess = () => {
+          const list = Array.isArray(tags) ? tags : Object.values(tags ?? {});
+          for (const item of list) {
+            if (
+              !item ||
+              typeof item.tag_uid !== "string" ||
+              (item.status !== "active" && item.status !== "disabled")
+            ) {
+              continue;
+            }
+            const uid = item.tag_uid.toUpperCase();
+            const putReq = tagStore.put({
+              tag_uid: uid,
+              status: item.status,
+              tag_kind: item.tag_kind ?? null,
+              club_code: item.club_code ?? null,
+              display_name: item.display_name ?? null,
+              club_category: item.club_category ?? null,
+              updated_at: item.updated_at ?? null,
+            });
+            putReq.onerror = () => fail(putReq.error);
+          }
+        };
+      });
+    },
   });
 }
 
 /**
- * 測試用只增儲存（模擬落盤、重開保留與上傳狀態管理）。
+ * 測試用只增儲存（模擬落盤、重開保留、上傳狀態與貼紙名稱快取管理）。
  *
  * @param {any[]} [backingRows]
- * @param {{ deviceId?: string, uploadStates?: Map<number, any> }} [options]
+ * @param {{ deviceId?: string, uploadStates?: Map<number, any>, tagBindings?: Record<string, any> }} [options]
  */
 export function createMemoryTapStore(backingRows = [], options = {}) {
   let deviceId = options.deviceId ?? "";
   /** @type {Map<number, any>} */
   const uploadStates = options.uploadStates ?? new Map();
+  /** @type {Map<string, any>} */
+  const tagBindings = new Map();
+  if (options.tagBindings) {
+    for (const [uid, entry] of Object.entries(options.tagBindings)) {
+      if (entry && (entry.status === "active" || entry.status === "disabled")) {
+        tagBindings.set(uid.toUpperCase(), { ...entry, tag_uid: uid.toUpperCase() });
+      }
+    }
+  }
 
   function ensureDeviceId() {
     if (!deviceId || !PHONE_DEVICE_ID_PATTERN.test(deviceId)) {
@@ -597,6 +685,37 @@ export function createMemoryTapStore(backingRows = [], options = {}) {
         status: "pending",
       });
       return record;
+    },
+    async loadTagBindings() {
+      /** @type {Record<string, any>} */
+      const map = {};
+      for (const [uid, value] of tagBindings.entries()) {
+        map[uid] = Object.freeze({ ...value });
+      }
+      return map;
+    },
+    async saveTagBindings(tags) {
+      tagBindings.clear();
+      const list = Array.isArray(tags) ? tags : Object.values(tags ?? {});
+      for (const item of list) {
+        if (
+          !item ||
+          typeof item.tag_uid !== "string" ||
+          (item.status !== "active" && item.status !== "disabled")
+        ) {
+          continue;
+        }
+        const uid = item.tag_uid.toUpperCase();
+        tagBindings.set(uid, {
+          tag_uid: uid,
+          status: item.status,
+          tag_kind: item.tag_kind ?? null,
+          club_code: item.club_code ?? null,
+          display_name: item.display_name ?? null,
+          club_category: item.club_category ?? null,
+          updated_at: item.updated_at ?? null,
+        });
+      }
     },
   });
 }

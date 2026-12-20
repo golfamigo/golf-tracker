@@ -1,0 +1,1097 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BindTagScanner, type BindScannerState } from "../lib/bind-scanner.mjs";
+import {
+  BUILTIN_CLUBS,
+  CATEGORY_LABELS,
+  CLUB_CATEGORIES,
+  CLUBS_BY_CODE,
+  MAX_CUSTOM_CLUB_NAME_LENGTH,
+  PENALTY_DISPLAY_NAME,
+  validateCustomClubName,
+  type ClubCategory,
+} from "../lib/club-catalog.mjs";
+import { createIndexedDbTapStore } from "../lib/storage.mjs";
+import {
+  deactivateTag,
+  fetchTagsList,
+  findDuplicateActiveClubs,
+  reactivateTag,
+  saveTagBinding,
+  TAGS_TIMEOUT_MS,
+  type ServerTagItem,
+} from "../lib/tags-client.mjs";
+import type { NdefReaderLike } from "../lib/tap-controller.mjs";
+import { normalizeTagUid } from "../lib/uid.mjs";
+import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
+
+type NdefReaderConstructor = new () => NdefReaderLike;
+type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
+type EditorMode = "builtin" | "custom" | "penalty" | "unbind";
+
+interface PendingDuplicateDialog {
+  targetUid: string;
+  displayName: string;
+  payloadBase: Record<string, unknown>;
+  duplicateTags: ServerTagItem[];
+}
+
+const INITIAL_SCANNER_STATE: BindScannerState = {
+  status: "idle",
+  lastScannedUid: null,
+  error: null,
+};
+
+export default function ClubsManager() {
+  const [authState, setAuthState] = useState<PageAuthState>("loading");
+  const [tags, setTags] = useState<ServerTagItem[]>([]);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+
+  const [password, setPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  const [scannerState, setScannerState] = useState<BindScannerState>(INITIAL_SCANNER_STATE);
+  const scannerRef = useRef<BindTagScanner | null>(null);
+  const storeRef = useRef<ReturnType<typeof createIndexedDbTapStore> | null>(null);
+  const activeFetchRef = useRef<AbortController | null>(null);
+  const fetchSeqRef = useRef(0);
+
+  // 綁定／更正表單狀態
+  const [editingUid, setEditingUid] = useState<string | null>(null);
+  const [editorMode, setEditorMode] = useState<EditorMode>("builtin");
+  const [selectedClubCode, setSelectedClubCode] = useState<string>("7I");
+  const [customName, setCustomName] = useState("");
+  const [customCategory, setCustomCategory] = useState<ClubCategory>("iron");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [busyUid, setBusyUid] = useState<string | null>(null);
+  const [pendingDuplicate, setPendingDuplicate] = useState<PendingDuplicateDialog | null>(null);
+  const [lastFailedAction, setLastFailedAction] = useState<(() => Promise<void>) | null>(null);
+
+  const tagsRef = useRef<ServerTagItem[]>([]);
+  tagsRef.current = tags;
+
+  const openEditorForUid = useCallback((rawUid: string, currentTags?: ServerTagItem[]) => {
+    const normalized = normalizeTagUid(rawUid);
+    if (!normalized.ok) {
+      return;
+    }
+    const uid = normalized.uid;
+    const list = currentTags ?? tagsRef.current;
+    const existing = list.find((item) => item.tag_uid.toUpperCase() === uid);
+
+    setEditingUid(uid);
+    setFormError(null);
+    setPendingDuplicate(null);
+    setLastFailedAction(null);
+
+    if (existing && (existing.status === "active" || existing.status === "disabled")) {
+      if (existing.tag_kind === "penalty") {
+        setEditorMode("penalty");
+      } else if (existing.club_code && CLUBS_BY_CODE[existing.club_code]) {
+        setEditorMode("builtin");
+        setSelectedClubCode(existing.club_code);
+      } else {
+        setEditorMode("custom");
+        setCustomName(existing.display_name ?? "");
+        setCustomCategory(existing.club_category ?? "iron");
+      }
+    } else {
+      setEditorMode("builtin");
+      setSelectedClubCode("7I");
+      setCustomName("");
+      setCustomCategory("iron");
+    }
+  }, []);
+
+  const syncLocalCache = useCallback(async (latestTags: ServerTagItem[]) => {
+    if (!storeRef.current || typeof storeRef.current.saveTagBindings !== "function") {
+      return;
+    }
+    try {
+      await storeRef.current.saveTagBindings(latestTags);
+    } catch {
+      // Cache persistence failure must not break online club management.
+    }
+  }, []);
+
+  const loadTags = useCallback(
+    async (options?: { selectInitialUid?: string | null }) => {
+      const reqId = fetchSeqRef.current + 1;
+      fetchSeqRef.current = reqId;
+      if (activeFetchRef.current) {
+        try {
+          activeFetchRef.current.abort();
+        } catch {
+          // Ignore superseded abort errors.
+        }
+      }
+      const controller = new AbortController();
+      activeFetchRef.current = controller;
+
+      setPageError(null);
+      setAuthState((prev) => (prev === "authenticated" ? "authenticated" : "loading"));
+
+      try {
+        const result = await fetchTagsList({
+          fetchImpl: fetch,
+          timeoutMs: TAGS_TIMEOUT_MS,
+          controller,
+        });
+        if (fetchSeqRef.current !== reqId) {
+          return;
+        }
+        if (result.kind === "unauthenticated") {
+          setTags([]);
+          setAuthState("unauthenticated");
+          return;
+        }
+        if (result.kind !== "ok") {
+          setPageError(result.message);
+          setAuthState((prev) => (prev === "authenticated" ? "authenticated" : "error"));
+          return;
+        }
+        setTags(result.tags);
+        setAuthState("authenticated");
+        void syncLocalCache(result.tags);
+
+        if (options?.selectInitialUid) {
+          openEditorForUid(options.selectInitialUid, result.tags);
+        }
+      } finally {
+        if (activeFetchRef.current === controller) {
+          activeFetchRef.current = null;
+        }
+      }
+    },
+    [openEditorForUid, syncLocalCache],
+  );
+
+  useEffect(() => {
+    storeRef.current = createIndexedDbTapStore(window.indexedDB);
+
+    const win = window as Window & { NDEFReader?: NdefReaderConstructor };
+    const scanner = new BindTagScanner({
+      isSecureContext: window.isSecureContext,
+      createNdefReader: () => {
+        if (typeof win.NDEFReader !== "function") {
+          return null;
+        }
+        return new win.NDEFReader();
+      },
+      onTagDetected: (uid) => {
+        openEditorForUid(uid);
+      },
+      onStateChange: (next) => {
+        setScannerState(next);
+      },
+    });
+    scannerRef.current = scanner;
+
+    const params = new URLSearchParams(window.location.search);
+    const initialTag = params.get("tag");
+    void loadTags({ selectInitialUid: initialTag });
+
+    const stopOnLeave = () => {
+      scanner.stop();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        scanner.stop();
+      }
+    };
+
+    window.addEventListener("pagehide", stopOnLeave);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      fetchSeqRef.current += 1;
+      if (activeFetchRef.current) {
+        try {
+          activeFetchRef.current.abort();
+        } catch {
+          // Ignore unmount abort errors.
+        }
+        activeFetchRef.current = null;
+      }
+      window.removeEventListener("pagehide", stopOnLeave);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      scanner.destroy();
+      scannerRef.current = null;
+    };
+  }, [loadTags, openEditorForUid]);
+
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!password) {
+      setLoginError("請輸入登入密碼。");
+      return;
+    }
+    setLoginBusy(true);
+    setLoginError(null);
+    try {
+      const response = await fetchWithTimeout(
+        fetch,
+        "/api/v1/auth/login",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        },
+        { timeoutMs: LOGIN_TIMEOUT_MS },
+      );
+      if (response.status === 200) {
+        setPassword("");
+        const params = new URLSearchParams(window.location.search);
+        await loadTags({ selectInitialUid: params.get("tag") });
+        return;
+      }
+      if (response.status === 401) {
+        setLoginError("密碼不正確，請重新輸入。");
+        return;
+      }
+      if (response.status === 429) {
+        setLoginError("登入嘗試次數過多，請稍後再試。");
+        return;
+      }
+      setLoginError("登入服務暫時無法使用。");
+    } catch (error) {
+      const isTimeout =
+        typeof error === "object" &&
+        error !== null &&
+        "name" in error &&
+        error.name === "TimeoutError";
+      setLoginError(isTimeout ? "登入連線逾時，請稍後再試。" : "無法連線至伺服器，請稍後再試。");
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    scannerRef.current?.stop();
+    try {
+      await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Ignore logout network error.
+    }
+    setTags([]);
+    setEditingUid(null);
+    setPendingDuplicate(null);
+    setAuthState("unauthenticated");
+  };
+
+  const executeSave = async (
+    targetUid: string,
+    payload: Record<string, unknown>,
+    successLabel: string,
+  ) => {
+    setSaving(true);
+    setFormError(null);
+    setNotice(null);
+    setLastFailedAction(null);
+    try {
+      const result = await saveTagBinding({
+        tagUid: targetUid,
+        payload,
+        fetchImpl: fetch,
+        timeoutMs: TAGS_TIMEOUT_MS,
+      });
+      if (result.kind === "unauthenticated") {
+        setAuthState("unauthenticated");
+        return;
+      }
+      if (result.kind !== "ok") {
+        setFormError(result.message);
+        setLastFailedAction(() => () => executeSave(targetUid, payload, successLabel));
+        return;
+      }
+      setPendingDuplicate(null);
+      setEditingUid(null);
+      setNotice({ kind: "success", text: successLabel });
+      await loadTags();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingUid) {
+      return;
+    }
+    setFormError(null);
+    setNotice(null);
+
+    if (editorMode === "unbind") {
+      await executeSave(
+        editingUid,
+        { binding_type: "unbind" },
+        `已解除貼紙 ${editingUid} 的綁定。`,
+      );
+      return;
+    }
+
+    if (editorMode === "penalty") {
+      await executeSave(
+        editingUid,
+        { binding_type: "penalty" },
+        `已將貼紙 ${editingUid} 綁定為「${PENALTY_DISPLAY_NAME}」。`,
+      );
+      return;
+    }
+
+    let payloadBase: Record<string, unknown>;
+    let targetDisplayName: string;
+
+    if (editorMode === "builtin") {
+      const club = CLUBS_BY_CODE[selectedClubCode];
+      if (!club) {
+        setFormError("請選擇內建球桿。");
+        return;
+      }
+      payloadBase = {
+        binding_type: "club",
+        club_code: club.code,
+      };
+      targetDisplayName = club.name;
+    } else {
+      const checked = validateCustomClubName(customName);
+      if (!checked.ok) {
+        setFormError(checked.message);
+        return;
+      }
+      payloadBase = {
+        binding_type: "club",
+        custom_name: checked.name,
+        club_category: customCategory,
+      };
+      targetDisplayName = checked.name;
+    }
+
+    const duplicates = findDuplicateActiveClubs(tags, {
+      targetUid: editingUid,
+      displayName: targetDisplayName,
+    });
+    if (duplicates.length > 0) {
+      setPendingDuplicate({
+        targetUid: editingUid,
+        displayName: targetDisplayName,
+        payloadBase,
+        duplicateTags: duplicates,
+      });
+      return;
+    }
+
+    await executeSave(
+      editingUid,
+      payloadBase,
+      `已將貼紙 ${editingUid} 綁定為「${targetDisplayName}」。`,
+    );
+  };
+
+  const handleDeactivate = async (tag: ServerTagItem) => {
+    setBusyUid(tag.tag_uid);
+    setNotice(null);
+    setLastFailedAction(null);
+    try {
+      const result = await deactivateTag({
+        tagUid: tag.tag_uid,
+        fetchImpl: fetch,
+        timeoutMs: TAGS_TIMEOUT_MS,
+      });
+      if (result.kind === "unauthenticated") {
+        setAuthState("unauthenticated");
+        return;
+      }
+      if (result.kind !== "ok") {
+        setNotice({ kind: "error", text: result.message });
+        setLastFailedAction(() => () => handleDeactivate(tag));
+        return;
+      }
+      setNotice({
+        kind: "success",
+        text: `已停用「${tag.display_name ?? tag.tag_uid}」，舊紀錄名稱維持不變。`,
+      });
+      await loadTags();
+    } finally {
+      setBusyUid(null);
+    }
+  };
+
+  const handleReactivate = async (tag: ServerTagItem) => {
+    setBusyUid(tag.tag_uid);
+    setNotice(null);
+    setLastFailedAction(null);
+    try {
+      const result = await reactivateTag({
+        tagUid: tag.tag_uid,
+        fetchImpl: fetch,
+        timeoutMs: TAGS_TIMEOUT_MS,
+      });
+      if (result.kind === "unauthenticated") {
+        setAuthState("unauthenticated");
+        return;
+      }
+      if (result.kind !== "ok") {
+        setNotice({ kind: "error", text: result.message });
+        setLastFailedAction(() => () => handleReactivate(tag));
+        return;
+      }
+      setNotice({
+        kind: "success",
+        text: `已恢復「${tag.display_name ?? tag.tag_uid}」，刷到時不再顯示停用提醒。`,
+      });
+      await loadTags();
+    } finally {
+      setBusyUid(null);
+    }
+  };
+
+  const activeTags = tags.filter((t) => t.status === "active");
+  const unboundTags = tags.filter((t) => t.status === "unbound");
+  const disabledTags = tags.filter((t) => t.status === "disabled");
+  const editingExisting = editingUid
+    ? tags.find((t) => t.tag_uid.toUpperCase() === editingUid.toUpperCase())
+    : null;
+  const isBindScanning = scannerState.status === "scanning";
+  const isBindStarting = scannerState.status === "starting";
+
+  return (
+    <main className="min-h-screen bg-stone-100 text-stone-950">
+      <header className="bg-emerald-950 text-white px-5 pt-6 pb-5 shadow-md">
+        <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold tracking-wider text-emerald-300">
+              Golf Tracker
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight mt-0.5">我的球桿</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
+            >
+              ← 回到刷標籤頁
+            </Link>
+            <Link
+              href="/events"
+              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
+            >
+              查看事件清單
+            </Link>
+            {authState === "authenticated" && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="px-4 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-100 text-sm font-semibold cursor-pointer"
+              >
+                登出
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
+        {authState === "loading" && (
+          <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
+            正在載入球桿清單…
+          </div>
+        )}
+
+        {authState === "error" && (
+          <section
+            role="alert"
+            className="bg-white rounded-3xl p-6 shadow-sm border border-red-200 max-w-md mx-auto space-y-4"
+          >
+            <h2 className="text-2xl font-bold text-red-900">無法載入我的球桿</h2>
+            <p className="text-base text-stone-700">
+              {pageError ?? "綁定與管理球桿需要網路連線，請檢查網路狀態後重試。"}
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadTags()}
+              className="w-full min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer"
+            >
+              重新嘗試
+            </button>
+          </section>
+        )}
+
+        {authState === "unauthenticated" && (
+          <section className="bg-white rounded-3xl p-6 shadow-sm border border-stone-200 max-w-md mx-auto space-y-4">
+            <h2 className="text-2xl font-bold text-stone-950">請先登入</h2>
+            <p className="text-base text-stone-700">
+              管理與綁定球桿貼紙需使用網頁密碼登入。
+            </p>
+            <form onSubmit={handleLogin} className="space-y-3">
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="請輸入網頁登入密碼"
+                autoComplete="current-password"
+                aria-label="網頁登入密碼"
+                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-lg bg-stone-50"
+              />
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="w-full min-h-[52px] rounded-xl bg-emerald-700 text-white text-lg font-bold cursor-pointer disabled:opacity-60"
+              >
+                {loginBusy ? "登入中…" : "登入管理球桿"}
+              </button>
+              {loginError && (
+                <p className="text-sm font-semibold text-red-700" role="alert">
+                  {loginError}
+                </p>
+              )}
+            </form>
+          </section>
+        )}
+
+        {authState === "authenticated" && (
+          <>
+            {/* 感應貼紙來綁定模式（與刷卡記錄完全隔離） */}
+            <section
+              aria-label="感應貼紙綁定模式"
+              className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 space-y-3"
+            >
+              {!isBindScanning ? (
+                <button
+                  type="button"
+                  onClick={() => void scannerRef.current?.start()}
+                  disabled={isBindStarting}
+                  className="w-full min-h-[60px] rounded-2xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 disabled:bg-sky-600/70 text-white text-xl font-bold shadow-sm cursor-pointer"
+                >
+                  {isBindStarting ? "正在啟動綁定感應…" : "感應貼紙來綁定"}
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <div
+                    role="status"
+                    className="rounded-2xl bg-amber-100 border-2 border-amber-500 px-4 py-4 text-amber-950"
+                  >
+                    <p className="text-xl font-extrabold">綁定模式，不會記錄擊球</p>
+                    <p className="text-sm font-semibold mt-1">
+                      手機背面輕碰 NFC 貼紙即可自動帶入並選擇球桿名稱；離開本頁會自動停止感應。
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => scannerRef.current?.stop()}
+                    className="w-full min-h-[48px] rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 text-base font-bold cursor-pointer"
+                  >
+                    停止綁定感應
+                  </button>
+                </div>
+              )}
+
+              {scannerState.error && (
+                <div
+                  role="alert"
+                  className="rounded-2xl bg-red-50 border border-red-300 p-3.5 text-red-950"
+                >
+                  <p className="font-bold text-base">{scannerState.error.title}</p>
+                  <p className="text-sm mt-0.5">{scannerState.error.detail}</p>
+                </div>
+              )}
+            </section>
+
+            {pageError && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-red-50 border border-red-300 p-4 text-red-900 font-semibold flex flex-wrap items-center justify-between gap-3"
+              >
+                <span>{pageError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadTags()}
+                  className="px-4 py-1.5 rounded-xl bg-red-700 text-white text-sm font-bold cursor-pointer"
+                >
+                  重試
+                </button>
+              </div>
+            )}
+
+            {notice && (
+              <div
+                role={notice.kind === "error" ? "alert" : "status"}
+                className={`rounded-2xl p-4 border-2 font-semibold flex flex-wrap items-center justify-between gap-3 ${
+                  notice.kind === "success"
+                    ? "bg-emerald-50 border-emerald-500 text-emerald-950"
+                    : "bg-red-50 border-red-500 text-red-950"
+                }`}
+              >
+                <span>{notice.text}</span>
+                {notice.kind === "error" && lastFailedAction && (
+                  <button
+                    type="button"
+                    onClick={() => void lastFailedAction()}
+                    className="px-4 py-1.5 rounded-xl bg-red-700 text-white text-sm font-bold cursor-pointer"
+                  >
+                    重試
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 綁定／更正表單 */}
+            {editingUid && (
+              <section
+                aria-label="設定貼紙綁定"
+                className="bg-white rounded-3xl p-5 shadow-md border-2 border-sky-600 space-y-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-stone-950">
+                      {editingExisting && editingExisting.status !== "unbound"
+                        ? "更正貼紙綁定"
+                        : "綁定貼紙"}
+                    </h2>
+                    <p className="font-mono text-xs text-stone-600 mt-0.5 break-all">
+                      貼紙號碼：{editingUid}
+                      {editingExisting?.display_name
+                        ? `（目前：${editingExisting.display_name}${
+                            editingExisting.status === "disabled" ? "・已停用" : ""
+                          }）`
+                        : "（未綁定）"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingUid(null);
+                      setPendingDuplicate(null);
+                      setFormError(null);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 text-sm font-bold cursor-pointer"
+                  >
+                    關閉
+                  </button>
+                </div>
+
+                <form onSubmit={handleFormSubmit} className="space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditorMode("builtin");
+                        setFormError(null);
+                      }}
+                      className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
+                        editorMode === "builtin"
+                          ? "bg-emerald-700 text-white border-emerald-700"
+                          : "bg-stone-50 text-stone-800 border-stone-300"
+                      }`}
+                    >
+                      內建球桿
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditorMode("custom");
+                        setFormError(null);
+                      }}
+                      className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
+                        editorMode === "custom"
+                          ? "bg-emerald-700 text-white border-emerald-700"
+                          : "bg-stone-50 text-stone-800 border-stone-300"
+                      }`}
+                    >
+                      自訂名稱
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditorMode("penalty");
+                        setFormError(null);
+                      }}
+                      className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
+                        editorMode === "penalty"
+                          ? "bg-rose-700 text-white border-rose-700"
+                          : "bg-stone-50 text-stone-800 border-stone-300"
+                      }`}
+                    >
+                      ⚑ 罰桿貼紙
+                    </button>
+                    {editingExisting && editingExisting.status !== "unbound" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditorMode("unbind");
+                          setFormError(null);
+                        }}
+                        className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
+                          editorMode === "unbind"
+                            ? "bg-stone-800 text-white border-stone-800"
+                            : "bg-stone-50 text-stone-800 border-stone-300"
+                        }`}
+                      >
+                        解除綁定
+                      </button>
+                    )}
+                  </div>
+
+                  {editorMode === "builtin" && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="builtin-club-select"
+                        className="block text-sm font-bold text-stone-800"
+                      >
+                        選擇內建球桿
+                      </label>
+                      <select
+                        id="builtin-club-select"
+                        value={selectedClubCode}
+                        onChange={(e) => setSelectedClubCode(e.target.value)}
+                        className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg font-semibold"
+                      >
+                        {BUILTIN_CLUBS.map((club) => (
+                          <option key={club.code} value={club.code}>
+                            {club.name}（{CATEGORY_LABELS[club.category]}）
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {editorMode === "custom" && (
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="custom-club-name"
+                          className="block text-sm font-bold text-stone-800"
+                        >
+                          自訂球桿名稱（1～{MAX_CUSTOM_CLUB_NAME_LENGTH} 字）
+                        </label>
+                        <input
+                          id="custom-club-name"
+                          type="text"
+                          value={customName}
+                          onChange={(e) => setCustomName(e.target.value)}
+                          maxLength={MAX_CUSTOM_CLUB_NAME_LENGTH}
+                          placeholder="例如：52 度挖起桿、小雞腿"
+                          className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="custom-club-category"
+                          className="block text-sm font-bold text-stone-800"
+                        >
+                          球桿分類（必填）
+                        </label>
+                        <select
+                          id="custom-club-category"
+                          value={customCategory}
+                          onChange={(e) => setCustomCategory(e.target.value as ClubCategory)}
+                          className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg font-semibold"
+                        >
+                          {CLUB_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {CATEGORY_LABELS[cat]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {editorMode === "penalty" && (
+                    <p className="text-sm text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-3 font-medium">
+                      將此貼紙標記為「{PENALTY_DISPLAY_NAME}」，在刷卡頁與事件清單會以不同圖示顯示（目前僅顯示標記，不自動計分）。
+                    </p>
+                  )}
+
+                  {editorMode === "unbind" && (
+                    <p className="text-sm text-stone-700 bg-stone-100 border border-stone-300 rounded-xl p-3 font-medium">
+                      解除綁定後，原始擊球紀錄仍會完整保留，僅不再顯示球桿名稱（改顯示「未綁定」）。
+                    </p>
+                  )}
+
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl bg-red-50 border border-red-300 p-3 text-sm font-bold text-red-900 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span>{formError}</span>
+                      {lastFailedAction && (
+                        <button
+                          type="button"
+                          onClick={() => void lastFailedAction()}
+                          disabled={saving}
+                          className="px-3 py-1 rounded-lg bg-red-700 text-white text-xs font-bold cursor-pointer"
+                        >
+                          重試
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="flex-1 min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {saving ? "儲存中…" : "儲存設定"}
+                    </button>
+                  </div>
+                </form>
+
+                {/* 同名球桿重複確認對話框 */}
+                {pendingDuplicate && (
+                  <div
+                    role="dialog"
+                    aria-label="同名球桿確認"
+                    className="rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 space-y-3"
+                  >
+                    <p className="text-lg font-extrabold text-amber-950">
+                      「{pendingDuplicate.displayName}」已有使用中的貼紙
+                    </p>
+                    <p className="text-sm text-amber-900 leading-relaxed">
+                      目前使用中貼紙：
+                      {pendingDuplicate.duplicateTags.map((d) => d.tag_uid).join("、")}。
+                      請問您換了新球桿要停用舊貼紙，還是兩張貼紙都要繼續使用？
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() =>
+                          void executeSave(
+                            pendingDuplicate.targetUid,
+                            {
+                              ...pendingDuplicate.payloadBase,
+                              deactivate_tag_uids: pendingDuplicate.duplicateTags.map(
+                                (d) => d.tag_uid,
+                              ),
+                            },
+                            `已將新貼紙綁定為「${pendingDuplicate.displayName}」，並停用舊貼紙（舊紀錄名稱不變）。`,
+                          )
+                        }
+                        className="min-h-[48px] px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                      >
+                        停用舊貼紙
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() =>
+                          void executeSave(
+                            pendingDuplicate.targetUid,
+                            pendingDuplicate.payloadBase,
+                            `已將貼紙綁定為「${pendingDuplicate.displayName}」（保留舊貼紙，兩張都用）。`,
+                          )
+                        }
+                        className="min-h-[48px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                      >
+                        兩張都用
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setPendingDuplicate(null)}
+                        className="min-h-[48px] px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <div className="flex items-center justify-between px-1">
+              <p className="text-sm font-semibold text-stone-600">
+                使用中 {activeTags.length} 張・未綁定 {unboundTags.length} 張・已停用{" "}
+                {disabledTags.length} 張
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadTags()}
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
+              >
+                重新整理
+              </button>
+            </div>
+
+            {/* 區一：使用中 */}
+            <section aria-label="使用中貼紙" className="space-y-2.5">
+              <h2 className="text-xl font-extrabold text-stone-950 px-1">
+                使用中（{activeTags.length}）
+              </h2>
+              {activeTags.length === 0 ? (
+                <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-600">
+                  還沒有使用中的球桿貼紙。點擊上方「感應貼紙來綁定」或從下方「未綁定」選擇貼紙開始綁定。
+                </div>
+              ) : (
+                <ul className="space-y-2.5">
+                  {activeTags.map((tag) => {
+                    const isPenalty = tag.tag_kind === "penalty";
+                    return (
+                      <li
+                        key={tag.tag_uid}
+                        className={`bg-white rounded-2xl p-4 shadow-sm border flex flex-wrap items-center justify-between gap-3 ${
+                          isPenalty ? "border-rose-200" : "border-stone-200"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${
+                                isPenalty ? "bg-rose-600 text-white" : "bg-emerald-700 text-white"
+                              }`}
+                            >
+                              {isPenalty ? "⚑" : "⛳"}
+                            </span>
+                            <span className="text-xl font-extrabold text-stone-950 break-all">
+                              {tag.display_name}
+                            </span>
+                            {tag.club_category && (
+                              <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2 py-0.5 rounded-full">
+                                {CATEGORY_LABELS[tag.club_category]}
+                              </span>
+                            )}
+                            <span className="text-xs font-semibold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded-full">
+                              {tag.event_count} 筆紀錄
+                            </span>
+                          </div>
+                          <p className="font-mono text-xs text-stone-500 mt-1 break-all">
+                            {tag.tag_uid}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditorForUid(tag.tag_uid)}
+                            className="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-sm font-bold cursor-pointer"
+                          >
+                            更正
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyUid === tag.tag_uid}
+                            onClick={() => void handleDeactivate(tag)}
+                            className="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-bold cursor-pointer disabled:opacity-60"
+                          >
+                            {busyUid === tag.tag_uid ? "處理中…" : "停用"}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            {/* 區二：未綁定 */}
+            <section aria-label="未綁定貼紙" className="space-y-2.5">
+              <h2 className="text-xl font-extrabold text-stone-950 px-1">
+                未綁定（{unboundTags.length}）
+              </h2>
+              {unboundTags.length === 0 ? (
+                <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-600">
+                  目前沒有尚未綁定的貼紙。
+                </div>
+              ) : (
+                <ul className="space-y-2.5">
+                  {unboundTags.map((tag) => (
+                    <li
+                      key={tag.tag_uid}
+                      className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-lg font-bold text-stone-700">未綁定貼紙</span>
+                          <span className="text-xs font-semibold text-stone-700 bg-stone-100 px-2 py-0.5 rounded-full">
+                            {tag.event_count} 筆紀錄
+                          </span>
+                        </div>
+                        <p className="font-mono text-sm text-stone-700 mt-1 break-all">
+                          {tag.tag_uid}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEditorForUid(tag.tag_uid)}
+                        className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer shrink-0"
+                      >
+                        立即綁定
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* 區三：已停用 */}
+            <section aria-label="已停用貼紙" className="space-y-2.5 pb-8">
+              <h2 className="text-xl font-extrabold text-stone-950 px-1">
+                已停用（{disabledTags.length}）
+              </h2>
+              {disabledTags.length === 0 ? (
+                <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-600">
+                  目前沒有已停用的貼紙。
+                </div>
+              ) : (
+                <ul className="space-y-2.5">
+                  {disabledTags.map((tag) => (
+                    <li
+                      key={tag.tag_uid}
+                      className="bg-amber-50/70 rounded-2xl p-4 shadow-sm border border-amber-300 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-lg font-extrabold text-stone-800 break-all">
+                            {tag.display_name}
+                          </span>
+                          <span className="text-xs font-bold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
+                            已停用
+                          </span>
+                          <span className="text-xs font-semibold text-stone-700 bg-white px-2 py-0.5 rounded-full border border-stone-200">
+                            {tag.event_count} 筆紀錄
+                          </span>
+                        </div>
+                        <p className="font-mono text-xs text-stone-600 mt-1 break-all">
+                          {tag.tag_uid}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={busyUid === tag.tag_uid}
+                          onClick={() => void handleReactivate(tag)}
+                          className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                        >
+                          {busyUid === tag.tag_uid ? "處理中…" : "恢復"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditorForUid(tag.tag_uid)}
+                          className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
+                        >
+                          更正
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

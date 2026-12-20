@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "description": "內建球桿清單唯一來源（SSOT）。分類（category）供後續暫定球白名單判斷推桿與挖起桿，不可省略。",
+  "categories": [
+    "wood",
+    "hybrid",
+    "iron",
+    "wedge",
+    "putter"
+  ],
+  "category_labels": {
+    "wood": "木桿",
+    "hybrid": "鐵木桿",
+    "iron": "鐵桿",
+    "wedge": "挖起桿",
+    "putter": "推桿"
+  },
+  "clubs": [
+    { "code": "1W", "name": "1 號木", "category": "wood", "sort_order": 10 },
+    { "code": "3W", "name": "3 號木", "category": "wood", "sort_order": 20 },
+    { "code": "5W", "name": "5 號木", "category": "wood", "sort_order": 30 },
+    { "code": "7W", "name": "7 號木", "category": "wood", "sort_order": 40 },
+    { "code": "2H", "name": "2 號鐵木桿", "category": "hybrid", "sort_order": 50 },
+    { "code": "3H", "name": "3 號鐵木桿", "category": "hybrid", "sort_order": 60 },
+    { "code": "4H", "name": "4 號鐵木桿", "category": "hybrid", "sort_order": 70 },
+    { "code": "5H", "name": "5 號鐵木桿", "category": "hybrid", "sort_order": 80 },
+    { "code": "6H", "name": "6 號鐵木桿", "category": "hybrid", "sort_order": 90 },
+    { "code": "3I", "name": "3 號鐵", "category": "iron", "sort_order": 100 },
+    { "code": "4I", "name": "4 號鐵", "category": "iron", "sort_order": 110 },
+    { "code": "5I", "name": "5 號鐵", "category": "iron", "sort_order": 120 },
+    { "code": "6I", "name": "6 號鐵", "category": "iron", "sort_order": 130 },
+    { "code": "7I", "name": "7 號鐵", "category": "iron", "sort_order": 140 },
+    { "code": "8I", "name": "8 號鐵", "category": "iron", "sort_order": 150 },
+    { "code": "9I", "name": "9 號鐵", "category": "iron", "sort_order": 160 },
+    { "code": "PW", "name": "PW", "category": "wedge", "sort_order": 170 },
+    { "code": "AW", "name": "AW", "category": "wedge", "sort_order": 180 },
+    { "code": "SW", "name": "SW", "category": "wedge", "sort_order": 190 },
+    { "code": "LW", "name": "LW", "category": "wedge", "sort_order": 200 },
+    { "code": "PT", "name": "推桿", "category": "putter", "sort_order": 210 }
+  ]
+}

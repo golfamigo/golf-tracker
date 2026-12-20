@@ -22,6 +22,10 @@ interface ServerEventItem {
   utc_time: string | null;
   uptime_ms: number | null;
   tag_uid: string;
+  tag_name: string | null;
+  tag_kind: "club" | "penalty" | null;
+  club_category: "wood" | "hybrid" | "iron" | "wedge" | "putter" | null;
+  tag_disabled: boolean | null;
   lat: number | null;
   lon: number | null;
   accuracy_m: number | null;
@@ -210,12 +214,18 @@ export default function EventsList() {
               已上傳事件清單
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
               ← 回到刷標籤頁
+            </Link>
+            <Link
+              href="/clubs"
+              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
+            >
+              我的球桿
             </Link>
             {authState === "authenticated" && (
               <button
@@ -356,9 +366,55 @@ export default function EventsList() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div className="bg-stone-50 rounded-xl px-3 py-2 border border-stone-200">
-                          <p className="text-xs font-semibold text-stone-600">標籤 UID</p>
-                          <p className="font-mono text-xl font-bold text-stone-950 break-all">
+                        <div
+                          className={`rounded-xl px-3 py-2 border ${
+                            item.tag_kind === "penalty"
+                              ? "bg-rose-50 border-rose-200"
+                              : item.tag_disabled
+                                ? "bg-amber-50 border-amber-300"
+                                : "bg-stone-50 border-stone-200"
+                          }`}
+                        >
+                          <p className="text-xs font-semibold text-stone-600">球桿／貼紙</p>
+                          <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                            {item.tag_name ? (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold shrink-0 ${
+                                    item.tag_kind === "penalty"
+                                      ? "bg-rose-600 text-white"
+                                      : "bg-emerald-700 text-white"
+                                  }`}
+                                >
+                                  {item.tag_kind === "penalty" ? "⚑" : "⛳"}
+                                </span>
+                                <p
+                                  className={`text-xl font-extrabold break-all ${
+                                    item.tag_kind === "penalty" ? "text-rose-950" : "text-stone-950"
+                                  }`}
+                                >
+                                  {item.tag_name}
+                                </p>
+                                {item.tag_disabled && (
+                                  <span className="text-xs font-bold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
+                                    已停用
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <p className="text-lg font-bold text-stone-700">未綁定</p>
+                                <Link
+                                  href={`/clubs?tag=${encodeURIComponent(item.tag_uid)}`}
+                                  className="px-2.5 py-0.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                                >
+                                  前往綁定
+                                </Link>
+                              </>
+                            )}
+                          </div>
+                          <p className="font-mono text-xs text-stone-500 break-all mt-1">
                             {item.tag_uid}
                           </p>
                         </div>
