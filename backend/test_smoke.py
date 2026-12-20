@@ -332,8 +332,12 @@ def test_web_api_contract():
     assert not list_res.is_valid(dict(total=0, next_before_id=None, items=[], extra=1))
 
 
-@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL missing")
+@pytest.mark.skipif(
+    not os.getenv("DATABASE_URL") and os.getenv("REQUIRE_DB_TESTS") != "1",
+    reason="DATABASE_URL missing",
+)
 def test_postgis():
+    assert os.getenv("DATABASE_URL"), "REQUIRE_DB_TESTS=1 requires DATABASE_URL"
     version, srid = spatial_probe(os.environ["DATABASE_URL"])
     assert srid == 4326
     response = get_health()

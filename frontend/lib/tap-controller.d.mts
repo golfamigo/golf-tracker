@@ -1,5 +1,6 @@
 import type { LocationNotice, LocationTracker } from "./location.mjs";
-import type { TapRecord, TapRecordStore } from "./storage.mjs";
+import type { TapRecord, TapRecordStore, UploadStateRecord } from "./storage.mjs";
+import type { AuthStatus, EventUploader, SyncStatus } from "./uploader.mjs";
 
 export type ScanStatus = "idle" | "starting" | "scanning" | "error";
 
@@ -16,6 +17,13 @@ export interface TapControllerState {
   isBusySaving: boolean;
   records: TapRecord[];
   totalCount: number;
+  uploadStates: Record<number, UploadStateRecord>;
+  uploadedCount: number;
+  pendingCount: number;
+  failedCount: number;
+  syncStatus: SyncStatus;
+  authStatus: AuthStatus;
+  syncNotice: string | null;
   banner: FeedbackBanner | null;
   locationNotice: LocationNotice | null;
 }
@@ -32,6 +40,7 @@ export declare class TapController {
     createNdefReader: () => NdefReaderLike | null;
     isSecureContext: boolean;
     locationTracker?: LocationTracker;
+    uploader?: EventUploader;
     requestPersistentStorage?: (() => Promise<boolean> | boolean) | null;
     now?: () => number;
     onStateChange?: (state: TapControllerState) => void;

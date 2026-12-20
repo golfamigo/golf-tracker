@@ -8,7 +8,21 @@ jobs:
   checks:
     name: golf-contracts
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: golf
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d golf"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,10 +42,41 @@ jobs:
                   raise SystemExit("Private file in change set")
           for path in Path("shared").rglob("*.json"):
               json.loads(path.read_text(encoding="utf8"))
-          for name in ("event_schema", "api_contract", "health_schema", "hardware_pins", "enclosure_dims"):
+          for name in ("event_schema", "api_contract", "web_api_contract", "health_schema", "hardware_pins", "enclosure_dims"):
               assert isinstance(json.loads(Path("shared", name + ".json").read_text()), dict)
           PY
       - name: Check shell syntax and Compose configuration
         run: |
           bash -n scripts/check_env.sh
           docker compose config --quiet
+      - name: Run backend tests with temporary PostGIS
+        env:
+          ADMIN_DATABASE_URL: postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf
+          DATABASE_URL: postgresql://golf_app:ci_app_password@127.0.0.1:5432/golf
+          REQUIRE_DB_TESTS: "1"
+        run: |
+          python3 -m venv .ci-backend-venv
+          .ci-backend-venv/bin/pip install --quiet --disable-pip-version-check -r backend/requirements.txt
+          .ci-backend-venv/bin/python - <<'PY'
+          from pathlib import Path
+          import psycopg
+
+          admin_url = "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf"
+          migration_sql = Path("backend/migrations/001_raw_events.sql").read_text(encoding="utf-8")
+          with psycopg.connect(admin_url, autocommit=True) as conn:
+              conn.execute(
+                  "DO $$ BEGIN "
+                  "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'golf_app') THEN "
+                  "CREATE ROLE golf_app LOGIN PASSWORD 'ci_app_password'; "
+                  "END IF; END $$;"
+              )
+              conn.execute("GRANT CONNECT ON DATABASE golf TO golf_app;")
+              conn.execute("GRANT USAGE ON SCHEMA public TO golf_app;")
+              conn.execute(migration_sql)
+          PY
+          .ci-backend-venv/bin/python -m pytest -v -rs backend
+      - name: Build and test frontend
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+          npm --prefix frontend test

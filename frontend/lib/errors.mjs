@@ -38,7 +38,7 @@ const ERROR_MESSAGES = {
     code: "NFC_UID_MISSING",
     title: "讀不到標籤編號（UID）",
     detail:
-      "標籤有反應，但手機沒有拿到標籤編號。請移開再平貼一次；若反覆出現，請換一張支援標準 NFC 唯一碼（如 NTAG213/215/216）的標籤測試。",
+      "標籤有反應，但手機沒有拿到標籤編號。請移開再平貼一次；若反覆出現，請換一張支援標準 NFC 唯一碼（如 NTAG213/215/216）的標籤試試。",
   },
   NFC_UID_INVALID: {
     code: "NFC_UID_INVALID",
@@ -51,6 +51,12 @@ const ERROR_MESSAGES = {
     title: "啟動 NFC 感應失敗",
     detail:
       "瀏覽器暫時無法啟動 NFC。請確認手機已開啟 NFC、沒有其他程式正在占用 NFC，再按一次「開始刷標籤」。",
+  },
+  STORAGE_UPGRADE_BLOCKED: {
+    code: "STORAGE_UPGRADE_BLOCKED",
+    title: "請先關閉其他舊的高爾夫分頁",
+    detail:
+      "有其他分頁正在使用舊版資料，本頁暫時無法升級本機儲存。請關閉其他 golf.fatelie.com 分頁後重新整理本頁，原本的紀錄不會遺失。",
   },
   STORAGE_UNAVAILABLE: {
     code: "STORAGE_UNAVAILABLE",
@@ -123,9 +129,16 @@ export function classifyStorageError(error) {
   const name = typeof error === "object" && error !== null && "name" in error
     ? String(error.name)
     : "";
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String(error.code)
+    : "";
   const message = typeof error === "object" && error !== null && "message" in error
     ? String(error.message).toLowerCase()
     : "";
+
+  if (name === "UpgradeBlockedError" || code === "STORAGE_UPGRADE_BLOCKED") {
+    return ERROR_MESSAGES.STORAGE_UPGRADE_BLOCKED;
+  }
 
   if (name === "QuotaExceededError" || message.includes("quota")) {
     return ERROR_MESSAGES.STORAGE_QUOTA_EXCEEDED;

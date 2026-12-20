@@ -1,0 +1,511 @@
+export const MAX_BATCH_SIZE = 100;
+export const BASE_RETRY_DELAY_MS = 2_000;
+export const MAX_RETRY_DELAY_MS = 60_000;
+
+/**
+ * 將本機 tap_records 轉成符合 shared/event_schema.json 的事件 payload。
+ * location_status 僅留手機本機，絕不上傳。
+ *
+ * @param {any} record
+ */
+export function buildUploadEventPayload(record) {
+  const hasLocation =
+    typeof record.lat === "number" &&
+    Number.isFinite(record.lat) &&
+    typeof record.lon === "number" &&
+    Number.isFinite(record.lon);
+
+  return {
+    boot_id: 0,
+    seq: Number(record.seq),
+    uptime_ms: null,
+    utc_time: record.utc_time,
+    tag_uid: record.tag_uid,
+    lat: hasLocation ? record.lat : null,
+    lon: hasLocation ? record.lon : null,
+    accuracy_m:
+      hasLocation && typeof record.accuracy_m === "number" && Number.isFinite(record.accuracy_m)
+        ? record.accuracy_m
+        : null,
+    hdop: null,
+    sats: null,
+    battery_mv: null,
+  };
+}
+
+/**
+ * 嚴格比對伺服器 ACK：只採計本次送出且 device_id、boot_id=0、seq 全數吻合之確認。
+ *
+ * @param {any} body
+ * @param {string} expectedDeviceId
+ * @param {Set<number>} submittedSeqs
+ * @returns {number[]}
+ */
+export function extractConfirmedSeqs(body, expectedDeviceId, submittedSeqs) {
+  if (!body || typeof body !== "object") {
+    return [];
+  }
+  if (body.device_id !== expectedDeviceId) {
+    return [];
+  }
+  if (!Array.isArray(body.ack)) {
+    return [];
+  }
+
+  /** @type {Set<number>} */
+  const confirmed = new Set();
+  for (const item of body.ack) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    if (item.boot_id !== 0) {
+      continue;
+    }
+    if (typeof item.seq !== "number" || !Number.isInteger(item.seq)) {
+      continue;
+    }
+    if (!submittedSeqs.has(item.seq)) {
+      continue;
+    }
+    confirmed.add(item.seq);
+  }
+  return [...confirmed].sort((a, b) => a - b);
+}
+
+/**
+ * @param {number} attempt
+ */
+export function computeRetryDelayMs(attempt) {
+  const safeAttempt = Math.max(1, attempt);
+  const raw = BASE_RETRY_DELAY_MS * Math.pow(2, safeAttempt - 1);
+  return Math.min(MAX_RETRY_DELAY_MS, raw);
+}
+
+/**
+ * 第 2 步手機端自動補傳引擎：
+ * - 按 device_id 分組、每批依 seq 由小到大送出（最多 100 筆）。
+ * - 只把本次送出且在合法 ACK 內的鍵標記已上傳。
+ * - 400/409 拆小批次隔離問題筆，其餘照常上傳，問題筆保留並標示。
+ * - 401 標記「請重新登入」並停止自動重試，待登入後自動續傳。
+ * - 503/網路錯誤以指數退避自動重試；絕不阻擋刷卡落盤。
+ */
+export class EventUploader {
+  /**
+   * @param {{
+   *   store: any,
+   *   fetchImpl?: typeof fetch,
+   *   isOnline?: () => boolean,
+   *   now?: () => number,
+   *   setTimer?: (fn: () => void, ms: number) => any,
+   *   clearTimer?: (handle: any) => void,
+   *   onUpdate?: (snapshot: any) => void,
+   * }} deps
+   */
+  constructor(deps) {
+    this.store = deps.store;
+    this.fetchImpl =
+      deps.fetchImpl ??
+      ((...args) => globalThis.fetch(...args));
+    this.isOnline =
+      deps.isOnline ??
+      (() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
+    this.now = deps.now ?? (() => Date.now());
+    this.setTimer = deps.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
+    this.clearTimer = deps.clearTimer ?? ((handle) => globalThis.clearTimeout(handle));
+    this.onUpdate = deps.onUpdate ?? null;
+
+    this._syncing = false;
+    this._activeSyncPromise = null;
+    this._rerunRequested = false;
+    this._retryAttempt = 0;
+    this._retryTimer = null;
+    this._destroyed = false;
+
+    this.state = {
+      syncStatus: "idle",
+      authStatus: "unknown",
+      notice: null,
+      uploadStates: {},
+    };
+  }
+
+  getState() {
+    return {
+      ...this.state,
+      uploadStates: { ...this.state.uploadStates },
+    };
+  }
+
+  async refreshStates() {
+    if (typeof this.store.loadUploadStates === "function") {
+      const uploadStates = await this.store.loadUploadStates();
+      this.state = {
+        ...this.state,
+        uploadStates,
+      };
+      this._emit();
+    }
+  }
+
+  triggerSync() {
+    if (this._destroyed) {
+      return Promise.resolve();
+    }
+    this._clearRetryTimer();
+    return this.syncNow();
+  }
+
+  onLoginSuccess() {
+    this._retryAttempt = 0;
+    this._clearRetryTimer();
+    this.state = {
+      ...this.state,
+      authStatus: "authenticated",
+      syncStatus: "idle",
+      notice: null,
+    };
+    this._emit();
+    return this.syncNow();
+  }
+
+  onLoggedOut() {
+    this._clearRetryTimer();
+    this.state = {
+      ...this.state,
+      authStatus: "unauthenticated",
+      syncStatus: "needs_login",
+      notice: "已登出。刷標籤仍會存在手機，重新登入後自動補傳。",
+    };
+    this._emit();
+  }
+
+  destroy() {
+    this._destroyed = true;
+    this._clearRetryTimer();
+  }
+
+  syncNow() {
+    if (this._destroyed) {
+      return Promise.resolve();
+    }
+    if (this._syncing && this._activeSyncPromise) {
+      this._rerunRequested = true;
+      return this._activeSyncPromise;
+    }
+
+    this._syncing = true;
+    this._rerunRequested = false;
+    this._clearRetryTimer();
+
+    const run = this._runSyncLoop().finally(() => {
+      this._syncing = false;
+      this._activeSyncPromise = null;
+    });
+    this._activeSyncPromise = run;
+    return run;
+  }
+
+  async _runSyncLoop() {
+    do {
+      this._rerunRequested = false;
+      await this._runSingleSyncPass();
+    } while (
+      this._rerunRequested &&
+      !this._destroyed &&
+      this.state.syncStatus !== "needs_login"
+    );
+  }
+
+  async _runSingleSyncPass() {
+    try {
+      const [records, uploadStates, currentDeviceId] = await Promise.all([
+        this.store.loadAll(),
+        typeof this.store.loadUploadStates === "function"
+          ? this.store.loadUploadStates()
+          : Promise.resolve({}),
+        typeof this.store.getOrCreateDeviceId === "function"
+          ? this.store.getOrCreateDeviceId()
+          : Promise.resolve(""),
+      ]);
+
+      this.state = {
+        ...this.state,
+        uploadStates: { ...uploadStates },
+      };
+
+      const pending = records.filter((rec) => {
+        const st = uploadStates[rec.seq];
+        return !st || st.status === "pending";
+      });
+
+      if (pending.length === 0) {
+        this._retryAttempt = 0;
+        if (this.state.syncStatus !== "needs_login") {
+          this.state = {
+            ...this.state,
+            syncStatus: "idle",
+            notice: null,
+          };
+        }
+        this._emit();
+        return;
+      }
+
+      if (!this.isOnline()) {
+        this.state = {
+          ...this.state,
+          syncStatus: "offline",
+          notice: "目前沒有網路，紀錄已保存在手機，恢復連線後將自動補傳。",
+        };
+        this._emit();
+        return;
+      }
+
+      // 為舊版（第 1 步）尚未綁定 device_id 的紀錄補綁裝置識別碼（不動 tap_records）
+      const unboundSeqs = pending
+        .filter((rec) => !uploadStates[rec.seq]?.device_id)
+        .map((rec) => rec.seq);
+      if (unboundSeqs.length > 0 && typeof this.store.bindPendingDeviceId === "function") {
+        await this.store.bindPendingDeviceId(unboundSeqs, currentDeviceId);
+        for (const seq of unboundSeqs) {
+          uploadStates[seq] = {
+            seq,
+            device_id: currentDeviceId,
+            status: "pending",
+          };
+        }
+      }
+
+      // 依綁定的 device_id 分組，各組嚴格依 seq 由小到大送出，每批最多 100 筆
+      /** @type {Map<string, any[]>} */
+      const groups = new Map();
+      for (const rec of pending) {
+        const devId = uploadStates[rec.seq]?.device_id || currentDeviceId;
+        if (!groups.has(devId)) {
+          groups.set(devId, []);
+        }
+        groups.get(devId).push(rec);
+      }
+
+      this.state = {
+        ...this.state,
+        syncStatus: "syncing",
+        notice: "正在補傳紀錄…",
+        uploadStates: { ...uploadStates },
+      };
+      this._emit();
+
+      let needsLogin = false;
+      let hadTransientFailure = false;
+
+      for (const [deviceId, groupRecords] of groups.entries()) {
+        groupRecords.sort((a, b) => Number(a.seq) - Number(b.seq));
+        for (let offset = 0; offset < groupRecords.length; offset += MAX_BATCH_SIZE) {
+          const chunk = groupRecords.slice(offset, offset + MAX_BATCH_SIZE);
+          const result = await this._uploadChunk(deviceId, chunk, uploadStates);
+          if (result === "needs_login") {
+            needsLogin = true;
+            break;
+          }
+          if (result === "retryable_error") {
+            hadTransientFailure = true;
+            break;
+          }
+        }
+        if (needsLogin || hadTransientFailure) {
+          break;
+        }
+      }
+
+      if (needsLogin) {
+        this._retryAttempt = 0;
+        this.state = {
+          ...this.state,
+          authStatus: "unauthenticated",
+          syncStatus: "needs_login",
+          notice: "請重新登入",
+          uploadStates: { ...uploadStates },
+        };
+        this._emit();
+        return;
+      }
+
+      if (hadTransientFailure) {
+        this._retryAttempt += 1;
+        const delayMs = computeRetryDelayMs(this._retryAttempt);
+        const seconds = Math.round(delayMs / 1000);
+        this.state = {
+          ...this.state,
+          syncStatus: "retrying",
+          notice: `目前無法連上伺服器，將於 ${seconds} 秒後自動重試（紀錄已安全保存在手機）。`,
+          uploadStates: { ...uploadStates },
+        };
+        this._emit();
+        this._scheduleRetry(delayMs);
+        return;
+      }
+
+      this._retryAttempt = 0;
+      this.state = {
+        ...this.state,
+        authStatus: "authenticated",
+        syncStatus: "idle",
+        notice: null,
+        uploadStates: { ...uploadStates },
+      };
+      this._emit();
+    } catch {
+      this._retryAttempt += 1;
+      const delayMs = computeRetryDelayMs(this._retryAttempt);
+      this.state = {
+        ...this.state,
+        syncStatus: "retrying",
+        notice: `補傳暫時失敗，將於 ${Math.round(delayMs / 1000)} 秒後自動重試。`,
+      };
+      this._emit();
+      this._scheduleRetry(delayMs);
+    }
+  }
+
+  /**
+   * @param {string} deviceId
+   * @param {any[]} chunk
+   * @param {Record<number, any>} uploadStates
+   * @returns {Promise<"ok" | "needs_login" | "retryable_error">}
+   */
+  async _uploadChunk(deviceId, chunk, uploadStates) {
+    const submittedSeqs = new Set(chunk.map((item) => Number(item.seq)));
+    const payload = {
+      device_id: deviceId,
+      events: chunk.map(buildUploadEventPayload),
+    };
+
+    let response;
+    try {
+      response = await this.fetchImpl("/api/v1/events", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      return "retryable_error";
+    }
+
+    if (response.status === 401) {
+      return "needs_login";
+    }
+
+    if (response.status === 200) {
+      let body = null;
+      try {
+        body = await response.json();
+      } catch {
+        return "retryable_error";
+      }
+
+      const confirmedSeqs = extractConfirmedSeqs(body, deviceId, submittedSeqs);
+      if (confirmedSeqs.length > 0) {
+        const uploadedAt = new Date(this.now()).toISOString();
+        const entries = confirmedSeqs.map((seq) => ({
+          seq,
+          device_id: deviceId,
+          uploaded_at: uploadedAt,
+        }));
+        if (typeof this.store.markUploaded === "function") {
+          await this.store.markUploaded(entries);
+        }
+        for (const entry of entries) {
+          uploadStates[entry.seq] = Object.freeze({
+            ...entry,
+            status: "uploaded",
+          });
+        }
+        this.state = {
+          ...this.state,
+          authStatus: "authenticated",
+          uploadStates: { ...uploadStates },
+        };
+        this._emit();
+      }
+
+      // 若伺服器未把本批全部送出鍵都納入 ACK，缺漏的筆維持待上傳並排程重試
+      if (confirmedSeqs.length < submittedSeqs.size) {
+        return "retryable_error";
+      }
+      return "ok";
+    }
+
+    if (response.status === 400 || response.status === 409) {
+      if (chunk.length > 1) {
+        const mid = Math.floor(chunk.length / 2);
+        const leftResult = await this._uploadChunk(
+          deviceId,
+          chunk.slice(0, mid),
+          uploadStates,
+        );
+        if (leftResult !== "ok") {
+          return leftResult;
+        }
+        return this._uploadChunk(deviceId, chunk.slice(mid), uploadStates);
+      }
+
+      const badRecord = chunk[0];
+      const failEntry = {
+        seq: Number(badRecord.seq),
+        device_id: deviceId,
+        error_code: response.status,
+        error_message:
+          response.status === 409
+            ? "此筆與伺服器既有紀錄內容衝突，已保留於本機"
+            : "此筆資料格式遭伺服器拒絕，已保留於本機",
+      };
+      if (typeof this.store.markUploadFailed === "function") {
+        await this.store.markUploadFailed([failEntry]);
+      }
+      uploadStates[failEntry.seq] = Object.freeze({
+        ...failEntry,
+        status: "failed",
+      });
+      this.state = {
+        ...this.state,
+        uploadStates: { ...uploadStates },
+      };
+      this._emit();
+      return "ok";
+    }
+
+    return "retryable_error";
+  }
+
+  /** @param {number} delayMs */
+  _scheduleRetry(delayMs) {
+    if (this._destroyed) {
+      return;
+    }
+    this._clearRetryTimer();
+    this._retryTimer = this.setTimer(() => {
+      this._retryTimer = null;
+      void this.syncNow();
+    }, delayMs);
+  }
+
+  _clearRetryTimer() {
+    if (this._retryTimer !== null) {
+      try {
+        this.clearTimer(this._retryTimer);
+      } catch {
+        // Ignore clearTimer errors.
+      }
+      this._retryTimer = null;
+    }
+  }
+
+  _emit() {
+    if (this.onUpdate) {
+      this.onUpdate(this.getState());
+    }
+  }
+}

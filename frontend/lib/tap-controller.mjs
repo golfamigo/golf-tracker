@@ -8,20 +8,45 @@ import { formatAccuracyMeters, LocationTracker } from "./location.mjs";
 import { normalizeTagUid } from "./uid.mjs";
 
 /**
- * 第 1 步刷標籤頁的核心狀態控制器（與瀏覽器全域解耦，便於自動化測試）。
+ * @param {readonly any[]} records
+ * @param {Record<number, any>} uploadStates
+ */
+function summarizeUploadCounts(records, uploadStates) {
+  let uploadedCount = 0;
+  let failedCount = 0;
+  let pendingCount = 0;
+
+  for (const record of records) {
+    const status = uploadStates[record.seq]?.status ?? "pending";
+    if (status === "uploaded") {
+      uploadedCount += 1;
+    } else if (status === "failed") {
+      failedCount += 1;
+    } else {
+      pendingCount += 1;
+    }
+  }
+
+  return { uploadedCount, pendingCount, failedCount };
+}
+
+/**
+ * 刷標籤頁核心狀態控制器（與瀏覽器全域解耦，便於自動化測試）。
  * 紅線遵守：
  * - 不做防連發，每次 reading 事件都寫入一筆新紀錄。
  * - 刷到當下只同步取手上已有的新鮮定位，沒有就立刻存無定位，絕不等待新定位請求。
- * - 先落盤成功（store.append resolve），才更新清單與顯示成功。
+ * - 先落盤成功（store.append resolve），才更新清單與顯示成功，再非阻塞觸發背景補傳。
+ * - 上傳、登入或網路失敗絕不阻擋或延遲刷卡存檔。
  * - 存檔後絕不回頭補改位置；不提供刪除或清空方法。
  */
 export class TapController {
   /**
    * @param {{
-   *   store: { loadAll: () => Promise<readonly any[]>, append: (draft: any) => Promise<any> },
+   *   store: any,
    *   createNdefReader: () => any,
    *   isSecureContext: boolean,
    *   locationTracker?: LocationTracker,
+   *   uploader?: any,
    *   requestPersistentStorage?: (() => Promise<boolean> | boolean) | null,
    *   now?: () => number,
    *   onStateChange?: (state: any) => void,
@@ -31,6 +56,7 @@ export class TapController {
     this.store = deps.store;
     this.createNdefReader = deps.createNdefReader;
     this.isSecureContext = deps.isSecureContext;
+    this.uploader = deps.uploader ?? null;
     this.requestPersistentStorage = deps.requestPersistentStorage ?? null;
     this.now = deps.now ?? (() => Date.now());
     this.onStateChange = deps.onStateChange ?? null;
@@ -49,6 +75,22 @@ export class TapController {
       this._emit();
     };
 
+    if (this.uploader) {
+      this.uploader.onUpdate = (uploadSnap) => {
+        const nextStates = { ...uploadSnap.uploadStates };
+        const counts = summarizeUploadCounts(this.state.records, nextStates);
+        this.state = {
+          ...this.state,
+          uploadStates: nextStates,
+          ...counts,
+          syncStatus: uploadSnap.syncStatus,
+          authStatus: uploadSnap.authStatus,
+          syncNotice: uploadSnap.notice,
+        };
+        this._emit();
+      };
+    }
+
     /** @type {AbortController | null} */
     this._abortController = null;
     /** @type {any} */
@@ -66,6 +108,13 @@ export class TapController {
       isBusySaving: false,
       records: [],
       totalCount: 0,
+      uploadStates: {},
+      uploadedCount: 0,
+      pendingCount: 0,
+      failedCount: 0,
+      syncStatus: "idle",
+      authStatus: "unknown",
+      syncNotice: null,
       banner: null,
       locationNotice: null,
     };
@@ -75,19 +124,31 @@ export class TapController {
     return {
       ...this.state,
       records: [...this.state.records],
+      uploadStates: { ...this.state.uploadStates },
     };
   }
 
   async init() {
     try {
       const records = await this.store.loadAll();
+      const uploadStates =
+        typeof this.store.loadUploadStates === "function"
+          ? await this.store.loadUploadStates()
+          : {};
+      const counts = summarizeUploadCounts(records, uploadStates);
       this.state = {
         ...this.state,
         isLoaded: true,
         records: [...records],
         totalCount: records.length,
+        uploadStates: { ...uploadStates },
+        ...counts,
       };
       this._emit();
+
+      if (this.uploader) {
+        void this.uploader.triggerSync();
+      }
     } catch (error) {
       const classified = classifyStorageError(error);
       const fallback = getErrorMessage("STORAGE_LOAD_FAILED");
@@ -238,6 +299,7 @@ export class TapController {
 
   destroy() {
     this.stopScanning();
+    this.uploader?.destroy?.();
   }
 
   waitForPendingSaves() {
@@ -286,6 +348,14 @@ export class TapController {
         const saved = await this.store.append(draft);
 
         const nextRecords = [saved, ...this.state.records];
+        const nextUploadStates = {
+          ...this.state.uploadStates,
+          [saved.seq]: this.state.uploadStates[saved.seq] ?? {
+            seq: saved.seq,
+            status: "pending",
+          },
+        };
+        const counts = summarizeUploadCounts(nextRecords, nextUploadStates);
         const locationSummary =
           saved.lat !== null && saved.lon !== null && saved.accuracy_m !== null
             ? `已記下位置（誤差 ±${formatAccuracyMeters(saved.accuracy_m)} 公尺）`
@@ -295,6 +365,8 @@ export class TapController {
           ...this.state,
           records: nextRecords,
           totalCount: nextRecords.length,
+          uploadStates: nextUploadStates,
+          ...counts,
           banner: {
             kind: "success",
             code: "TAP_SAVED",
@@ -302,6 +374,11 @@ export class TapController {
             detail: `標籤 ${saved.tag_uid}・${locationSummary}`,
           },
         };
+
+        // 先落盤並顯示成功後，再背景非阻塞補傳（失敗不影響刷卡存檔）
+        if (this.uploader) {
+          void this.uploader.triggerSync();
+        }
       } catch (error) {
         const classified = classifyStorageError(error);
         this.state = {

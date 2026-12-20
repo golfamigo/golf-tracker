@@ -1,0 +1,252 @@
+from datetime import timezone
+from typing import Any
+
+from sqlalchemy import text
+from sqlalchemy.engine import Connection
+
+from validation import (
+    ParsedEvent,
+    classify_device_source,
+    events_equivalent,
+    format_utc_time,
+)
+
+
+class EventConflictError(Exception):
+    """Raised when an incoming event conflicts with an existing or same-batch key."""
+
+
+def _row_to_parsed_event(row: Any) -> ParsedEvent:
+    utc_val = row.utc_time
+    if utc_val is not None:
+        utc_val = utc_val.astimezone(timezone.utc)
+    return ParsedEvent(
+        boot_id=int(row.boot_id),
+        seq=int(row.seq),
+        uptime_ms=None if row.uptime_ms is None else int(row.uptime_ms),
+        utc_time=utc_val,
+        tag_uid=str(row.tag_uid).upper(),
+        lat=None if row.lat is None else float(row.lat),
+        lon=None if row.lon is None else float(row.lon),
+        accuracy_m=None if row.accuracy_m is None else float(row.accuracy_m),
+        hdop=None if row.hdop is None else float(row.hdop),
+        sats=None if row.sats is None else int(row.sats),
+        battery_mv=None if row.battery_mv is None else int(row.battery_mv),
+    )
+
+
+def deduplicate_batch(events: list[ParsedEvent]) -> list[ParsedEvent]:
+    """同批重複鍵處理：內容相同只留一筆（維持首度出現順序），內容不同丟出 EventConflictError。"""
+    seen: dict[tuple[int, int], ParsedEvent] = {}
+    ordered: list[ParsedEvent] = []
+    for event in events:
+        key = (event.boot_id, event.seq)
+        existing = seen.get(key)
+        if existing is not None:
+            if not events_equivalent(existing, event):
+                raise EventConflictError("conflicting duplicate key in batch")
+            continue
+        seen[key] = event
+        ordered.append(event)
+    return ordered
+
+
+_INSERT_EVENT_SQL = text(
+    """
+    INSERT INTO raw_events (
+        device_id,
+        boot_id,
+        seq,
+        uptime_ms,
+        utc_time,
+        tag_uid,
+        lat,
+        lon,
+        accuracy_m,
+        hdop,
+        sats,
+        battery_mv
+    )
+    VALUES (
+        :device_id,
+        :boot_id,
+        :seq,
+        :uptime_ms,
+        :utc_time,
+        :tag_uid,
+        :lat,
+        :lon,
+        :accuracy_m,
+        :hdop,
+        :sats,
+        :battery_mv
+    )
+    ON CONFLICT (device_id, boot_id, seq) DO NOTHING
+    RETURNING id
+    """
+)
+
+_SELECT_EXISTING_SQL = text(
+    """
+    SELECT
+        boot_id,
+        seq,
+        uptime_ms,
+        utc_time,
+        tag_uid,
+        lat,
+        lon,
+        accuracy_m,
+        hdop,
+        sats,
+        battery_mv
+    FROM raw_events
+    WHERE device_id = :device_id AND boot_id = :boot_id AND seq = :seq
+    """
+)
+
+
+def ingest_events_in_tx(
+    conn: Connection,
+    device_id: str,
+    events: list[ParsedEvent],
+) -> list[dict[str, int]]:
+    """在既有交易內依陣列順序寫入整批事件；不自行 commit，交由外層控制提交後才 ACK。"""
+    unique_events = deduplicate_batch(events)
+    ack: list[dict[str, int]] = []
+
+    for event in unique_events:
+        inserted = conn.execute(
+            _INSERT_EVENT_SQL,
+            {
+                "device_id": device_id,
+                "boot_id": event.boot_id,
+                "seq": event.seq,
+                "uptime_ms": event.uptime_ms,
+                "utc_time": event.utc_time,
+                "tag_uid": event.tag_uid,
+                "lat": event.lat,
+                "lon": event.lon,
+                "accuracy_m": event.accuracy_m,
+                "hdop": event.hdop,
+                "sats": event.sats,
+                "battery_mv": event.battery_mv,
+            },
+        ).first()
+
+        if inserted is None:
+            existing_row = conn.execute(
+                _SELECT_EXISTING_SQL,
+                {
+                    "device_id": device_id,
+                    "boot_id": event.boot_id,
+                    "seq": event.seq,
+                },
+            ).first()
+            if existing_row is None:
+                raise RuntimeError("Concurrent conflict row disappeared unexpectedly")
+            existing_event = _row_to_parsed_event(existing_row)
+            if not events_equivalent(existing_event, event):
+                raise EventConflictError("conflicting payload for existing key")
+
+        ack.append({"boot_id": event.boot_id, "seq": event.seq})
+
+    return ack
+
+
+_COUNT_EVENTS_SQL = text("SELECT COUNT(*) FROM raw_events")
+
+_LIST_EVENTS_FIRST_SQL = text(
+    """
+    SELECT
+        id,
+        device_id,
+        boot_id,
+        seq,
+        received_at,
+        utc_time,
+        uptime_ms,
+        tag_uid,
+        lat,
+        lon,
+        accuracy_m,
+        hdop,
+        sats,
+        battery_mv
+    FROM raw_events
+    ORDER BY id DESC
+    LIMIT :limit_plus_one
+    """
+)
+
+_LIST_EVENTS_BEFORE_SQL = text(
+    """
+    SELECT
+        id,
+        device_id,
+        boot_id,
+        seq,
+        received_at,
+        utc_time,
+        uptime_ms,
+        tag_uid,
+        lat,
+        lon,
+        accuracy_m,
+        hdop,
+        sats,
+        battery_mv
+    FROM raw_events
+    WHERE id < :before_id
+    ORDER BY id DESC
+    LIMIT :limit_plus_one
+    """
+)
+
+
+def list_events_in_tx(
+    conn: Connection,
+    *,
+    limit: int = 50,
+    before_id: int | None = None,
+) -> dict[str, Any]:
+    total = int(conn.execute(_COUNT_EVENTS_SQL).scalar_one())
+    if before_id is None:
+        rows = conn.execute(_LIST_EVENTS_FIRST_SQL, {"limit_plus_one": limit + 1}).all()
+    else:
+        rows = conn.execute(
+            _LIST_EVENTS_BEFORE_SQL,
+            {"before_id": before_id, "limit_plus_one": limit + 1},
+        ).all()
+
+    has_more = len(rows) > limit
+    page_rows = rows[:limit]
+    items: list[dict[str, Any]] = []
+    for row in page_rows:
+        dev_id = str(row.device_id)
+        items.append(
+            {
+                "id": int(row.id),
+                "device_id": dev_id,
+                "source": classify_device_source(dev_id),
+                "boot_id": int(row.boot_id),
+                "seq": int(row.seq),
+                "received_at": format_utc_time(row.received_at),
+                "utc_time": format_utc_time(row.utc_time),
+                "uptime_ms": None if row.uptime_ms is None else int(row.uptime_ms),
+                "tag_uid": str(row.tag_uid).upper(),
+                "lat": None if row.lat is None else float(row.lat),
+                "lon": None if row.lon is None else float(row.lon),
+                "accuracy_m": None if row.accuracy_m is None else float(row.accuracy_m),
+                "hdop": None if row.hdop is None else float(row.hdop),
+                "sats": None if row.sats is None else int(row.sats),
+                "battery_mv": None if row.battery_mv is None else int(row.battery_mv),
+            }
+        )
+
+    next_before_id = items[-1]["id"] if has_more and items else None
+    return {
+        "items": items,
+        "total": total,
+        "next_before_id": next_before_id,
+    }

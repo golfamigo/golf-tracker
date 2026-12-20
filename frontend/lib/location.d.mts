@@ -46,10 +46,13 @@ export declare class LocationTracker {
     geolocation?: Geolocation | null;
     now?: () => number;
     maxAgeMs?: number;
+    setTimer?: (fn: () => void, ms: number) => unknown;
+    clearTimer?: (handle: unknown) => void;
     onStatusChange?: (notice: LocationNotice) => void;
   });
   start(): void;
   stop(): void;
+  refreshNotice(): void;
   getCurrentSnapshot(): LocationSnapshot;
 }
 

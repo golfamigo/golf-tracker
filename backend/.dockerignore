@@ -1,3 +1,9 @@
 *
 !main.py
+!security.py
+!validation.py
+!events_store.py
+!hash_password.py
 !requirements.txt
+!migrations/
+!migrations/*.sql
