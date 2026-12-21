@@ -8,7 +8,7 @@ jobs:
   checks:
     name: golf-contracts
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgis/postgis:17-3.5
@@ -49,6 +49,12 @@ jobs:
         run: |
           bash -n scripts/check_env.sh
           docker compose config --quiet
+      - name: Build and verify backend and frontend Docker images
+        run: |
+          docker build -t golf-ci-backend:local ./backend
+          docker run --rm --network none golf-ci-backend:local python -c "import main"
+          docker build -t golf-ci-frontend:local ./frontend
+          docker run --rm --network none golf-ci-frontend:local npm test
       - name: Run backend tests with temporary PostGIS
         env:
           ADMIN_DATABASE_URL: postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf_ci_test

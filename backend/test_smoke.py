@@ -495,6 +495,74 @@ def test_web_api_contract():
     )
 
 
+def _is_ignored_by_dockerignore(rel_posix_path: str, rules: list[str]) -> bool:
+    """依 Docker .dockerignore 由上而下規則評估檔案是否被排除（含白名單 * 與 ! 放行規則）。"""
+    from fnmatch import fnmatch
+
+    parts = rel_posix_path.split("/")
+    prefixes = ["/".join(parts[:i]) for i in range(1, len(parts) + 1)]
+    ignored = False
+    for raw_line in rules:
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        negated = line.startswith("!")
+        pattern = line[1:].strip() if negated else line
+        pattern = pattern.lstrip("/").rstrip("/")
+        if not pattern:
+            continue
+        matched = any(fnmatch(prefix, pattern) for prefix in prefixes)
+        if matched:
+            ignored = not negated
+    return ignored
+
+
+def test_backend_dockerfile_copy_files_allowed_by_dockerignore():
+    backend_dir = Path(__file__).resolve().parent
+    dockerfile_lines = (backend_dir / "Dockerfile").read_text(encoding="utf-8").splitlines()
+    dockerignore_lines = (backend_dir / ".dockerignore").read_text(encoding="utf-8").splitlines()
+
+    copied_sources: list[str] = []
+    for raw_line in dockerfile_lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        tokens = line.split()
+        if tokens[0].upper() != "COPY":
+            continue
+        args = [t for t in tokens[1:] if not t.startswith("--")]
+        assert len(args) >= 2, f"Unexpected COPY syntax in backend/Dockerfile: {line}"
+        copied_sources.extend(args[:-1])
+
+    assert copied_sources, "backend/Dockerfile must have at least one COPY instruction"
+
+    missing_files: list[str] = []
+    ignored_files: list[str] = []
+
+    for src in copied_sources:
+        rel = src.lstrip("./")
+        target = backend_dir / rel
+        if not target.exists():
+            missing_files.append(rel)
+            continue
+        if target.is_dir():
+            dir_files = sorted(p for p in target.rglob("*") if p.is_file())
+            assert dir_files, f"Copied directory in backend/Dockerfile is empty: {rel}"
+            for file_path in dir_files:
+                file_rel = file_path.relative_to(backend_dir).as_posix()
+                if _is_ignored_by_dockerignore(file_rel, dockerignore_lines):
+                    ignored_files.append(file_rel)
+        else:
+            file_rel = target.relative_to(backend_dir).as_posix()
+            if _is_ignored_by_dockerignore(file_rel, dockerignore_lines):
+                ignored_files.append(file_rel)
+
+    assert not missing_files, f"Dockerfile COPY sources missing from backend/: {missing_files}"
+    assert not ignored_files, (
+        f"Dockerfile COPY files excluded by backend/.dockerignore: {ignored_files}"
+    )
+
+
 @pytest.mark.skipif(
     not os.getenv("DATABASE_URL") and os.getenv("REQUIRE_DB_TESTS") != "1",
     reason="DATABASE_URL missing",
