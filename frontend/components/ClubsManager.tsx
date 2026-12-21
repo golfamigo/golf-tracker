@@ -7,36 +7,32 @@ import {
   BUILTIN_CLUBS,
   CATEGORY_LABELS,
   CLUB_CATEGORIES,
-  CLUBS_BY_CODE,
   MAX_CUSTOM_CLUB_NAME_LENGTH,
   PENALTY_DISPLAY_NAME,
-  validateCustomClubName,
   type ClubCategory,
 } from "../lib/club-catalog.mjs";
-import { createIndexedDbTapStore } from "../lib/storage.mjs";
+import {
+  createInitialEditorState,
+  findDuplicateClubsForEditor,
+  handleScannedTagInEditor,
+  validateEditorSubmission,
+  type ClubEditorState,
+  type EditorMode,
+} from "../lib/club-editor.mjs";
+import { createIndexedDbTagCache, type TagBindingsCache } from "../lib/storage.mjs";
 import {
   deactivateTag,
   fetchTagsList,
-  findDuplicateActiveClubs,
   reactivateTag,
   saveTagBinding,
   TAGS_TIMEOUT_MS,
   type ServerTagItem,
 } from "../lib/tags-client.mjs";
 import type { NdefReaderLike } from "../lib/tap-controller.mjs";
-import { normalizeTagUid } from "../lib/uid.mjs";
 import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
-type EditorMode = "builtin" | "custom" | "penalty" | "unbind";
-
-interface PendingDuplicateDialog {
-  targetUid: string;
-  displayName: string;
-  payloadBase: Record<string, unknown>;
-  duplicateTags: ServerTagItem[];
-}
 
 const INITIAL_SCANNER_STATE: BindScannerState = {
   status: "idle",
@@ -56,64 +52,60 @@ export default function ClubsManager() {
 
   const [scannerState, setScannerState] = useState<BindScannerState>(INITIAL_SCANNER_STATE);
   const scannerRef = useRef<BindTagScanner | null>(null);
-  const storeRef = useRef<ReturnType<typeof createIndexedDbTapStore> | null>(null);
+  const tagCacheRef = useRef<TagBindingsCache | null>(null);
   const activeFetchRef = useRef<AbortController | null>(null);
   const fetchSeqRef = useRef(0);
 
-  // 綁定／更正表單狀態
-  const [editingUid, setEditingUid] = useState<string | null>(null);
-  const [editorMode, setEditorMode] = useState<EditorMode>("builtin");
-  const [selectedClubCode, setSelectedClubCode] = useState<string>("7I");
-  const [customName, setCustomName] = useState("");
-  const [customCategory, setCustomCategory] = useState<ClubCategory>("iron");
+  // 綁定／更正表單狀態（透過 club-editor.mjs 保護未儲存內容與儲存中狀態）
+  const [editor, setEditor] = useState<ClubEditorState | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyUid, setBusyUid] = useState<string | null>(null);
-  const [pendingDuplicate, setPendingDuplicate] = useState<PendingDuplicateDialog | null>(null);
   const [lastFailedAction, setLastFailedAction] = useState<(() => Promise<void>) | null>(null);
 
   const tagsRef = useRef<ServerTagItem[]>([]);
   tagsRef.current = tags;
+  const editorRef = useRef<ClubEditorState | null>(null);
+  editorRef.current = editor;
+  const savingRef = useRef(false);
+  savingRef.current = saving;
 
-  const openEditorForUid = useCallback((rawUid: string, currentTags?: ServerTagItem[]) => {
-    const normalized = normalizeTagUid(rawUid);
-    if (!normalized.ok) {
+  const openEditorManually = useCallback((rawUid: string, currentTags?: ServerTagItem[]) => {
+    if (savingRef.current) {
       return;
     }
-    const uid = normalized.uid;
     const list = currentTags ?? tagsRef.current;
-    const existing = list.find((item) => item.tag_uid.toUpperCase() === uid);
-
-    setEditingUid(uid);
+    const existing = list.find(
+      (item) => item.tag_uid.toUpperCase() === String(rawUid || "").toUpperCase(),
+    );
+    setEditor(createInitialEditorState(rawUid, existing));
     setFormError(null);
-    setPendingDuplicate(null);
     setLastFailedAction(null);
+  }, []);
 
-    if (existing && (existing.status === "active" || existing.status === "disabled")) {
-      if (existing.tag_kind === "penalty") {
-        setEditorMode("penalty");
-      } else if (existing.club_code && CLUBS_BY_CODE[existing.club_code]) {
-        setEditorMode("builtin");
-        setSelectedClubCode(existing.club_code);
-      } else {
-        setEditorMode("custom");
-        setCustomName(existing.display_name ?? "");
-        setCustomCategory(existing.club_category ?? "iron");
-      }
-    } else {
-      setEditorMode("builtin");
-      setSelectedClubCode("7I");
-      setCustomName("");
-      setCustomCategory("iron");
+  const handleTagScanned = useCallback((scannedUid: string) => {
+    const decision = handleScannedTagInEditor({
+      currentEditor: editorRef.current,
+      scannedUid,
+      saving: savingRef.current,
+      tags: tagsRef.current,
+    });
+    if (decision.action === "keep" || decision.action === "ignore") {
+      return;
+    }
+    setEditor(decision.editor);
+    if (decision.action === "open") {
+      setFormError(null);
+      setLastFailedAction(null);
     }
   }, []);
 
   const syncLocalCache = useCallback(async (latestTags: ServerTagItem[]) => {
-    if (!storeRef.current || typeof storeRef.current.saveTagBindings !== "function") {
+    if (!tagCacheRef.current) {
       return;
     }
     try {
-      await storeRef.current.saveTagBindings(latestTags);
+      await tagCacheRef.current.saveTagBindings(latestTags);
     } catch {
       // Cache persistence failure must not break online club management.
     }
@@ -160,7 +152,7 @@ export default function ClubsManager() {
         void syncLocalCache(result.tags);
 
         if (options?.selectInitialUid) {
-          openEditorForUid(options.selectInitialUid, result.tags);
+          openEditorManually(options.selectInitialUid, result.tags);
         }
       } finally {
         if (activeFetchRef.current === controller) {
@@ -168,11 +160,11 @@ export default function ClubsManager() {
         }
       }
     },
-    [openEditorForUid, syncLocalCache],
+    [openEditorManually, syncLocalCache],
   );
 
   useEffect(() => {
-    storeRef.current = createIndexedDbTapStore(window.indexedDB);
+    tagCacheRef.current = createIndexedDbTagCache(window.indexedDB);
 
     const win = window as Window & { NDEFReader?: NdefReaderConstructor };
     const scanner = new BindTagScanner({
@@ -184,7 +176,7 @@ export default function ClubsManager() {
         return new win.NDEFReader();
       },
       onTagDetected: (uid) => {
-        openEditorForUid(uid);
+        handleTagScanned(uid);
       },
       onStateChange: (next) => {
         setScannerState(next);
@@ -223,7 +215,7 @@ export default function ClubsManager() {
       scanner.destroy();
       scannerRef.current = null;
     };
-  }, [loadTags, openEditorForUid]);
+  }, [handleTagScanned, loadTags]);
 
   const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -283,8 +275,7 @@ export default function ClubsManager() {
       // Ignore logout network error.
     }
     setTags([]);
-    setEditingUid(null);
-    setPendingDuplicate(null);
+    setEditor(null);
     setAuthState("unauthenticated");
   };
 
@@ -294,6 +285,7 @@ export default function ClubsManager() {
     successLabel: string,
   ) => {
     setSaving(true);
+    savingRef.current = true;
     setFormError(null);
     setNotice(null);
     setLastFailedAction(null);
@@ -313,88 +305,76 @@ export default function ClubsManager() {
         setLastFailedAction(() => () => executeSave(targetUid, payload, successLabel));
         return;
       }
-      setPendingDuplicate(null);
-      setEditingUid(null);
+      if (editorRef.current?.uid === targetUid) {
+        setEditor(null);
+      }
       setNotice({ kind: "success", text: successLabel });
       await loadTags();
     } finally {
       setSaving(false);
+      savingRef.current = false;
     }
   };
 
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!editingUid) {
+    if (!editor || saving) {
       return;
     }
     setFormError(null);
     setNotice(null);
 
-    if (editorMode === "unbind") {
-      await executeSave(
-        editingUid,
-        { binding_type: "unbind" },
-        `已解除貼紙 ${editingUid} 的綁定。`,
-      );
+    const validated = validateEditorSubmission(editor);
+    if (!validated.ok) {
+      setFormError(validated.message);
       return;
     }
 
-    if (editorMode === "penalty") {
-      await executeSave(
-        editingUid,
-        { binding_type: "penalty" },
-        `已將貼紙 ${editingUid} 綁定為「${PENALTY_DISPLAY_NAME}」。`,
-      );
-      return;
-    }
-
-    let payloadBase: Record<string, unknown>;
-    let targetDisplayName: string;
-
-    if (editorMode === "builtin") {
-      const club = CLUBS_BY_CODE[selectedClubCode];
-      if (!club) {
-        setFormError("請選擇內建球桿。");
-        return;
-      }
-      payloadBase = {
-        binding_type: "club",
-        club_code: club.code,
-      };
-      targetDisplayName = club.name;
-    } else {
-      const checked = validateCustomClubName(customName);
-      if (!checked.ok) {
-        setFormError(checked.message);
-        return;
-      }
-      payloadBase = {
-        binding_type: "club",
-        custom_name: checked.name,
-        club_category: customCategory,
-      };
-      targetDisplayName = checked.name;
-    }
-
-    const duplicates = findDuplicateActiveClubs(tags, {
-      targetUid: editingUid,
-      displayName: targetDisplayName,
-    });
-    if (duplicates.length > 0) {
-      setPendingDuplicate({
-        targetUid: editingUid,
-        displayName: targetDisplayName,
-        payloadBase,
-        duplicateTags: duplicates,
-      });
-      return;
-    }
-
-    await executeSave(
-      editingUid,
-      payloadBase,
-      `已將貼紙 ${editingUid} 綁定為「${targetDisplayName}」。`,
+    const editingExisting = tags.find(
+      (t) => t.tag_uid.toUpperCase() === editor.uid.toUpperCase(),
     );
+    const isDisabledCorrection =
+      editingExisting?.status === "disabled" && editor.editorMode !== "unbind";
+
+    if (editor.editorMode === "unbind") {
+      await executeSave(
+        editor.uid,
+        validated.payloadBase,
+        `已解除貼紙 ${editor.uid} 的綁定。`,
+      );
+      return;
+    }
+
+    const duplicates = findDuplicateClubsForEditor({
+      editingExisting,
+      editorMode: editor.editorMode,
+      tags,
+      targetUid: editor.uid,
+      displayName: validated.displayName,
+    });
+    if (duplicates.length > 0 && validated.displayName) {
+      setEditor((prev) =>
+        prev
+          ? {
+              ...prev,
+              isDirty: true,
+              pendingDuplicate: {
+                targetUid: prev.uid,
+                displayName: validated.displayName!,
+                payloadBase: validated.payloadBase,
+                duplicateTags: duplicates,
+              },
+            }
+          : null,
+      );
+      return;
+    }
+
+    const successText = isDisabledCorrection
+      ? `已更正貼紙 ${editor.uid} 為「${validated.displayName}」（仍為已停用狀態，按「恢復」才會重新使用）。`
+      : `已將貼紙 ${editor.uid} 綁定為「${validated.displayName}」。`;
+
+    await executeSave(editor.uid, validated.payloadBase, successText);
   };
 
   const handleDeactivate = async (tag: ServerTagItem) => {
@@ -455,11 +435,26 @@ export default function ClubsManager() {
     }
   };
 
+  const updateEditorMode = (nextMode: EditorMode) => {
+    setFormError(null);
+    setEditor((prev) =>
+      prev
+        ? {
+            ...prev,
+            editorMode: nextMode,
+            isDirty: true,
+            pendingDuplicate: null,
+            scanGuardNotice: null,
+          }
+        : null,
+    );
+  };
+
   const activeTags = tags.filter((t) => t.status === "active");
   const unboundTags = tags.filter((t) => t.status === "unbound");
   const disabledTags = tags.filter((t) => t.status === "disabled");
-  const editingExisting = editingUid
-    ? tags.find((t) => t.tag_uid.toUpperCase() === editingUid.toUpperCase())
+  const editingExisting = editor
+    ? tags.find((t) => t.tag_uid.toUpperCase() === editor.uid.toUpperCase())
     : null;
   const isBindScanning = scannerState.status === "scanning";
   const isBindStarting = scannerState.status === "starting";
@@ -645,7 +640,7 @@ export default function ClubsManager() {
             )}
 
             {/* 綁定／更正表單 */}
-            {editingUid && (
+            {editor && (
               <section
                 aria-label="設定貼紙綁定"
                 className="bg-white rounded-3xl p-5 shadow-md border-2 border-sky-600 space-y-4"
@@ -658,37 +653,50 @@ export default function ClubsManager() {
                         : "綁定貼紙"}
                     </h2>
                     <p className="font-mono text-xs text-stone-600 mt-0.5 break-all">
-                      貼紙號碼：{editingUid}
+                      貼紙號碼：{editor.uid}
                       {editingExisting?.display_name
                         ? `（目前：${editingExisting.display_name}${
                             editingExisting.status === "disabled" ? "・已停用" : ""
                           }）`
                         : "（未綁定）"}
                     </p>
+                    {editingExisting?.status === "disabled" && (
+                      <p className="text-xs font-semibold text-amber-900 mt-1">
+                        更正僅修改名稱與分類，貼紙維持已停用；如需重新使用請按「恢復」。
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={() => {
-                      setEditingUid(null);
-                      setPendingDuplicate(null);
+                      setEditor(null);
                       setFormError(null);
+                      setLastFailedAction(null);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 text-sm font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 text-sm font-bold cursor-pointer disabled:opacity-50"
                   >
                     關閉
                   </button>
                 </div>
 
+                {editor.scanGuardNotice && (
+                  <div
+                    role="status"
+                    className="rounded-xl bg-sky-50 border border-sky-300 p-3 text-sm font-semibold text-sky-950"
+                  >
+                    {editor.scanGuardNotice}
+                  </div>
+                )}
+
                 <form onSubmit={handleFormSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditorMode("builtin");
-                        setFormError(null);
-                      }}
+                      disabled={saving}
+                      onClick={() => updateEditorMode("builtin")}
                       className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
-                        editorMode === "builtin"
+                        editor.editorMode === "builtin"
                           ? "bg-emerald-700 text-white border-emerald-700"
                           : "bg-stone-50 text-stone-800 border-stone-300"
                       }`}
@@ -697,12 +705,10 @@ export default function ClubsManager() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditorMode("custom");
-                        setFormError(null);
-                      }}
+                      disabled={saving}
+                      onClick={() => updateEditorMode("custom")}
                       className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
-                        editorMode === "custom"
+                        editor.editorMode === "custom"
                           ? "bg-emerald-700 text-white border-emerald-700"
                           : "bg-stone-50 text-stone-800 border-stone-300"
                       }`}
@@ -711,12 +717,10 @@ export default function ClubsManager() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditorMode("penalty");
-                        setFormError(null);
-                      }}
+                      disabled={saving}
+                      onClick={() => updateEditorMode("penalty")}
                       className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
-                        editorMode === "penalty"
+                        editor.editorMode === "penalty"
                           ? "bg-rose-700 text-white border-rose-700"
                           : "bg-stone-50 text-stone-800 border-stone-300"
                       }`}
@@ -726,12 +730,10 @@ export default function ClubsManager() {
                     {editingExisting && editingExisting.status !== "unbound" && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setEditorMode("unbind");
-                          setFormError(null);
-                        }}
+                        disabled={saving}
+                        onClick={() => updateEditorMode("unbind")}
                         className={`py-2.5 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer ${
-                          editorMode === "unbind"
+                          editor.editorMode === "unbind"
                             ? "bg-stone-800 text-white border-stone-800"
                             : "bg-stone-50 text-stone-800 border-stone-300"
                         }`}
@@ -741,7 +743,7 @@ export default function ClubsManager() {
                     )}
                   </div>
 
-                  {editorMode === "builtin" && (
+                  {editor.editorMode === "builtin" && (
                     <div className="space-y-1.5">
                       <label
                         htmlFor="builtin-club-select"
@@ -751,10 +753,25 @@ export default function ClubsManager() {
                       </label>
                       <select
                         id="builtin-club-select"
-                        value={selectedClubCode}
-                        onChange={(e) => setSelectedClubCode(e.target.value)}
+                        disabled={saving}
+                        value={editor.selectedClubCode}
+                        onChange={(e) => {
+                          const nextCode = e.target.value;
+                          setFormError(null);
+                          setEditor((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  selectedClubCode: nextCode,
+                                  isDirty: true,
+                                  pendingDuplicate: null,
+                                }
+                              : null,
+                          );
+                        }}
                         className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg font-semibold"
                       >
+                        <option value="">請選擇球桿…</option>
                         {BUILTIN_CLUBS.map((club) => (
                           <option key={club.code} value={club.code}>
                             {club.name}（{CATEGORY_LABELS[club.category]}）
@@ -764,7 +781,7 @@ export default function ClubsManager() {
                     </div>
                   )}
 
-                  {editorMode === "custom" && (
+                  {editor.editorMode === "custom" && (
                     <div className="space-y-3">
                       <div className="space-y-1.5">
                         <label
@@ -776,8 +793,22 @@ export default function ClubsManager() {
                         <input
                           id="custom-club-name"
                           type="text"
-                          value={customName}
-                          onChange={(e) => setCustomName(e.target.value)}
+                          disabled={saving}
+                          value={editor.customName}
+                          onChange={(e) => {
+                            const nextName = e.target.value;
+                            setFormError(null);
+                            setEditor((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    customName: nextName,
+                                    isDirty: true,
+                                    pendingDuplicate: null,
+                                  }
+                                : null,
+                            );
+                          }}
                           maxLength={MAX_CUSTOM_CLUB_NAME_LENGTH}
                           placeholder="例如：52 度挖起桿、小雞腿"
                           className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg"
@@ -792,8 +823,22 @@ export default function ClubsManager() {
                         </label>
                         <select
                           id="custom-club-category"
-                          value={customCategory}
-                          onChange={(e) => setCustomCategory(e.target.value as ClubCategory)}
+                          disabled={saving}
+                          value={editor.customCategory}
+                          onChange={(e) => {
+                            const nextCat = e.target.value as ClubCategory;
+                            setFormError(null);
+                            setEditor((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    customCategory: nextCat,
+                                    isDirty: true,
+                                    pendingDuplicate: null,
+                                  }
+                                : null,
+                            );
+                          }}
                           className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg font-semibold"
                         >
                           {CLUB_CATEGORIES.map((cat) => (
@@ -806,13 +851,13 @@ export default function ClubsManager() {
                     </div>
                   )}
 
-                  {editorMode === "penalty" && (
+                  {editor.editorMode === "penalty" && (
                     <p className="text-sm text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-3 font-medium">
                       將此貼紙標記為「{PENALTY_DISPLAY_NAME}」，在刷卡頁與事件清單會以不同圖示顯示（目前僅顯示標記，不自動計分）。
                     </p>
                   )}
 
-                  {editorMode === "unbind" && (
+                  {editor.editorMode === "unbind" && (
                     <p className="text-sm text-stone-700 bg-stone-100 border border-stone-300 rounded-xl p-3 font-medium">
                       解除綁定後，原始擊球紀錄仍會完整保留，僅不再顯示球桿名稱（改顯示「未綁定」）。
                     </p>
@@ -840,7 +885,10 @@ export default function ClubsManager() {
                   <div className="flex flex-wrap gap-2.5">
                     <button
                       type="submit"
-                      disabled={saving}
+                      disabled={
+                        saving ||
+                        (editor.editorMode === "builtin" && !editor.selectedClubCode)
+                      }
                       className="flex-1 min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer disabled:opacity-60"
                     >
                       {saving ? "儲存中…" : "儲存設定"}
@@ -849,36 +897,36 @@ export default function ClubsManager() {
                 </form>
 
                 {/* 同名球桿重複確認對話框 */}
-                {pendingDuplicate && (
+                {editor.pendingDuplicate && (
                   <div
                     role="dialog"
                     aria-label="同名球桿確認"
                     className="rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 space-y-3"
                   >
                     <p className="text-lg font-extrabold text-amber-950">
-                      「{pendingDuplicate.displayName}」已有使用中的貼紙
+                      「{editor.pendingDuplicate.displayName}」已有使用中的貼紙
                     </p>
                     <p className="text-sm text-amber-900 leading-relaxed">
                       目前使用中貼紙：
-                      {pendingDuplicate.duplicateTags.map((d) => d.tag_uid).join("、")}。
+                      {editor.pendingDuplicate.duplicateTags.map((d) => d.tag_uid).join("、")}。
                       請問您換了新球桿要停用舊貼紙，還是兩張貼紙都要繼續使用？
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <button
                         type="button"
                         disabled={saving}
-                        onClick={() =>
+                        onClick={() => {
+                          const dup = editor.pendingDuplicate;
+                          if (!dup) return;
                           void executeSave(
-                            pendingDuplicate.targetUid,
+                            dup.targetUid,
                             {
-                              ...pendingDuplicate.payloadBase,
-                              deactivate_tag_uids: pendingDuplicate.duplicateTags.map(
-                                (d) => d.tag_uid,
-                              ),
+                              ...dup.payloadBase,
+                              deactivate_tag_uids: dup.duplicateTags.map((d) => d.tag_uid),
                             },
-                            `已將新貼紙綁定為「${pendingDuplicate.displayName}」，並停用舊貼紙（舊紀錄名稱不變）。`,
-                          )
-                        }
+                            `已將新貼紙綁定為「${dup.displayName}」，並停用舊貼紙（舊紀錄名稱不變）。`,
+                          );
+                        }}
                         className="min-h-[48px] px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
                       >
                         停用舊貼紙
@@ -886,13 +934,15 @@ export default function ClubsManager() {
                       <button
                         type="button"
                         disabled={saving}
-                        onClick={() =>
+                        onClick={() => {
+                          const dup = editor.pendingDuplicate;
+                          if (!dup) return;
                           void executeSave(
-                            pendingDuplicate.targetUid,
-                            pendingDuplicate.payloadBase,
-                            `已將貼紙綁定為「${pendingDuplicate.displayName}」（保留舊貼紙，兩張都用）。`,
-                          )
-                        }
+                            dup.targetUid,
+                            dup.payloadBase,
+                            `已將貼紙綁定為「${dup.displayName}」（保留舊貼紙，兩張都用）。`,
+                          );
+                        }}
                         className="min-h-[48px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
                       >
                         兩張都用
@@ -900,7 +950,11 @@ export default function ClubsManager() {
                       <button
                         type="button"
                         disabled={saving}
-                        onClick={() => setPendingDuplicate(null)}
+                        onClick={() =>
+                          setEditor((prev) =>
+                            prev ? { ...prev, pendingDuplicate: null } : null,
+                          )
+                        }
                         className="min-h-[48px] px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
                       >
                         取消
@@ -974,7 +1028,7 @@ export default function ClubsManager() {
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => openEditorForUid(tag.tag_uid)}
+                            onClick={() => openEditorManually(tag.tag_uid)}
                             className="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-sm font-bold cursor-pointer"
                           >
                             更正
@@ -1024,7 +1078,7 @@ export default function ClubsManager() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => openEditorForUid(tag.tag_uid)}
+                        onClick={() => openEditorManually(tag.tag_uid)}
                         className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer shrink-0"
                       >
                         立即綁定
@@ -1049,14 +1103,14 @@ export default function ClubsManager() {
                   {disabledTags.map((tag) => (
                     <li
                       key={tag.tag_uid}
-                      className="bg-amber-50/70 rounded-2xl p-4 shadow-sm border border-amber-300 flex flex-wrap items-center justify-between gap-3"
+                      className="bg-stone-50 rounded-2xl p-4 shadow-sm border border-stone-300 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-lg font-extrabold text-stone-800 break-all">
                             {tag.display_name}
                           </span>
-                          <span className="text-xs font-bold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">
                             已停用
                           </span>
                           <span className="text-xs font-semibold text-stone-700 bg-white px-2 py-0.5 rounded-full border border-stone-200">
@@ -1078,7 +1132,7 @@ export default function ClubsManager() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => openEditorForUid(tag.tag_uid)}
+                          onClick={() => openEditorManually(tag.tag_uid)}
                           className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
                         >
                           更正

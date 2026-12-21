@@ -113,7 +113,7 @@ def parse_tag_save_payload(raw_uid: Any, payload: Any) -> ParsedTagSaveRequest:
         raise TagValidationError("body must be a JSON object")
 
     binding_type = payload.get("binding_type")
-    if binding_type not in {"club", "penalty", "unbind"}:
+    if not isinstance(binding_type, str) or binding_type not in {"club", "penalty", "unbind"}:
         raise TagValidationError("invalid binding_type")
 
     if binding_type == "unbind":
@@ -375,6 +375,16 @@ def save_tag_binding_in_tx(
         _LATEST_BINDING_FOR_UID_SQL, {"tag_uid": req.tag_uid}
     ).first()
 
+    is_correcting_disabled = (
+        req.binding_type in {"club", "penalty"}
+        and current_target is not None
+        and current_target.action == "deactivate"
+    )
+    if is_correcting_disabled and req.deactivate_tag_uids:
+        raise TagBindingConflictError(
+            "cannot deactivate other tags while correcting a disabled tag"
+        )
+
     # 先驗證全部待停用舊貼紙目前皆為使用中（任一不符合即拋 409，整筆交易回滾）
     to_deactivate_rows: list[Any] = []
     for old_uid in req.deactivate_tag_uids:
@@ -400,9 +410,11 @@ def save_tag_binding_in_tx(
             ).one()
             target_changed = True
     else:
+        # 更正已停用貼紙時只改名稱與分類，維持 deactivate 狀態；只有按「恢復」才重新啟用
+        next_action = "deactivate" if is_correcting_disabled else "bind"
         is_identical = (
             current_target is not None
-            and current_target.action == "bind"
+            and current_target.action == next_action
             and current_target.tag_kind == req.tag_kind
             and current_target.club_code == req.club_code
             and current_target.display_name == req.display_name
@@ -413,7 +425,7 @@ def save_tag_binding_in_tx(
                 _INSERT_BINDING_SQL,
                 {
                     "tag_uid": req.tag_uid,
-                    "action": "bind",
+                    "action": next_action,
                     "tag_kind": req.tag_kind,
                     "club_code": req.club_code,
                     "display_name": req.display_name,

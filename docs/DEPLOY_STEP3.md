@@ -211,4 +211,5 @@ mv backend backend.failed && mv backend.prev backend
 mv frontend frontend.failed && mv frontend.prev frontend
 ```
 
+- **手機端 IndexedDB 回滾相容性保證**：第 3 步將球桿／貼紙名稱快取獨立存放於專屬 IndexedDB 資料庫 `golf-tracker-tags-v1`（版本 1），主紀錄資料庫 `golf-tracker-local-v1` **維持版本 2 與原有三個 store（`tap_records`、`device_meta`、`upload_state`），完全不升版**。因此執行上述回滾退回第 2 步舊版前端後，手機瀏覽器仍可正常以版本 2 開啟主資料庫讀取既有紀錄、繼續刷卡存檔與補傳，不會發生 IndexedDB `VersionError`。
 - **不可逾越之資料保護紅線**：回滾全程嚴禁刪除、清空或改寫 `raw_events` 與 `tag_bindings` 資料表，嚴禁執行 `docker compose down -v`，嚴禁動到 `data/postgres`、`.env` 或 DNS。

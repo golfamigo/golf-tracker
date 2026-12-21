@@ -6,6 +6,8 @@ export declare const DB_VERSION: number;
 export declare const STORE_NAME: string;
 export declare const DEVICE_META_STORE: string;
 export declare const UPLOAD_STATE_STORE: string;
+export declare const TAG_CACHE_DB_NAME: string;
+export declare const TAG_CACHE_DB_VERSION: number;
 export declare const TAG_BINDINGS_STORE: string;
 export declare const PHONE_DEVICE_ID_PATTERN: RegExp;
 
@@ -52,8 +54,11 @@ export interface TapRecordStore {
     }>,
   ) => Promise<void>;
   readonly resetFailedUploadStates?: (seqs?: number[]) => Promise<number>;
-  readonly loadTagBindings?: () => Promise<Record<string, TagBindingCacheEntry>>;
-  readonly saveTagBindings?: (
+}
+
+export interface TagBindingsCache {
+  readonly loadTagBindings: () => Promise<Record<string, TagBindingCacheEntry>>;
+  readonly saveTagBindings: (
     tags: readonly ServerTagItem[] | Record<string, TagBindingCacheEntry>,
   ) => Promise<void>;
 }
@@ -65,11 +70,18 @@ export declare function createIndexedDbTapStore(
   options?: { generateUuid?: () => string },
 ): TapRecordStore;
 
+export declare function createIndexedDbTagCache(
+  idb?: IDBFactory | null,
+): TagBindingsCache;
+
+export declare function createMemoryTagCache(
+  initialBindings?: Record<string, TagBindingCacheEntry>,
+): TagBindingsCache;
+
 export declare function createMemoryTapStore(
   backingRows?: TapRecord[],
   options?: {
     deviceId?: string;
     uploadStates?: Map<number, UploadStateRecord>;
-    tagBindings?: Record<string, TagBindingCacheEntry>;
   },
 ): TapRecordStore;

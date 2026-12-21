@@ -370,9 +370,7 @@ export default function EventsList() {
                           className={`rounded-xl px-3 py-2 border ${
                             item.tag_kind === "penalty"
                               ? "bg-rose-50 border-rose-200"
-                              : item.tag_disabled
-                                ? "bg-amber-50 border-amber-300"
-                                : "bg-stone-50 border-stone-200"
+                              : "bg-stone-50 border-stone-200"
                           }`}
                         >
                           <p className="text-xs font-semibold text-stone-600">球桿／貼紙</p>

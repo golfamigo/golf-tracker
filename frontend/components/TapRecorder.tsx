@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { describeLocationStatus } from "../lib/errors.mjs";
 import { formatAccuracyMeters, LocationTracker } from "../lib/location.mjs";
-import { createIndexedDbTapStore } from "../lib/storage.mjs";
+import { createIndexedDbTagCache, createIndexedDbTapStore } from "../lib/storage.mjs";
 import { fetchTagsList, resolveTagDisplay } from "../lib/tags-client.mjs";
 import {
   TapController,
@@ -68,12 +68,14 @@ export default function TapRecorder() {
 
     const win = window as Window & { NDEFReader?: NdefReaderConstructor };
     const store = createIndexedDbTapStore(window.indexedDB);
+    const tagCache = createIndexedDbTagCache(window.indexedDB);
     const locationTracker = new LocationTracker({
       geolocation: navigator.geolocation ?? null,
     });
     const uploader = new EventUploader({ store });
     const controller = new TapController({
       store,
+      tagCache,
       isSecureContext: window.isSecureContext,
       createNdefReader: () => {
         if (typeof win.NDEFReader !== "function") {
@@ -562,9 +564,7 @@ export default function TapRecorder() {
                           className={`rounded-xl px-3.5 py-2.5 border ${
                             tagInfo.isPenalty
                               ? "bg-rose-50 border-rose-200"
-                              : tagInfo.isDisabled
-                                ? "bg-amber-50 border-amber-300"
-                                : "bg-stone-50 border-stone-200"
+                              : "bg-stone-50 border-stone-200"
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -594,7 +594,7 @@ export default function TapRecorder() {
                                     </span>
                                   )}
                                   {tagInfo.isDisabled && (
-                                    <span className="text-xs font-bold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
+                                    <span className="text-xs font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">
                                       已停用
                                     </span>
                                   )}
@@ -615,11 +615,6 @@ export default function TapRecorder() {
                           <p className="font-mono text-xs text-stone-500 tracking-wider break-all mt-1">
                             貼紙號碼：{record.tag_uid}
                           </p>
-                          {tagInfo.isDisabled && (
-                            <p className="text-xs font-semibold text-amber-900 mt-1">
-                              提醒：這張貼紙已停用，仍會正常記帳；如需繼續使用可至「我的球桿」恢復。
-                            </p>
-                          )}
                         </div>
                       );
                     })()}

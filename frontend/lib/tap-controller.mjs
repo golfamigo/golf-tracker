@@ -48,6 +48,7 @@ export class TapController {
    *   isSecureContext: boolean,
    *   locationTracker?: LocationTracker,
    *   uploader?: any,
+   *   tagCache?: { loadTagBindings: () => Promise<Record<string, any>>, saveTagBindings: (tags: any) => Promise<void> } | null,
    *   fetchTags?: (() => Promise<any>) | null,
    *   requestPersistentStorage?: (() => Promise<boolean> | boolean) | null,
    *   now?: () => number,
@@ -59,6 +60,7 @@ export class TapController {
     this.createNdefReader = deps.createNdefReader;
     this.isSecureContext = deps.isSecureContext;
     this.uploader = deps.uploader ?? null;
+    this.tagCache = deps.tagCache ?? null;
     this.fetchTags = deps.fetchTags ?? null;
     this.requestPersistentStorage = deps.requestPersistentStorage ?? null;
     this.now = deps.now ?? (() => Date.now());
@@ -104,6 +106,8 @@ export class TapController {
     this._boundReadingErrorHandler = null;
     this._saveQueue = Promise.resolve();
     this._pendingSaves = 0;
+    this._tagRefreshSeq = 0;
+    this._appliedTagSeq = 0;
 
     this.state = {
       status: "idle",
@@ -141,10 +145,6 @@ export class TapController {
         typeof this.store.loadUploadStates === "function"
           ? await this.store.loadUploadStates()
           : {};
-      const tagBindings =
-        typeof this.store.loadTagBindings === "function"
-          ? await this.store.loadTagBindings()
-          : {};
       const counts = summarizeUploadCounts(records, uploadStates);
       this.state = {
         ...this.state,
@@ -153,13 +153,16 @@ export class TapController {
         records: [...records],
         totalCount: records.length,
         uploadStates: { ...uploadStates },
-        tagBindings: { ...tagBindings },
         ...counts,
       };
       this._emit();
 
       if (this.uploader) {
         void this.uploader.triggerSync();
+      }
+      // 獨立載入本機名稱快取與伺服器名稱：失敗或沒有回應絕不影響紀錄顯示、刷卡與補傳
+      if (this.tagCache) {
+        void this._loadLocalTagCache();
       }
       if (this.fetchTags) {
         void this.refreshTagBindings();
@@ -319,30 +322,65 @@ export class TapController {
   }
 
   /**
-   * 背景重新抓取貼紙名稱並快取至手機（失敗或卡住絕不影響刷卡與既有快取）。
+   * 獨立從專屬 IndexedDB 讀取本機名稱快取：
+   * - 失敗或卡住絕不影響紀錄載入、刷卡與補傳。
+   * - 若伺服器最新名稱已先到達，舊快取不得覆蓋畫面。
+   */
+  async _loadLocalTagCache() {
+    if (!this.tagCache || typeof this.tagCache.loadTagBindings !== "function") {
+      return;
+    }
+    try {
+      const cached = await this.tagCache.loadTagBindings();
+      if (this._appliedTagSeq > 0) {
+        return;
+      }
+      if (cached && typeof cached === "object") {
+        this.state = {
+          ...this.state,
+          tagBindings: { ...cached },
+        };
+        this._emit();
+      }
+    } catch {
+      // Name cache failure must only affect name display, never records or tapping.
+    }
+  }
+
+  /**
+   * 背景重新抓取貼紙名稱並快取至手機：
+   * - 較早發出的請求不得覆蓋較新的結果。
+   * - 先更新畫面，再非阻塞寫入快取（寫入失敗或卡住不影響畫面與刷卡）。
    */
   async refreshTagBindings() {
     if (typeof this.fetchTags !== "function") {
       return;
     }
+    this._tagRefreshSeq += 1;
+    const requestSeq = this._tagRefreshSeq;
     try {
       const result = await this.fetchTags();
       if (!result || result.kind !== "ok" || !Array.isArray(result.tags)) {
         return;
       }
-      const nextMap = buildBindingsMap(result.tags);
-      if (typeof this.store.saveTagBindings === "function") {
-        try {
-          await this.store.saveTagBindings(result.tags);
-        } catch {
-          // Ignore cache write errors; keep in-memory map updated.
-        }
+      if (requestSeq < this._appliedTagSeq) {
+        return;
       }
+      this._appliedTagSeq = requestSeq;
+      const nextMap = buildBindingsMap(result.tags);
       this.state = {
         ...this.state,
         tagBindings: nextMap,
       };
       this._emit();
+
+      if (this.tagCache && typeof this.tagCache.saveTagBindings === "function") {
+        void Promise.resolve()
+          .then(() => this.tagCache.saveTagBindings(result.tags))
+          .catch(() => {
+            // Ignore cache write errors; UI already shows latest names.
+          });
+      }
     } catch {
       // Never block or surface disruptive errors during background name sync.
     }
@@ -417,7 +455,7 @@ export class TapController {
               kind: "warning",
               code: "TAP_SAVED_DISABLED_TAG",
               title: `已記錄成功（第 ${saved.seq} 筆）— 提醒：這張貼紙已停用`,
-              detail: `${tagLabel} 已停用（可至「我的球桿」恢復）・${locationSummary}`,
+              detail: `${tagLabel} 已停用，仍會正常記錄；如需繼續使用可至「我的球桿」恢復・${locationSummary}`,
             }
           : {
               kind: "success",

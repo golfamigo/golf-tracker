@@ -180,6 +180,23 @@ def test_step3_validation_uid_case_custom_name_control_chars_and_html_safety(con
     )
     assert r_surrogate.status_code == 400
 
+    # binding_type 為陣列、物件、數字等非字串型別 → 一律回 400，不得拋 TypeError 回 500
+    for bad_payload in (
+        {"binding_type": []},
+        {"binding_type": {}},
+        {"binding_type": 123},
+        {"binding_type": None},
+        {"binding_type": "club", "club_code": []},
+        {"binding_type": "club", "custom_name": "小雞腿", "club_category": {}},
+    ):
+        r_bad_type = _req(
+            "PUT",
+            "/api/v1/tags/04AABB",
+            headers=auth_hdrs,
+            json=bad_payload,
+        )
+        assert r_bad_type.status_code == 400
+
 
 def test_step3_reset_guard_also_protects_tag_bindings(monkeypatch):
     connect_mock = MagicMock(side_effect=AssertionError("Must not attempt DB connection"))
@@ -475,10 +492,52 @@ def test_db_step3_full_lifecycle_events_correction_atomic_replace_and_concurrenc
         assert e["tag_name"] == "8 號鐵"
         assert e["tag_disabled"] is True
 
-    # 5. 恢復舊貼紙 → tag_disabled 變回 False（重複恢復不新增紀錄）
+    # 4b. 更正已停用貼紙的名稱（8 號鐵 → 9 號鐵）：只改名稱、維持已停用、新舊紀錄顯示新名稱、raw_events 不變
+    raw_before_disabled_edit = dump_raw_events()
+    r_disabled_with_deact = _req(
+        "PUT",
+        f"/api/v1/tags/{tag_old_upper}",
+        headers=web_write_hdrs,
+        json={"binding_type": "club", "club_code": "9I", "deactivate_tag_uids": [tag_new]},
+    )
+    assert r_disabled_with_deact.status_code == 409
+
+    r_edit_disabled = _req(
+        "PUT",
+        f"/api/v1/tags/{tag_old_upper}",
+        headers=web_write_hdrs,
+        json={"binding_type": "club", "club_code": "9I"},
+    )
+    assert r_edit_disabled.status_code == 200
+    assert r_edit_disabled.json()["tag"]["status"] == "disabled"
+    assert r_edit_disabled.json()["tag"]["display_name"] == "9 號鐵"
+    assert r_edit_disabled.json()["changed"] is True
+    assert dump_raw_events() == raw_before_disabled_edit
+
+    # 重複更正為相同內容不新增紀錄
+    rows_after_disabled_edit = _count_tag_binding_rows()
+    r_edit_disabled_same = _req(
+        "PUT",
+        f"/api/v1/tags/{tag_old_upper}",
+        headers=web_write_hdrs,
+        json={"binding_type": "club", "club_code": "9I"},
+    )
+    assert r_edit_disabled_same.status_code == 200
+    assert r_edit_disabled_same.json()["tag"]["status"] == "disabled"
+    assert r_edit_disabled_same.json()["changed"] is False
+    assert _count_tag_binding_rows() == rows_after_disabled_edit
+
+    ev_after_disabled_edit = _req("GET", "/api/v1/events", headers=web_get_hdrs).json()["items"]
+    for e in ev_after_disabled_edit:
+        if e["tag_uid"] == tag_old_upper:
+            assert e["tag_name"] == "9 號鐵"
+            assert e["tag_disabled"] is True
+
+    # 5. 恢復舊貼紙 → 只有按恢復才變回 active（tag_disabled 變回 False，重複恢復不新增紀錄）
     r_react = _req("POST", f"/api/v1/tags/{tag_old_upper}/reactivate", headers=web_write_hdrs)
     assert r_react.status_code == 200
     assert r_react.json()["tag"]["status"] == "active"
+    assert r_react.json()["tag"]["display_name"] == "9 號鐵"
     assert r_react.json()["changed"] is True
 
     rows_after_react = _count_tag_binding_rows()
@@ -490,6 +549,7 @@ def test_db_step3_full_lifecycle_events_correction_atomic_replace_and_concurrenc
     ev_after_react = _req("GET", "/api/v1/events", headers=web_get_hdrs).json()["items"]
     for e in ev_after_react:
         if e["tag_uid"] == tag_old_upper:
+            assert e["tag_name"] == "9 號鐵"
             assert e["tag_disabled"] is False
 
     # 6. 兩台裝置同時修改同一張貼紙 → 以資料庫最後寫入為準，不得產生半套結果

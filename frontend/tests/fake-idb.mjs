@@ -240,6 +240,16 @@ export function createFakeIndexedDb({
           return;
         }
         const dbState = getOrCreateDbState(name);
+        if (dbState.version > version) {
+          req.error = Object.assign(
+            new Error(
+              `The requested version (${version}) is less than the existing version (${dbState.version}).`,
+            ),
+            { name: "VersionError" },
+          );
+          req.onerror?.();
+          return;
+        }
         const handle = makeDbHandle(dbState);
         req.result = handle;
         if (dbState.version < version) {
@@ -252,6 +262,12 @@ export function createFakeIndexedDb({
     },
     _dumpRows(name, storeName = "tap_records") {
       return [...(databases.get(name)?.stores.get(storeName)?.rows.values() ?? [])];
+    },
+    _getVersion(name) {
+      return databases.get(name)?.version ?? 0;
+    },
+    _listStoreNames(name) {
+      return [...(databases.get(name)?.stores.keys() ?? [])];
     },
   };
 }

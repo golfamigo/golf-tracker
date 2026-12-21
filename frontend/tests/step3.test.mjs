@@ -9,10 +9,20 @@ import {
   validateCustomClubName,
 } from "../lib/club-catalog.mjs";
 import {
+  createInitialEditorState,
+  findDuplicateClubsForEditor,
+  handleScannedTagInEditor,
+  validateEditorSubmission,
+} from "../lib/club-editor.mjs";
+import {
+  createIndexedDbTagCache,
   createIndexedDbTapStore,
+  createMemoryTagCache,
   createMemoryTapStore,
   DB_NAME,
   DB_VERSION,
+  TAG_CACHE_DB_NAME,
+  TAG_CACHE_DB_VERSION,
 } from "../lib/storage.mjs";
 import {
   buildBindingsMap,
@@ -82,8 +92,11 @@ test("合約比對：frontend/lib/club_catalog.json 與 shared/club_catalog.json
   assert.ok(BUILTIN_CLUBS.length >= 21);
 });
 
-test("IndexedDB v2 升版至 v3 後，原有紀錄、裝置識別與上傳狀態完全不變，且可讀寫貼紙快取與處理舊分頁阻擋", async () => {
-  assert.equal(DB_VERSION, 3);
+test("獨立 IndexedDB 存名稱快取：golf-tracker-local-v1 維持版本 2，退回舊版仍可讀取與刷卡存檔", async () => {
+  assert.equal(DB_VERSION, 2);
+  assert.equal(TAG_CACHE_DB_NAME, "golf-tracker-tags-v1");
+  assert.equal(TAG_CACHE_DB_VERSION, 1);
+
   const v2DeviceId = "phone-11111111-2222-4333-8444-555555555555";
   const v2TapRecords = [
     {
@@ -116,38 +129,19 @@ test("IndexedDB v2 升版至 v3 後，原有紀錄、裝置識別與上傳狀態
     { seq: 2, device_id: v2DeviceId, status: "pending" },
   ];
 
-  // 先驗證舊分頁開著時 onblocked 正確提示且不卡死
   const idb = createFakeIndexedDb({
-    blockNextOpen: true,
     seedV2State: {
       tapRecords: v2TapRecords,
       deviceId: v2DeviceId,
       uploadStates: v2UploadStates,
     },
   });
-  const blockedController = new TapController({
-    store: createIndexedDbTapStore(idb),
-    createNdefReader: () => new FakeNdefReader(),
-    isSecureContext: true,
-  });
-  await blockedController.init();
-  assert.equal(blockedController.getState().loadError, true);
 
-  // 關閉舊分頁後升版至 v3：所有 v2 紀錄、device_id 與 upload_state 完整保留
+  // 1. 新版開啟主資料庫並把名稱寫入獨立資料庫 golf-tracker-tags-v1
   const store = createIndexedDbTapStore(idb);
-  const loadedRecords = await store.loadAll();
-  assert.equal(loadedRecords.length, 2);
-  assert.deepEqual(
-    loadedRecords.map((r) => r.seq),
-    [2, 1],
-  );
-  assert.equal(await store.getOrCreateDeviceId(), v2DeviceId);
-  const loadedStates = await store.loadUploadStates();
-  assert.equal(loadedStates[1].status, "uploaded");
-  assert.equal(loadedStates[2].status, "pending");
-
-  // 寫入與回讀 tag_bindings 快取，確認完全不動 tap_records 與 upload_state
-  await store.saveTagBindings([
+  const tagCache = createIndexedDbTagCache(idb);
+  await store.loadAll();
+  await tagCache.saveTagBindings([
     {
       tag_uid: "04aabbccdd01",
       status: "active",
@@ -159,10 +153,279 @@ test("IndexedDB v2 升版至 v3 後，原有紀錄、裝置識別與上傳狀態
       updated_at: "2026-12-20T02:00:00Z",
     },
   ]);
-  const cachedMap = await store.loadTagBindings();
-  assert.equal(cachedMap["04AABBCCDD01"].display_name, "7 號鐵");
-  assert.equal(idb._dumpRows(DB_NAME, "tap_records").length, 2);
-  assert.equal((await store.loadUploadStates())[1].status, "uploaded");
+
+  // 主資料庫維持版本 2 與原有 3 個 store，不升版、不新增 store
+  assert.equal(idb._getVersion(DB_NAME), 2);
+  assert.deepEqual(idb._listStoreNames(DB_NAME), ["tap_records", "device_meta", "upload_state"]);
+  assert.equal(idb._getVersion(TAG_CACHE_DB_NAME), 1);
+  assert.equal((await tagCache.loadTagBindings())["04AABBCCDD01"].display_name, "7 號鐵");
+
+  // 2. 模擬退回第 2 步舊版：直接以版本 2 開啟主資料庫仍可讀取並新增紀錄（不觸發 VersionError）
+  const rolledBackOpen = await new Promise((resolve, reject) => {
+    const req = idb.open(DB_NAME, 2);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  assert.ok(rolledBackOpen);
+
+  const oldVersionStore = createIndexedDbTapStore(idb);
+  const loadedRecords = await oldVersionStore.loadAll();
+  assert.equal(loadedRecords.length, 2);
+  assert.equal(await oldVersionStore.getOrCreateDeviceId(), v2DeviceId);
+  const loadedStates = await oldVersionStore.loadUploadStates();
+  assert.equal(loadedStates[1].status, "uploaded");
+  assert.equal(loadedStates[2].status, "pending");
+
+  const appended = await oldVersionStore.append({
+    tag_uid: "04AABBCCDD03",
+    utc_time: "2026-12-20T02:10:00Z",
+    lat: null,
+    lon: null,
+    accuracy_m: null,
+    location_status: "unavailable",
+    hdop: null,
+    sats: null,
+    battery_mv: null,
+  });
+  assert.equal(appended.seq, 3);
+  assert.equal((await oldVersionStore.loadAll()).length, 3);
+});
+
+test("名稱快取讀取拋錯、永不回應、寫入失敗或回應亂序，皆不影響紀錄清單、刷卡與補傳", async () => {
+  const runIsolationCheck = async (brokenTagCache) => {
+    const store = createMemoryTapStore([], {
+      deviceId: "phone-11111111-2222-4333-8444-555555555555",
+    });
+    await store.append({
+      tag_uid: "04AABBCCDD01",
+      utc_time: "2026-12-20T01:00:00Z",
+      lat: null,
+      lon: null,
+      accuracy_m: null,
+      location_status: "unavailable",
+      hdop: null,
+      sats: null,
+      battery_mv: null,
+    });
+
+    const uploadedSeqs = [];
+    const uploader = new EventUploader({
+      store,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        for (const ev of body.events) {
+          uploadedSeqs.push(ev.seq);
+        }
+        return makeJsonResponse(200, {
+          device_id: body.device_id,
+          ack: body.events.map((e) => ({ boot_id: 0, seq: e.seq })),
+        });
+      },
+    });
+
+    const reader = new FakeNdefReader();
+    const controller = new TapController({
+      store,
+      uploader,
+      tagCache: brokenTagCache,
+      createNdefReader: () => reader,
+      isSecureContext: true,
+    });
+
+    await controller.init();
+    assert.equal(controller.getState().isLoaded, true);
+    assert.equal(controller.getState().loadError, false);
+    assert.equal(controller.getState().totalCount, 1);
+
+    await controller.startScanning();
+    reader.emit("reading", { serialNumber: "04:aa:bb:cc:dd:02" });
+    await controller.waitForPendingSaves();
+    await uploader.syncNow();
+
+    assert.equal(controller.getState().totalCount, 2);
+    assert.equal(controller.getState().uploadedCount, 2);
+    assert.deepEqual(uploadedSeqs, [1, 2]);
+  };
+
+  // 1. 名稱快取讀取拋錯
+  await runIsolationCheck({
+    async loadTagBindings() {
+      throw new Error("tag cache corrupt");
+    },
+    async saveTagBindings() {
+      throw new Error("tag cache write failed");
+    },
+  });
+
+  // 2. 名稱快取永不回應
+  await runIsolationCheck({
+    loadTagBindings() {
+      return new Promise(() => {});
+    },
+    saveTagBindings() {
+      return new Promise(() => {});
+    },
+  });
+
+  // 3. 較早發出的名稱請求後回傳時不得覆蓋較新結果，且先更新畫面再寫快取（寫快取失敗不影響畫面）
+  let resolveSlowFirst;
+  let resolveFastSecond;
+  let callIndex = 0;
+  const controller = new TapController({
+    store: createMemoryTapStore(),
+    createNdefReader: () => new FakeNdefReader(),
+    isSecureContext: true,
+    tagCache: {
+      loadTagBindings: () => new Promise(() => {}),
+      saveTagBindings: () => Promise.reject(new Error("quota exceeded")),
+    },
+    fetchTags: () => {
+      callIndex += 1;
+      if (callIndex === 1) {
+        return new Promise((resolve) => {
+          resolveSlowFirst = resolve;
+        });
+      }
+      return new Promise((resolve) => {
+        resolveFastSecond = resolve;
+      });
+    },
+  });
+
+  await controller.init();
+  const p1 = controller.refreshTagBindings(); // callIndex 2 (wait: init called #1!)
+  // init() 觸發了第 1 次，上面 p1 觸發了第 2 次；讓第 2 次先完成，再讓第 1 次後完成
+  resolveFastSecond({
+    kind: "ok",
+    tags: [
+      {
+        tag_uid: "04AABBCCDD01",
+        status: "active",
+        tag_kind: "club",
+        club_code: "8I",
+        display_name: "8 號鐵",
+        club_category: "iron",
+        event_count: 1,
+        updated_at: "2026-12-20T03:00:00Z",
+      },
+    ],
+  });
+  await p1;
+  assert.equal(controller.getState().tagBindings["04AABBCCDD01"].display_name, "8 號鐵");
+
+  // 第 1 次較早發出的慢速請求後來才回傳舊名稱「7 號鐵」→ 不得覆蓋「8 號鐵」
+  resolveSlowFirst({
+    kind: "ok",
+    tags: [
+      {
+        tag_uid: "04AABBCCDD01",
+        status: "active",
+        tag_kind: "club",
+        club_code: "7I",
+        display_name: "7 號鐵",
+        club_category: "iron",
+        event_count: 1,
+        updated_at: "2026-12-20T02:00:00Z",
+      },
+    ],
+  });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(controller.getState().tagBindings["04AABBCCDD01"].display_name, "8 號鐵");
+});
+
+test("綁定表單保護：未綁定不預選 7 號鐵、重刷同一張保留輸入與詢問、未存或儲存中刷另一張不得取代", () => {
+  const existingTags = [
+    {
+      tag_uid: "04AA0001",
+      status: "active",
+      tag_kind: "club",
+      club_code: "PT",
+      display_name: "推桿",
+      club_category: "putter",
+      event_count: 2,
+      updated_at: "2026-12-20T01:00:00Z",
+    },
+    {
+      tag_uid: "04AA0002",
+      status: "disabled",
+      tag_kind: "club",
+      club_code: "7I",
+      display_name: "7 號鐵",
+      club_category: "iron",
+      event_count: 5,
+      updated_at: "2026-12-20T01:00:00Z",
+    },
+  ];
+
+  // 1. 感應未綁定貼紙 → 不預選任何球桿（selectedClubCode 為空），未選不能送出
+  const opened = handleScannedTagInEditor({
+    currentEditor: null,
+    scannedUid: "04aa9999",
+    saving: false,
+    tags: existingTags,
+  });
+  assert.equal(opened.action, "open");
+  assert.equal(opened.editor.selectedClubCode, "");
+  assert.equal(validateEditorSubmission(opened.editor).ok, false);
+
+  // 2. 使用者選「推桿」並打開同名停用詢問後，再次感應同一張貼紙 → 保留所有選擇與詢問
+  const editedWithDialog = {
+    ...opened.editor,
+    selectedClubCode: "PT",
+    customName: "我的自訂名",
+    isDirty: true,
+    pendingDuplicate: {
+      targetUid: "04AA9999",
+      displayName: "推桿",
+      payloadBase: { binding_type: "club", club_code: "PT" },
+      duplicateTags: [existingTags[0]],
+    },
+  };
+  const rescannedSame = handleScannedTagInEditor({
+    currentEditor: editedWithDialog,
+    scannedUid: "04AA9999",
+    saving: false,
+    tags: existingTags,
+  });
+  assert.equal(rescannedSame.action, "keep");
+  assert.equal(rescannedSame.editor.selectedClubCode, "PT");
+  assert.equal(rescannedSame.editor.customName, "我的自訂名");
+  assert.ok(rescannedSame.editor.pendingDuplicate);
+
+  // 3. 有未儲存變更時感應到另一張貼紙 B → 不取代目前表單並顯示提示
+  const scannedOtherWhileDirty = handleScannedTagInEditor({
+    currentEditor: editedWithDialog,
+    scannedUid: "04BB8888",
+    saving: false,
+    tags: existingTags,
+  });
+  assert.equal(scannedOtherWhileDirty.action, "blocked");
+  assert.equal(scannedOtherWhileDirty.editor.uid, "04AA9999");
+  assert.equal(scannedOtherWhileDirty.editor.selectedClubCode, "PT");
+  assert.match(scannedOtherWhileDirty.editor.scanGuardNotice ?? "", /請先儲存或關閉/);
+
+  // 4. 儲存 A 期間（即使尚未標記 isDirty）感應到另一張 B → 不取代目前表單
+  const cleanEditorA = createInitialEditorState("04AA0001", existingTags[0]);
+  const scannedOtherWhileSaving = handleScannedTagInEditor({
+    currentEditor: cleanEditorA,
+    scannedUid: "04BB8888",
+    saving: true,
+    tags: existingTags,
+  });
+  assert.equal(scannedOtherWhileSaving.action, "blocked");
+  assert.equal(scannedOtherWhileSaving.editor.uid, "04AA0001");
+
+  // 5. 更正已停用貼紙時不詢問同名活躍球桿
+  const disabledTag = existingTags[1];
+  const noPromptForDisabled = findDuplicateClubsForEditor({
+    editingExisting: disabledTag,
+    editorMode: "builtin",
+    tags: existingTags,
+    targetUid: disabledTag.tag_uid,
+    displayName: "推桿",
+  });
+  assert.deepEqual(noPromptForDisabled, []);
 });
 
 test("綁定模式感應 14 張貼紙後，tap_records 與伺服器事件都是 0 筆新增，且離開頁面立即停止感應", async () => {
@@ -199,7 +462,6 @@ test("綁定模式感應 14 張貼紙後，tap_records 與伺服器事件都是 
   await uploader.syncNow();
   assert.equal(uploadCalls, 0);
 
-  // 離開頁面呼叫 destroy() → 立刻中止並不再接收 reading 事件
   scanner.destroy();
   assert.equal(scanner.getState().status, "idle");
   assert.equal(reader.aborted, true);
@@ -207,32 +469,31 @@ test("綁定模式感應 14 張貼紙後，tap_records 與伺服器事件都是 
   assert.equal(detected.length, 14);
 });
 
-test("停用貼紙被刷到仍存檔上傳並顯示提醒，恢復後提醒消失；離線刷卡顯示快取名稱；名稱服務無回應不阻擋刷卡", async () => {
+test("停用貼紙被刷到仍存檔上傳並顯示提醒（使用「仍會正常記錄」），恢復後提醒消失；離線刷卡顯示快取名稱", async () => {
   const store = createMemoryTapStore([], {
     deviceId: "phone-11111111-2222-4333-8444-555555555555",
-    tagBindings: {
-      "04AABBCCDD01": {
-        tag_uid: "04AABBCCDD01",
-        status: "disabled",
-        tag_kind: "club",
-        club_code: "7I",
-        display_name: "7 號鐵",
-        club_category: "iron",
-        updated_at: "2026-12-20T02:00:00Z",
-      },
-      "04AABBCCDD02": {
-        tag_uid: "04AABBCCDD02",
-        status: "active",
-        tag_kind: "penalty",
-        club_code: null,
-        display_name: "罰桿貼紙",
-        club_category: null,
-        updated_at: "2026-12-20T02:00:00Z",
-      },
+  });
+  const tagCache = createMemoryTagCache({
+    "04AABBCCDD01": {
+      tag_uid: "04AABBCCDD01",
+      status: "disabled",
+      tag_kind: "club",
+      club_code: "7I",
+      display_name: "7 號鐵",
+      club_category: "iron",
+      updated_at: "2026-12-20T02:00:00Z",
+    },
+    "04AABBCCDD02": {
+      tag_uid: "04AABBCCDD02",
+      status: "active",
+      tag_kind: "penalty",
+      club_code: null,
+      display_name: "罰桿貼紙",
+      club_category: null,
+      updated_at: "2026-12-20T02:00:00Z",
     },
   });
 
-  // 1. 名稱服務永不回應（掛住）＋離線時，刷卡仍立刻存檔並顯示已快取的名稱與停用提醒
   const offlineUploader = new EventUploader({
     store,
     isOnline: () => false,
@@ -241,6 +502,7 @@ test("停用貼紙被刷到仍存檔上傳並顯示提醒，恢復後提醒消�
   const reader = new FakeNdefReader();
   const controller = new TapController({
     store,
+    tagCache,
     uploader: offlineUploader,
     createNdefReader: () => reader,
     isSecureContext: true,
@@ -277,16 +539,20 @@ test("停用貼紙被刷到仍存檔上傳並顯示提醒，恢復後提醒消�
   });
 
   await controller.init();
+  // 等待非阻塞本地快取讀取微任務完成
+  await Promise.resolve();
+  await Promise.resolve();
   await controller.startScanning();
 
-  // 離線刷停用貼紙（小寫輸入）→ 立即落盤且 banner 顯示「已停用」提醒
+  // 離線刷停用貼紙 → 立即落盤且 banner 顯示「已停用」與「仍會正常記錄」（不得含「記帳」）
   reader.emit("reading", { serialNumber: "04:aa:bb:cc:dd:01" });
   await controller.waitForPendingSaves();
   let snap = controller.getState();
   assert.equal(snap.totalCount, 1);
   assert.equal(snap.banner?.kind, "warning");
   assert.match(snap.banner?.title ?? "", /已停用/);
-  assert.match(snap.banner?.detail ?? "", /7 號鐵/);
+  assert.match(snap.banner?.detail ?? "", /仍會正常記錄/);
+  assert.doesNotMatch(snap.banner?.detail ?? "", /記帳/);
 
   // 離線刷罰桿貼紙 → 立即落盤並顯示快取名稱「罰桿貼紙」
   reader.emit("reading", { serialNumber: "04:aa:bb:cc:dd:02" });
@@ -297,7 +563,7 @@ test("停用貼紙被刷到仍存檔上傳並顯示提醒，恢復後提醒消�
   assert.match(snap.banner?.detail ?? "", /罰桿貼紙/);
   assert.equal(resolveTagDisplay("04aabbccdd02", snap.tagBindings).isPenalty, true);
 
-  // 2. 伺服器恢復該貼紙並重新抓取名稱後再刷一次 → 停用提醒消失
+  // 伺服器恢復該貼紙並重新抓取名稱後再刷一次 → 停用提醒消失
   tagServiceMode = "reactivated";
   await controller.refreshTagBindings();
   reader.emit("reading", { serialNumber: "04:aa:bb:cc:dd:01" });
@@ -310,7 +576,6 @@ test("停用貼紙被刷到仍存檔上傳並顯示提醒，恢復後提醒消�
 });
 
 test("自訂名稱驗證、同名活躍球桿偵測，以及貼紙 API 離線／內容停住逾時處理", async () => {
-  // 自訂名稱：去空白、拒全空白／超長／控制字元；HTML 字串安全視為純文字
   assert.deepEqual(validateCustomClubName("  小雞腿  "), { ok: true, name: "小雞腿" });
   assert.deepEqual(validateCustomClubName("<b>7I</b>"), { ok: true, name: "<b>7I</b>" });
   assert.equal(validateCustomClubName("   ").ok, false);
@@ -318,7 +583,6 @@ test("自訂名稱驗證、同名活躍球桿偵測，以及貼紙 API 離線／
   assert.equal(validateCustomClubName("bad\nname").ok, false);
   assert.equal(validateCustomClubName("bad\tname").ok, false);
 
-  // 同名活躍球桿偵測：只比對其他使用中的球桿（排除自己、已停用、罰桿）
   const tags = [
     { tag_uid: "04AA01", status: "active", tag_kind: "club", display_name: "7 號鐵" },
     { tag_uid: "04AA02", status: "disabled", tag_kind: "club", display_name: "7 號鐵" },
@@ -334,7 +598,6 @@ test("自訂名稱驗證、同名活躍球桿偵測，以及貼紙 API 離線／
     [],
   );
 
-  // buildBindingsMap 忽略 unbound 並將 key 轉大寫
   const map = buildBindingsMap([
     ...tags,
     { tag_uid: "04aa04", status: "unbound", tag_kind: null, display_name: null },
@@ -342,7 +605,6 @@ test("自訂名稱驗證、同名活躍球桿偵測，以及貼紙 API 離線／
   assert.equal("04AA04" in map, false);
   assert.equal(resolveTagDisplay("04aa01", map).displayName, "7 號鐵");
 
-  // 離線儲存綁定不得假裝成功
   const offlineSave = await saveTagBinding({
     tagUid: "04AA99",
     payload: { binding_type: "club", club_code: "7I" },
@@ -354,23 +616,15 @@ test("自訂名稱驗證、同名活躍球桿偵測，以及貼紙 API 離線／
   assert.equal(offlineSave.kind, "network_error");
   assert.match(offlineSave.message, /網路/);
 
-  // 標頭已到、回應內容停住 → 所有貼紙 API 均會在 timeoutMs 內中止回傳 timeout
-  const stalledFetch = async (_url, init) => {
-    let aborted = false;
-    init.signal.addEventListener("abort", () => {
-      aborted = true;
-    });
-    return {
-      status: 200,
-      ok: true,
-      json() {
-        return new Promise((_resolve, reject) => {
-          init.signal.addEventListener("abort", () => reject(new Error("aborted")));
-        });
-      },
-      _wasAborted: () => aborted,
-    };
-  };
+  const stalledFetch = async (_url, init) => ({
+    status: 200,
+    ok: true,
+    json() {
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    },
+  });
 
   const rList = await fetchTagsList({ fetchImpl: stalledFetch, timeoutMs: 25 });
   assert.equal(rList.kind, "timeout");

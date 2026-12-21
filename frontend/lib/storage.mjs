@@ -1,10 +1,15 @@
 import { TAG_UID_PATTERN } from "./uid.mjs";
 
 export const DB_NAME = "golf-tracker-local-v1";
-export const DB_VERSION = 3;
+export const DB_VERSION = 2;
 export const STORE_NAME = "tap_records";
 export const DEVICE_META_STORE = "device_meta";
 export const UPLOAD_STATE_STORE = "upload_state";
+
+// 球桿名稱快取獨立存放於專屬 IndexedDB，絕不升級 golf-tracker-local-v1，
+// 確保退回第 2 步舊版後手機仍能正常讀取與記錄。
+export const TAG_CACHE_DB_NAME = "golf-tracker-tags-v1";
+export const TAG_CACHE_DB_VERSION = 1;
 export const TAG_BINDINGS_STORE = "tag_bindings";
 
 const DEVICE_ID_KEY = "device_id";
@@ -127,9 +132,6 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
           }
           if (!db.objectStoreNames.contains(UPLOAD_STATE_STORE)) {
             db.createObjectStore(UPLOAD_STATE_STORE, { keyPath: "seq" });
-          }
-          if (!db.objectStoreNames.contains(TAG_BINDINGS_STORE)) {
-            db.createObjectStore(TAG_BINDINGS_STORE, { keyPath: "tag_uid" });
           }
         };
         req.onblocked = () => {
@@ -488,9 +490,83 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
         };
       });
     },
+  });
+}
 
+/**
+ * 球桿／貼紙名稱獨立 IndexedDB 快取（golf-tracker-tags-v1 v1）。
+ * 與主資料庫 golf-tracker-local-v1（v2）完全分離：
+ * - 任何讀寫失敗、阻擋或逾時均不影響主資料庫之刷卡存檔與補傳。
+ * - 退回第 2 步舊版時主資料庫仍為版本 2，完全相容。
+ *
+ * @param {IDBFactory | null | undefined} [idb]
+ */
+export function createIndexedDbTagCache(idb = globalThis.indexedDB) {
+  /** @type {Promise<IDBDatabase> | null} */
+  let dbPromise = null;
+
+  function openTagDb() {
+    if (!idb) {
+      return Promise.reject(new Error("IndexedDB unavailable"));
+    }
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        let req;
+        let settled = false;
+        const finishReject = (err) => {
+          if (!settled) {
+            settled = true;
+            dbPromise = null;
+            reject(err);
+          }
+        };
+        try {
+          req = idb.open(TAG_CACHE_DB_NAME, TAG_CACHE_DB_VERSION);
+        } catch (error) {
+          finishReject(error);
+          return;
+        }
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(TAG_BINDINGS_STORE)) {
+            db.createObjectStore(TAG_BINDINGS_STORE, { keyPath: "tag_uid" });
+          }
+        };
+        req.onblocked = () => {
+          finishReject(makeUpgradeBlockedError());
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          if (settled) {
+            try {
+              db.close?.();
+            } catch {
+              // Ignore close errors.
+            }
+            return;
+          }
+          settled = true;
+          db.onversionchange = () => {
+            try {
+              db.close?.();
+            } catch {
+              // Ignore close errors.
+            }
+            dbPromise = null;
+          };
+          resolve(db);
+        };
+        req.onerror = () => {
+          finishReject(req.error ?? new Error("Failed to open tag cache IndexedDB"));
+        };
+      });
+    }
+    return dbPromise;
+  }
+
+  return Object.freeze({
     async loadTagBindings() {
-      const db = await openDb();
+      const db = await openTagDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(TAG_BINDINGS_STORE, "readonly");
         const tagStore = tx.objectStore(TAG_BINDINGS_STORE);
@@ -516,7 +592,7 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
     },
 
     async saveTagBindings(tags) {
-      const db = await openDb();
+      const db = await openTagDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(TAG_BINDINGS_STORE, "readwrite");
         const tagStore = tx.objectStore(TAG_BINDINGS_STORE);
@@ -567,24 +643,63 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
 }
 
 /**
- * 測試用只增儲存（模擬落盤、重開保留、上傳狀態與貼紙名稱快取管理）。
+ * 測試用記憶體球桿名稱快取（與 createMemoryTapStore 隔離）。
+ *
+ * @param {Record<string, any>} [initialBindings]
+ */
+export function createMemoryTagCache(initialBindings = {}) {
+  /** @type {Map<string, any>} */
+  const tagBindings = new Map();
+  for (const [uid, entry] of Object.entries(initialBindings ?? {})) {
+    if (entry && (entry.status === "active" || entry.status === "disabled")) {
+      tagBindings.set(uid.toUpperCase(), { ...entry, tag_uid: uid.toUpperCase() });
+    }
+  }
+  return Object.freeze({
+    async loadTagBindings() {
+      /** @type {Record<string, any>} */
+      const map = {};
+      for (const [uid, value] of tagBindings.entries()) {
+        map[uid] = Object.freeze({ ...value });
+      }
+      return map;
+    },
+    async saveTagBindings(tags) {
+      tagBindings.clear();
+      const list = Array.isArray(tags) ? tags : Object.values(tags ?? {});
+      for (const item of list) {
+        if (
+          !item ||
+          typeof item.tag_uid !== "string" ||
+          (item.status !== "active" && item.status !== "disabled")
+        ) {
+          continue;
+        }
+        const uid = item.tag_uid.toUpperCase();
+        tagBindings.set(uid, {
+          tag_uid: uid,
+          status: item.status,
+          tag_kind: item.tag_kind ?? null,
+          club_code: item.club_code ?? null,
+          display_name: item.display_name ?? null,
+          club_category: item.club_category ?? null,
+          updated_at: item.updated_at ?? null,
+        });
+      }
+    },
+  });
+}
+
+/**
+ * 測試用只增儲存（模擬落盤、重開保留與上傳狀態管理）。
  *
  * @param {any[]} [backingRows]
- * @param {{ deviceId?: string, uploadStates?: Map<number, any>, tagBindings?: Record<string, any> }} [options]
+ * @param {{ deviceId?: string, uploadStates?: Map<number, any> }} [options]
  */
 export function createMemoryTapStore(backingRows = [], options = {}) {
   let deviceId = options.deviceId ?? "";
   /** @type {Map<number, any>} */
   const uploadStates = options.uploadStates ?? new Map();
-  /** @type {Map<string, any>} */
-  const tagBindings = new Map();
-  if (options.tagBindings) {
-    for (const [uid, entry] of Object.entries(options.tagBindings)) {
-      if (entry && (entry.status === "active" || entry.status === "disabled")) {
-        tagBindings.set(uid.toUpperCase(), { ...entry, tag_uid: uid.toUpperCase() });
-      }
-    }
-  }
 
   function ensureDeviceId() {
     if (!deviceId || !PHONE_DEVICE_ID_PATTERN.test(deviceId)) {
@@ -685,37 +800,6 @@ export function createMemoryTapStore(backingRows = [], options = {}) {
         status: "pending",
       });
       return record;
-    },
-    async loadTagBindings() {
-      /** @type {Record<string, any>} */
-      const map = {};
-      for (const [uid, value] of tagBindings.entries()) {
-        map[uid] = Object.freeze({ ...value });
-      }
-      return map;
-    },
-    async saveTagBindings(tags) {
-      tagBindings.clear();
-      const list = Array.isArray(tags) ? tags : Object.values(tags ?? {});
-      for (const item of list) {
-        if (
-          !item ||
-          typeof item.tag_uid !== "string" ||
-          (item.status !== "active" && item.status !== "disabled")
-        ) {
-          continue;
-        }
-        const uid = item.tag_uid.toUpperCase();
-        tagBindings.set(uid, {
-          tag_uid: uid,
-          status: item.status,
-          tag_kind: item.tag_kind ?? null,
-          club_code: item.club_code ?? null,
-          display_name: item.display_name ?? null,
-          club_category: item.club_category ?? null,
-          updated_at: item.updated_at ?? null,
-        });
-      }
     },
   });
 }
