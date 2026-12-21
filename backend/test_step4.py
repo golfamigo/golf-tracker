@@ -443,13 +443,19 @@ def test_db_map_days_midnight_ordering_adjustments_independence_and_concurrency(
     assert by_date["2026-12-21"]["plottable_events"] == 3
     assert by_date["2026-12-21"]["no_location_events"] == 1
 
-    # 確認 unknown_time 事件歸日且不連線
+    # 確認 unknown_time 事件依 received_at 歸入當天、不在定時清單內且不參與任何連線
     hw_today = next(d["date"] for d in days_body["days"] if d["unknown_time_events"] == 1)
     r_hw_day = _req("GET", f"/api/v1/map/days/{hw_today}", headers=auth_hdrs)
     assert r_hw_day.status_code == 200
-    assert len(r_hw_day.json()["unknown_time_events"]) == 1
-    assert r_hw_day.json()["unknown_time_events"][0]["utc_time"] is None
-    assert r_hw_day.json()["segments"] == []
+    hw_day_body = r_hw_day.json()
+    assert len(hw_day_body["unknown_time_events"]) == 1
+    unknown_ev = hw_day_body["unknown_time_events"][0]
+    assert unknown_ev["utc_time"] is None
+    assert all(ev["id"] != unknown_ev["id"] for ev in hw_day_body["events"])
+    assert all(
+        seg["from_event_id"] != unknown_ev["id"] and seg["to_event_id"] != unknown_ev["id"]
+        for seg in hw_day_body["segments"]
+    )
 
     # 驗證 2026-12-21 排序與初始碼數（2->3 = 200 碼、3->5 = 100 碼）
     r_day = _req("GET", "/api/v1/map/days/2026-12-21", headers=auth_hdrs)
