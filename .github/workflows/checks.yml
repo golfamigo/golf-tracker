@@ -64,6 +64,7 @@ jobs:
           admin_url = "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf_ci_test"
           m001 = Path("backend/migrations/001_raw_events.sql").read_text(encoding="utf-8")
           m002 = Path("backend/migrations/002_tag_bindings.sql").read_text(encoding="utf-8")
+          m003 = Path("backend/migrations/003_event_adjustments.sql").read_text(encoding="utf-8")
           with psycopg.connect(admin_url, autocommit=True) as conn:
               conn.execute(
                   "DO $$ BEGIN "
@@ -75,6 +76,7 @@ jobs:
               conn.execute("GRANT USAGE ON SCHEMA public TO golf_app;")
               conn.execute(m001)
               conn.execute(m002)
+              conn.execute(m003)
           PY
           .ci-backend-venv/bin/python -m pytest -v -rs backend
       - name: Build and test frontend

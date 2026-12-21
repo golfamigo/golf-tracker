@@ -274,7 +274,7 @@ def test_club_catalog_contract_and_backend_copy():
 
 def test_web_api_contract():
     web = _load_shared_json("web_api_contract.json")
-    assert web["version"] == "1.1"
+    assert web["version"] == "1.2"
     assert web["cache_control"] == "no-store"
     assert web["cookie"]["ttl_days"] == 90
     assert web["cookie"]["max_age_seconds"] == 7776000
@@ -300,6 +300,10 @@ def test_web_api_contract():
     tag_save_res = Validator(endpoints["tag_save"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
     tag_deact_res = Validator(endpoints["tag_deactivate"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
     tag_react_res = Validator(endpoints["tag_reactivate"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    map_days_res = Validator(endpoints["map_days"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    map_day_detail_res = Validator(endpoints["map_day_detail"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    adj_req = Validator(endpoints["event_adjustment_create"]["request"], format_checker=Validator.FORMAT_CHECKER)
+    adj_res = Validator(endpoints["event_adjustment_create"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
 
     for schema in (
         endpoints["login"]["request"],
@@ -312,6 +316,10 @@ def test_web_api_contract():
         endpoints["tag_save"]["response_200"],
         endpoints["tag_deactivate"]["response_200"],
         endpoints["tag_reactivate"]["response_200"],
+        endpoints["map_days"]["response_200"],
+        endpoints["map_day_detail"]["response_200"],
+        endpoints["event_adjustment_create"]["request"],
+        endpoints["event_adjustment_create"]["response_200"],
     ):
         Validator.check_schema(schema)
 
@@ -411,6 +419,80 @@ def test_web_api_contract():
     tag_save_res.validate(dict(tag=sample_tag, deactivated_tag_uids=[], changed=True))
     tag_deact_res.validate(dict(tag={**sample_tag, "status": "disabled"}, changed=True))
     tag_react_res.validate(dict(tag=sample_tag, changed=True))
+
+    sample_map_event = dict(
+        id=10,
+        device_id="phone-11111111-2222-4333-8444-555555555555",
+        source="phone",
+        boot_id=0,
+        seq=5,
+        received_at="2026-12-21T01:00:05Z",
+        utc_time="2026-12-21T01:00:00Z",
+        tag_uid="04AABBCCDD",
+        tag_name="1 號木",
+        tag_kind="club",
+        club_category="wood",
+        tag_disabled=False,
+        original_lat=24.88032,
+        original_lon=121.15704,
+        current_lat=24.88040,
+        current_lon=121.15710,
+        has_location=True,
+        is_moved=True,
+        is_hidden=False,
+        accuracy_m=5.0,
+        hdop=None,
+        position_updated_at="2026-12-21T02:00:00Z",
+        visibility_updated_at=None,
+    )
+    map_days_res.validate(
+        dict(
+            timezone="Asia/Taipei",
+            days=[
+                dict(
+                    date="2026-12-21",
+                    total_events=5,
+                    plottable_events=3,
+                    hidden_events=1,
+                    no_location_events=1,
+                    unknown_time_events=0,
+                )
+            ],
+        )
+    )
+    map_day_detail_res.validate(
+        dict(
+            date="2026-12-21",
+            timezone="Asia/Taipei",
+            events=[sample_map_event],
+            unknown_time_events=[],
+            segments=[
+                dict(
+                    from_event_id=10,
+                    to_event_id=11,
+                    distance_yards=235,
+                    distance_m=214.88,
+                )
+            ],
+        )
+    )
+    adj_req.validate(dict(action="move", lat=24.8804, lon=121.1571))
+    adj_req.validate(dict(action="reset"))
+    adj_req.validate(dict(action="reset", lat=None, lon=None))
+    adj_req.validate(dict(action="hide"))
+    adj_req.validate(dict(action="show"))
+    assert not adj_req.is_valid(dict(action="move", lat=24.88))
+    assert not adj_req.is_valid(dict(action="move", lat=95, lon=121))
+    assert not adj_req.is_valid(dict(action="reset", lat=24.88, lon=121.15))
+    assert not adj_req.is_valid(dict(action="hide", extra=True))
+    adj_res.validate(
+        dict(
+            event=sample_map_event,
+            adjustment_id=1,
+            action="move",
+            changed=True,
+        )
+    )
 
 
 @pytest.mark.skipif(

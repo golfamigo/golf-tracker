@@ -1,14 +1,15 @@
 export const CACHE_PREFIX = "golf-tracker-shell-";
-export const ACTIVE_CACHE_NAME = "golf-tracker-shell-v4";
+export const ACTIVE_CACHE_NAME = "golf-tracker-shell-v5";
 export const NAVIGATE_TIMEOUT_MS = 3_000;
 
 const STATIC_ASSET_HTML_RE = /\/_next\/static\/[^"'\\\s<>)]+/g;
 const STATIC_PATH_RE = /^\/_next\/static\/|\.(?:js|css|woff2?|png|svg|ico|webp)$/i;
+const AERIAL_TILE_PATH_RE = /\/wmts\/|\/MapServer\/tile\//i;
 
 /**
  * 判斷請求是否應由 Service Worker 處理：
- * - 僅處理同源 GET 請求。
- * - 嚴禁快取任何 /api/ 路徑或 /sw.js 本身。
+ * - 僅處理同源 GET 請求（自然排除國土測繪 PHOTO2、Esri 等跨源空照圖磚）。
+ * - 嚴禁快取任何 /api/ 路徑、空照圖路徑或 /sw.js 本身。
  *
  * @param {string} requestUrl
  * @param {string} method
@@ -29,6 +30,9 @@ export function shouldHandleOfflineCache(requestUrl, method, swOrigin) {
     return false;
   }
   if (parsed.pathname === "/api" || parsed.pathname.startsWith("/api/")) {
+    return false;
+  }
+  if (AERIAL_TILE_PATH_RE.test(parsed.pathname)) {
     return false;
   }
   if (parsed.pathname === "/sw.js") {
