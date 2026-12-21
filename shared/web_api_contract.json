@@ -25,7 +25,7 @@
     "uid_normalization": "tag_uid is matched case-insensitively against ^(?:[0-9a-fA-F]{2})+$ and stored/returned as uppercase hexadecimal without colons.",
     "custom_name": "Trimmed leading/trailing whitespace must be 1 to 20 Unicode characters, with no control characters (U+0000-U+001F, U+007F-U+009F, U+2028, U+2029). Stored and returned as plain text.",
     "penalty_display_name": "罰桿貼紙",
-    "append_only": "Tag bindings are append-only. Latest row per tag_uid determines current state. Submitting identical state does not insert a duplicate row. Hardware API keys (Authorization Bearer / X-API-Key) are rejected with HTTP 401 on all tag endpoints."
+    "append_only": "Tag bindings are append-only. Latest row per tag_uid determines current state. Correcting a disabled tag's club/penalty metadata via PUT appends a deactivate row and keeps status='disabled'; only POST /reactivate restores it to 'active'. Submitting identical state does not insert a duplicate row. Hardware API keys (Authorization Bearer / X-API-Key) are rejected with HTTP 401 on all tag endpoints."
   },
   "definitions": {
     "tag_item": {
@@ -513,7 +513,7 @@
       "path": "/api/v1/tags/{tag_uid}",
       "content_type": "application/json",
       "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
-      "description": "Bind a tag to a built-in club, custom club, or penalty sticker, or unbind it. Optionally deactivates specified old active tag_uids atomically in the same database transaction.",
+      "description": "Bind a tag to a built-in club, custom club, or penalty sticker, or unbind it. If the tag is currently disabled and binding_type is 'club' or 'penalty', updates its metadata while keeping status='disabled' (use /reactivate to re-enable; deactivate_tag_uids is rejected with 409 when correcting a disabled tag). For active or unbound tags, optionally deactivates specified old active tag_uids atomically in the same database transaction.",
       "request": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "oneOf": [
