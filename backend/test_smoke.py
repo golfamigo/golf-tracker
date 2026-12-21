@@ -238,9 +238,43 @@ def test_contract():
     assert not ack.is_valid(dict(device_id="demo", ack=[dict(boot_id=0, seq=max_safe_int + 1)]))
 
 
+def test_club_catalog_contract_and_backend_copy():
+    shared_path = Path(__file__).resolve().parents[1] / "shared/club_catalog.json"
+    backend_copy = Path(__file__).resolve().parent / "club_catalog.json"
+    shared_text = shared_path.read_text(encoding="utf-8")
+    backend_text = backend_copy.read_text(encoding="utf-8")
+    assert json.loads(backend_text) == json.loads(shared_text), (
+        "backend/club_catalog.json must match shared/club_catalog.json"
+    )
+
+    catalog = json.loads(shared_text)
+    assert set(catalog["categories"]) == {"wood", "hybrid", "iron", "wedge", "putter"}
+    clubs = catalog["clubs"]
+    codes = [c["code"] for c in clubs]
+    assert len(codes) == len(set(codes))
+    orders = [int(c["sort_order"]) for c in clubs]
+    assert orders == sorted(orders) and len(orders) == len(set(orders))
+
+    required_codes = {
+        "1W", "3W", "5W", "7W",
+        "2H", "3H", "4H", "5H", "6H",
+        "3I", "4I", "5I", "6I", "7I", "8I", "9I",
+        "PW", "AW", "SW", "LW",
+        "PT",
+    }
+    assert required_codes.issubset(set(codes))
+    by_code = {c["code"]: c for c in clubs}
+    assert by_code["PT"]["category"] == "putter"
+    for w in ("PW", "AW", "SW", "LW"):
+        assert by_code[w]["category"] == "wedge"
+    for club in clubs:
+        assert club["category"] in catalog["categories"]
+        assert isinstance(club["name"], str) and 1 <= len(club["name"]) <= 20
+
+
 def test_web_api_contract():
     web = _load_shared_json("web_api_contract.json")
-    assert web["version"] == "1.0"
+    assert web["version"] == "1.1"
     assert web["cache_control"] == "no-store"
     assert web["cookie"]["ttl_days"] == 90
     assert web["cookie"]["max_age_seconds"] == 7776000
@@ -261,6 +295,11 @@ def test_web_api_contract():
     logout_res = Validator(endpoints["logout"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
     list_query = Validator(endpoints["events_list"]["query"], format_checker=Validator.FORMAT_CHECKER)
     list_res = Validator(endpoints["events_list"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    tags_res = Validator(endpoints["tags_list"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    tag_save_req = Validator(endpoints["tag_save"]["request"], format_checker=Validator.FORMAT_CHECKER)
+    tag_save_res = Validator(endpoints["tag_save"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    tag_deact_res = Validator(endpoints["tag_deactivate"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    tag_react_res = Validator(endpoints["tag_reactivate"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
 
     for schema in (
         endpoints["login"]["request"],
@@ -268,6 +307,11 @@ def test_web_api_contract():
         endpoints["logout"]["response_200"],
         endpoints["events_list"]["query"],
         endpoints["events_list"]["response_200"],
+        endpoints["tags_list"]["response_200"],
+        endpoints["tag_save"]["request"],
+        endpoints["tag_save"]["response_200"],
+        endpoints["tag_deactivate"]["response_200"],
+        endpoints["tag_reactivate"]["response_200"],
     ):
         Validator.check_schema(schema)
 
@@ -302,6 +346,10 @@ def test_web_api_contract():
                     utc_time="2026-12-20T01:00:58Z",
                     uptime_ms=None,
                     tag_uid="04AABBCCDDEE01",
+                    tag_name="7 號鐵",
+                    tag_kind="club",
+                    club_category="iron",
+                    tag_disabled=False,
                     lat=None,
                     lon=None,
                     accuracy_m=None,
@@ -319,6 +367,10 @@ def test_web_api_contract():
                     utc_time=None,
                     uptime_ms=4200,
                     tag_uid="AABBCCDD",
+                    tag_name=None,
+                    tag_kind=None,
+                    club_category=None,
+                    tag_disabled=None,
                     lat=None,
                     lon=None,
                     accuracy_m=None,
@@ -330,6 +382,35 @@ def test_web_api_contract():
         )
     )
     assert not list_res.is_valid(dict(total=0, next_before_id=None, items=[], extra=1))
+
+    tag_save_req.validate(dict(binding_type="club", club_code="7I"))
+    tag_save_req.validate(
+        dict(
+            binding_type="club",
+            custom_name="小雞腿",
+            club_category="hybrid",
+            deactivate_tag_uids=["04AABBCCDD"],
+        )
+    )
+    tag_save_req.validate(dict(binding_type="penalty"))
+    tag_save_req.validate(dict(binding_type="unbind"))
+    assert not tag_save_req.is_valid(dict(binding_type="unbind", deactivate_tag_uids=["04AA"]))
+    assert not tag_save_req.is_valid(dict(binding_type="club", club_code="7I", custom_name="bad"))
+
+    sample_tag = dict(
+        tag_uid="04AABBCCDD",
+        status="active",
+        tag_kind="club",
+        club_code="7I",
+        display_name="7 號鐵",
+        club_category="iron",
+        event_count=3,
+        updated_at="2026-12-20T06:00:00Z",
+    )
+    tags_res.validate(dict(tags=[sample_tag]))
+    tag_save_res.validate(dict(tag=sample_tag, deactivated_tag_uids=[], changed=True))
+    tag_deact_res.validate(dict(tag={**sample_tag, "status": "disabled"}, changed=True))
+    tag_react_res.validate(dict(tag=sample_tag, changed=True))
 
 
 @pytest.mark.skipif(

@@ -158,47 +158,79 @@ _COUNT_EVENTS_SQL = text("SELECT COUNT(*) FROM raw_events")
 
 _LIST_EVENTS_FIRST_SQL = text(
     """
+    WITH latest_bindings AS (
+        SELECT DISTINCT ON (tag_uid)
+            tag_uid,
+            action,
+            tag_kind,
+            display_name,
+            club_category
+        FROM tag_bindings
+        ORDER BY tag_uid, id DESC
+    )
     SELECT
-        id,
-        device_id,
-        boot_id,
-        seq,
-        received_at,
-        utc_time,
-        uptime_ms,
-        tag_uid,
-        lat,
-        lon,
-        accuracy_m,
-        hdop,
-        sats,
-        battery_mv
-    FROM raw_events
-    ORDER BY id DESC
+        e.id,
+        e.device_id,
+        e.boot_id,
+        e.seq,
+        e.received_at,
+        e.utc_time,
+        e.uptime_ms,
+        e.tag_uid,
+        e.lat,
+        e.lon,
+        e.accuracy_m,
+        e.hdop,
+        e.sats,
+        e.battery_mv,
+        lb.action AS binding_action,
+        lb.tag_kind AS tag_kind,
+        lb.display_name AS tag_name,
+        lb.club_category AS club_category
+    FROM raw_events e
+    LEFT JOIN latest_bindings lb
+        ON lb.tag_uid = UPPER(e.tag_uid)
+    ORDER BY e.id DESC
     LIMIT :limit_plus_one
     """
 )
 
 _LIST_EVENTS_BEFORE_SQL = text(
     """
+    WITH latest_bindings AS (
+        SELECT DISTINCT ON (tag_uid)
+            tag_uid,
+            action,
+            tag_kind,
+            display_name,
+            club_category
+        FROM tag_bindings
+        ORDER BY tag_uid, id DESC
+    )
     SELECT
-        id,
-        device_id,
-        boot_id,
-        seq,
-        received_at,
-        utc_time,
-        uptime_ms,
-        tag_uid,
-        lat,
-        lon,
-        accuracy_m,
-        hdop,
-        sats,
-        battery_mv
-    FROM raw_events
-    WHERE id < :before_id
-    ORDER BY id DESC
+        e.id,
+        e.device_id,
+        e.boot_id,
+        e.seq,
+        e.received_at,
+        e.utc_time,
+        e.uptime_ms,
+        e.tag_uid,
+        e.lat,
+        e.lon,
+        e.accuracy_m,
+        e.hdop,
+        e.sats,
+        e.battery_mv,
+        lb.action AS binding_action,
+        lb.tag_kind AS tag_kind,
+        lb.display_name AS tag_name,
+        lb.club_category AS club_category
+    FROM raw_events e
+    LEFT JOIN latest_bindings lb
+        ON lb.tag_uid = UPPER(e.tag_uid)
+    WHERE e.id < :before_id
+    ORDER BY e.id DESC
     LIMIT :limit_plus_one
     """
 )
@@ -224,6 +256,18 @@ def list_events_in_tx(
     items: list[dict[str, Any]] = []
     for row in page_rows:
         dev_id = str(row.device_id)
+        binding_action = getattr(row, "binding_action", None)
+        if binding_action in {"bind", "deactivate"}:
+            tag_name = row.tag_name
+            tag_kind = row.tag_kind
+            club_category = row.club_category
+            tag_disabled: bool | None = binding_action == "deactivate"
+        else:
+            tag_name = None
+            tag_kind = None
+            club_category = None
+            tag_disabled = None
+
         items.append(
             {
                 "id": int(row.id),
@@ -235,6 +279,10 @@ def list_events_in_tx(
                 "utc_time": format_utc_time(row.utc_time),
                 "uptime_ms": None if row.uptime_ms is None else int(row.uptime_ms),
                 "tag_uid": str(row.tag_uid).upper(),
+                "tag_name": tag_name,
+                "tag_kind": tag_kind,
+                "club_category": club_category,
+                "tag_disabled": tag_disabled,
                 "lat": None if row.lat is None else float(row.lat),
                 "lon": None if row.lon is None else float(row.lon),
                 "accuracy_m": None if row.accuracy_m is None else float(row.accuracy_m),

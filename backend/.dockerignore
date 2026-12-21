@@ -3,7 +3,9 @@
 !security.py
 !validation.py
 !events_store.py
+!tags_store.py
 !set_web_auth.py
+!club_catalog.json
 !requirements.txt
 !migrations/
 !migrations/*.sql

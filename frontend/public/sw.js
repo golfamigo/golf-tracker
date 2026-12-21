@@ -1,4 +1,4 @@
-const CACHE_NAME = "golf-tracker-shell-v3";
+const CACHE_NAME = "golf-tracker-shell-v4";
 const NAVIGATE_TIMEOUT_MS = 3000;
 const STATIC_ASSET_HTML_RE = /\/_next\/static\/[^"'\\\s<>)]+/g;
 const STATIC_PATH_RE = /^\/_next\/static\/|\.(?:js|css|woff2?|png|svg|ico|webp)$/i;

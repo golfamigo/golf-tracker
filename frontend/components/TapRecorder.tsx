@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { describeLocationStatus } from "../lib/errors.mjs";
 import { formatAccuracyMeters, LocationTracker } from "../lib/location.mjs";
-import { createIndexedDbTapStore } from "../lib/storage.mjs";
+import { createIndexedDbTagCache, createIndexedDbTapStore } from "../lib/storage.mjs";
+import { fetchTagsList, resolveTagDisplay } from "../lib/tags-client.mjs";
 import {
   TapController,
   type NdefReaderLike,
@@ -22,6 +23,7 @@ const INITIAL_STATE: TapControllerState = {
   records: [],
   totalCount: 0,
   uploadStates: {},
+  tagBindings: {},
   uploadedCount: 0,
   pendingCount: 0,
   failedCount: 0,
@@ -66,12 +68,14 @@ export default function TapRecorder() {
 
     const win = window as Window & { NDEFReader?: NdefReaderConstructor };
     const store = createIndexedDbTapStore(window.indexedDB);
+    const tagCache = createIndexedDbTagCache(window.indexedDB);
     const locationTracker = new LocationTracker({
       geolocation: navigator.geolocation ?? null,
     });
     const uploader = new EventUploader({ store });
     const controller = new TapController({
       store,
+      tagCache,
       isSecureContext: window.isSecureContext,
       createNdefReader: () => {
         if (typeof win.NDEFReader !== "function") {
@@ -81,6 +85,7 @@ export default function TapRecorder() {
       },
       locationTracker,
       uploader,
+      fetchTags: () => fetchTagsList({ fetchImpl: fetch }),
       requestPersistentStorage: async () => {
         if (typeof navigator.storage?.persist !== "function") {
           return false;
@@ -98,13 +103,16 @@ export default function TapRecorder() {
 
     const handleOnline = () => {
       void uploader.triggerSync({ abortInFlight: true });
+      void controller.refreshTagBindings();
     };
     const triggerSync = () => {
       void uploader.triggerSync();
+      void controller.refreshTagBindings();
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
         void uploader.triggerSync();
+        void controller.refreshTagBindings();
       }
     };
 
@@ -162,6 +170,7 @@ export default function TapRecorder() {
         setPassword("");
         setShowLoginBox(false);
         await uploaderRef.current?.onLoginSuccess();
+        void controllerRef.current?.refreshTagBindings();
         return;
       }
       if (response.status === 401) {
@@ -270,12 +279,20 @@ export default function TapRecorder() {
               )}
             </div>
 
-            <Link
-              href="/events"
-              className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
-            >
-              查看事件清單 →
-            </Link>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/clubs"
+                className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
+              >
+                我的球桿
+              </Link>
+              <Link
+                href="/events"
+                className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
+              >
+                查看事件清單 →
+              </Link>
+            </div>
           </div>
         </div>
       </header>
@@ -450,9 +467,11 @@ export default function TapRecorder() {
             className={`rounded-2xl p-4 border-2 shadow-sm ${
               state.banner.kind === "success"
                 ? "bg-emerald-50 border-emerald-600 text-emerald-950"
-                : state.banner.kind === "error"
-                  ? "bg-red-50 border-red-600 text-red-950"
-                  : "bg-sky-50 border-sky-500 text-sky-950"
+                : state.banner.kind === "warning"
+                  ? "bg-amber-50 border-amber-500 text-amber-950"
+                  : state.banner.kind === "error"
+                    ? "bg-red-50 border-red-600 text-red-950"
+                    : "bg-sky-50 border-sky-500 text-sky-950"
             }`}
           >
             <p className="text-xl font-bold">{state.banner.title}</p>
@@ -538,14 +557,67 @@ export default function TapRecorder() {
                       </time>
                     </div>
 
-                    <div className="bg-stone-50 rounded-xl px-3.5 py-2.5 border border-stone-200">
-                      <p className="text-xs font-semibold text-stone-600">
-                        標籤 UID
-                      </p>
-                      <p className="font-mono text-2xl font-bold tracking-wider text-stone-950 break-all mt-0.5">
-                        {record.tag_uid}
-                      </p>
-                    </div>
+                    {(() => {
+                      const tagInfo = resolveTagDisplay(record.tag_uid, state.tagBindings);
+                      return (
+                        <div
+                          className={`rounded-xl px-3.5 py-2.5 border ${
+                            tagInfo.isPenalty
+                              ? "bg-rose-50 border-rose-200"
+                              : "bg-stone-50 border-stone-200"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              {tagInfo.isBound ? (
+                                <>
+                                  <span
+                                    aria-hidden="true"
+                                    className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-base font-bold shrink-0 ${
+                                      tagInfo.isPenalty
+                                        ? "bg-rose-600 text-white"
+                                        : "bg-emerald-700 text-white"
+                                    }`}
+                                  >
+                                    {tagInfo.isPenalty ? "⚑" : "⛳"}
+                                  </span>
+                                  <p
+                                    className={`text-2xl font-extrabold tracking-tight break-all ${
+                                      tagInfo.isPenalty ? "text-rose-950" : "text-stone-950"
+                                    }`}
+                                  >
+                                    {tagInfo.displayName}
+                                  </p>
+                                  {tagInfo.isPenalty && (
+                                    <span className="text-xs font-bold bg-rose-200 text-rose-950 px-2 py-0.5 rounded-full">
+                                      罰桿標記
+                                    </span>
+                                  )}
+                                  {tagInfo.isDisabled && (
+                                    <span className="text-xs font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">
+                                      已停用
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  <p className="text-xl font-bold text-stone-700">未綁定</p>
+                                  <Link
+                                    href={`/clubs?tag=${encodeURIComponent(record.tag_uid)}`}
+                                    className="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                                  >
+                                    前往綁定
+                                  </Link>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <p className="font-mono text-xs text-stone-500 tracking-wider break-all mt-1">
+                            貼紙號碼：{record.tag_uid}
+                          </p>
+                        </div>
+                      );
+                    })()}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                       <div>

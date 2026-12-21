@@ -6,12 +6,34 @@ export function createFakeIndexedDb({
   failOnAdd = null,
   blockNextOpen = false,
   seedV1TapRecords = null,
+  seedV2State = null,
   dbName = "golf-tracker-local-v1",
 } = {}) {
   const databases = new Map();
   let shouldBlock = blockNextOpen;
 
-  if (Array.isArray(seedV1TapRecords)) {
+  if (seedV2State && typeof seedV2State === "object") {
+    const tapRows = new Map();
+    for (const rec of seedV2State.tapRecords ?? []) {
+      tapRows.set(rec.seq, { ...rec });
+    }
+    const metaRows = new Map();
+    if (seedV2State.deviceId) {
+      metaRows.set("device_id", { key: "device_id", value: seedV2State.deviceId });
+    }
+    const uploadRows = new Map();
+    for (const st of seedV2State.uploadStates ?? []) {
+      uploadRows.set(st.seq, { ...st });
+    }
+    databases.set(dbName, {
+      version: 2,
+      stores: new Map([
+        ["tap_records", { keyPath: "seq", rows: tapRows }],
+        ["device_meta", { keyPath: "key", rows: metaRows }],
+        ["upload_state", { keyPath: "seq", rows: uploadRows }],
+      ]),
+    });
+  } else if (Array.isArray(seedV1TapRecords)) {
     const rows = new Map();
     for (const rec of seedV1TapRecords) {
       rows.set(rec.seq, { ...rec });
@@ -146,6 +168,17 @@ export function createFakeIndexedDb({
                 });
                 return req;
               },
+              clear() {
+                const req = { result: undefined, error: null, onsuccess: null, onerror: null };
+                tx._pendingOps += 1;
+                queueMicrotask(() => {
+                  rowsMap.clear();
+                  tx._pendingOps -= 1;
+                  req.onsuccess?.();
+                  tx._scheduleCheckComplete();
+                });
+                return req;
+              },
               add(record) {
                 const req = { result: null, error: null, onsuccess: null, onerror: null };
                 tx._pendingOps += 1;
@@ -207,6 +240,16 @@ export function createFakeIndexedDb({
           return;
         }
         const dbState = getOrCreateDbState(name);
+        if (dbState.version > version) {
+          req.error = Object.assign(
+            new Error(
+              `The requested version (${version}) is less than the existing version (${dbState.version}).`,
+            ),
+            { name: "VersionError" },
+          );
+          req.onerror?.();
+          return;
+        }
         const handle = makeDbHandle(dbState);
         req.result = handle;
         if (dbState.version < version) {
@@ -219,6 +262,12 @@ export function createFakeIndexedDb({
     },
     _dumpRows(name, storeName = "tap_records") {
       return [...(databases.get(name)?.stores.get(storeName)?.rows.values() ?? [])];
+    },
+    _getVersion(name) {
+      return databases.get(name)?.version ?? 0;
+    },
+    _listStoreNames(name) {
+      return [...(databases.get(name)?.stores.keys() ?? [])];
     },
   };
 }

@@ -6,6 +6,12 @@ export const STORE_NAME = "tap_records";
 export const DEVICE_META_STORE = "device_meta";
 export const UPLOAD_STATE_STORE = "upload_state";
 
+// 球桿名稱快取獨立存放於專屬 IndexedDB，絕不升級 golf-tracker-local-v1，
+// 確保退回第 2 步舊版後手機仍能正常讀取與記錄。
+export const TAG_CACHE_DB_NAME = "golf-tracker-tags-v1";
+export const TAG_CACHE_DB_VERSION = 1;
+export const TAG_BINDINGS_STORE = "tag_bindings";
+
 const DEVICE_ID_KEY = "device_id";
 export const PHONE_DEVICE_ID_PATTERN =
   /^phone-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -483,6 +489,203 @@ export function createIndexedDbTapStore(idb = globalThis.indexedDB, options = {}
           };
         };
       });
+    },
+  });
+}
+
+/**
+ * 球桿／貼紙名稱獨立 IndexedDB 快取（golf-tracker-tags-v1 v1）。
+ * 與主資料庫 golf-tracker-local-v1（v2）完全分離：
+ * - 任何讀寫失敗、阻擋或逾時均不影響主資料庫之刷卡存檔與補傳。
+ * - 退回第 2 步舊版時主資料庫仍為版本 2，完全相容。
+ *
+ * @param {IDBFactory | null | undefined} [idb]
+ */
+export function createIndexedDbTagCache(idb = globalThis.indexedDB) {
+  /** @type {Promise<IDBDatabase> | null} */
+  let dbPromise = null;
+
+  function openTagDb() {
+    if (!idb) {
+      return Promise.reject(new Error("IndexedDB unavailable"));
+    }
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        let req;
+        let settled = false;
+        const finishReject = (err) => {
+          if (!settled) {
+            settled = true;
+            dbPromise = null;
+            reject(err);
+          }
+        };
+        try {
+          req = idb.open(TAG_CACHE_DB_NAME, TAG_CACHE_DB_VERSION);
+        } catch (error) {
+          finishReject(error);
+          return;
+        }
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(TAG_BINDINGS_STORE)) {
+            db.createObjectStore(TAG_BINDINGS_STORE, { keyPath: "tag_uid" });
+          }
+        };
+        req.onblocked = () => {
+          finishReject(makeUpgradeBlockedError());
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          if (settled) {
+            try {
+              db.close?.();
+            } catch {
+              // Ignore close errors.
+            }
+            return;
+          }
+          settled = true;
+          db.onversionchange = () => {
+            try {
+              db.close?.();
+            } catch {
+              // Ignore close errors.
+            }
+            dbPromise = null;
+          };
+          resolve(db);
+        };
+        req.onerror = () => {
+          finishReject(req.error ?? new Error("Failed to open tag cache IndexedDB"));
+        };
+      });
+    }
+    return dbPromise;
+  }
+
+  return Object.freeze({
+    async loadTagBindings() {
+      const db = await openTagDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(TAG_BINDINGS_STORE, "readonly");
+        const tagStore = tx.objectStore(TAG_BINDINGS_STORE);
+        const req = tagStore.getAll();
+        let rows = [];
+        req.onsuccess = () => {
+          rows = Array.isArray(req.result) ? req.result : [];
+        };
+        req.onerror = () => reject(req.error ?? new Error("Failed to load tag bindings"));
+        tx.oncomplete = () => {
+          /** @type {Record<string, any>} */
+          const map = {};
+          for (const row of rows) {
+            if (row && typeof row.tag_uid === "string") {
+              map[row.tag_uid.toUpperCase()] = Object.freeze({ ...row });
+            }
+          }
+          resolve(map);
+        };
+        tx.onerror = () => reject(tx.error ?? new Error("Read tag bindings failed"));
+        tx.onabort = () => reject(tx.error ?? new Error("Read tag bindings aborted"));
+      });
+    },
+
+    async saveTagBindings(tags) {
+      const db = await openTagDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(TAG_BINDINGS_STORE, "readwrite");
+        const tagStore = tx.objectStore(TAG_BINDINGS_STORE);
+        let settled = false;
+        const fail = (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err ?? new Error("Failed to save tag bindings"));
+          }
+        };
+        tx.oncomplete = () => {
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        };
+        tx.onerror = () => fail(tx.error);
+        tx.onabort = () => fail(tx.error);
+
+        const clearReq = tagStore.clear();
+        clearReq.onerror = () => fail(clearReq.error);
+        clearReq.onsuccess = () => {
+          const list = Array.isArray(tags) ? tags : Object.values(tags ?? {});
+          for (const item of list) {
+            if (
+              !item ||
+              typeof item.tag_uid !== "string" ||
+              (item.status !== "active" && item.status !== "disabled")
+            ) {
+              continue;
+            }
+            const uid = item.tag_uid.toUpperCase();
+            const putReq = tagStore.put({
+              tag_uid: uid,
+              status: item.status,
+              tag_kind: item.tag_kind ?? null,
+              club_code: item.club_code ?? null,
+              display_name: item.display_name ?? null,
+              club_category: item.club_category ?? null,
+              updated_at: item.updated_at ?? null,
+            });
+            putReq.onerror = () => fail(putReq.error);
+          }
+        };
+      });
+    },
+  });
+}
+
+/**
+ * 測試用記憶體球桿名稱快取（與 createMemoryTapStore 隔離）。
+ *
+ * @param {Record<string, any>} [initialBindings]
+ */
+export function createMemoryTagCache(initialBindings = {}) {
+  /** @type {Map<string, any>} */
+  const tagBindings = new Map();
+  for (const [uid, entry] of Object.entries(initialBindings ?? {})) {
+    if (entry && (entry.status === "active" || entry.status === "disabled")) {
+      tagBindings.set(uid.toUpperCase(), { ...entry, tag_uid: uid.toUpperCase() });
+    }
+  }
+  return Object.freeze({
+    async loadTagBindings() {
+      /** @type {Record<string, any>} */
+      const map = {};
+      for (const [uid, value] of tagBindings.entries()) {
+        map[uid] = Object.freeze({ ...value });
+      }
+      return map;
+    },
+    async saveTagBindings(tags) {
+      tagBindings.clear();
+      const list = Array.isArray(tags) ? tags : Object.values(tags ?? {});
+      for (const item of list) {
+        if (
+          !item ||
+          typeof item.tag_uid !== "string" ||
+          (item.status !== "active" && item.status !== "disabled")
+        ) {
+          continue;
+        }
+        const uid = item.tag_uid.toUpperCase();
+        tagBindings.set(uid, {
+          tag_uid: uid,
+          status: item.status,
+          tag_kind: item.tag_kind ?? null,
+          club_code: item.club_code ?? null,
+          display_name: item.display_name ?? null,
+          club_category: item.club_category ?? null,
+          updated_at: item.updated_at ?? null,
+        });
+      }
     },
   });
 }
