@@ -64,14 +64,16 @@ def parse_map_date(raw_date: Any) -> tuple[str, datetime, datetime]:
     year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
     try:
         parsed = date(year, month, day)
-    except ValueError as exc:
-        raise MapValidationError("invalid calendar date") from exc
-    start_local = datetime(parsed.year, parsed.month, parsed.day, 0, 0, 0, tzinfo=TAIPEI_TZ)
-    end_local = start_local + timedelta(days=1)
+        start_local = datetime(parsed.year, parsed.month, parsed.day, 0, 0, 0, tzinfo=TAIPEI_TZ)
+        end_local = start_local + timedelta(days=1)
+        start_utc = start_local.astimezone(timezone.utc)
+        end_utc = end_local.astimezone(timezone.utc)
+    except (ValueError, OverflowError) as exc:
+        raise MapValidationError("date out of supported range") from exc
     return (
         parsed.isoformat(),
-        start_local.astimezone(timezone.utc),
-        end_local.astimezone(timezone.utc),
+        start_utc,
+        end_utc,
     )
 
 

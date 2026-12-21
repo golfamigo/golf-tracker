@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FocusRequest } from "./MapCanvas";
+import type { FocusRequest, TileLoadState } from "./MapCanvas";
 import {
   fetchMapDayDetail,
   fetchMapDays,
@@ -37,8 +37,8 @@ import {
 import {
   DEFAULT_TILE_SOURCE_ID,
   getAlternateTileSource,
+  getEnabledMapTileSources,
   getMapTileSource,
-  MAP_TILE_SOURCES,
 } from "../lib/map-tiles.mjs";
 import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 
@@ -58,6 +58,22 @@ interface SaveErrorBanner {
   eventId: number;
   message: string;
   retryPayload: MapAdjustmentPayload | null;
+}
+
+interface PendingReauthAdjustment {
+  date: string;
+  eventId: number;
+  eventLabel: string;
+  payload: MapAdjustmentPayload;
+  actionDescription: string;
+}
+
+function describeAdjustmentAction(payload: MapAdjustmentPayload): string {
+  if (payload.action === "move") return "移動點位";
+  if (payload.action === "reset") return "還原位置";
+  if (payload.action === "hide") return "隱藏此點";
+  if (payload.action === "show") return "還原顯示";
+  return "點位調整";
 }
 
 function formatCoord(lat: number | null, lon: number | null): string {
@@ -86,7 +102,7 @@ export default function MapWorkspace() {
 
   const [tileSourceId, setTileSourceId] = useState<string>(DEFAULT_TILE_SOURCE_ID);
   const [tileReloadNonce, setTileReloadNonce] = useState<number>(0);
-  const [tileError, setTileError] = useState<boolean>(false);
+  const [tileLoadState, setTileLoadState] = useState<TileLoadState>("loading");
   const [isOffline, setIsOffline] = useState<boolean>(false);
 
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
@@ -96,32 +112,56 @@ export default function MapWorkspace() {
   const [savingEventId, setSavingEventId] = useState<number | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<SaveErrorBanner | null>(null);
+  const [pendingReauth, setPendingReauth] = useState<PendingReauthAdjustment | null>(
+    null,
+  );
 
   const demoStoreRef = useRef<ReturnType<typeof createDemoMapStore> | null>(null);
   const activeFetchRef = useRef<AbortController | null>(null);
   const fetchSeqRef = useRef(0);
   const dayDetailRef = useRef<MapDayDetail | null>(null);
   dayDetailRef.current = dayDetail;
+  const selectedDateRef = useRef<string>("");
+  selectedDateRef.current = selectedDate;
+  const pendingReauthRef = useRef<PendingReauthAdjustment | null>(null);
+  pendingReauthRef.current = pendingReauth;
+  const tileLoadStateRef = useRef<TileLoadState>("loading");
+  tileLoadStateRef.current = tileLoadState;
+  const wasOfflineRef = useRef<boolean>(false);
 
   const adjustmentManagerRef = useRef<MapAdjustmentManager | null>(null);
 
+  const enabledTileSources = useMemo(() => getEnabledMapTileSources(), []);
   const tileSource = useMemo(() => getMapTileSource(tileSourceId), [tileSourceId]);
   const alternateTileSource = useMemo(
     () => getAlternateTileSource(tileSourceId),
     [tileSourceId],
   );
 
-  // 監測瀏覽器離線狀態
+  // 監測瀏覽器離線狀態；恢復網路時僅於曾經離線或圖磚異常時原地重載圖磚（不重建地圖）
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
     }
-    setIsOffline(!navigator.onLine);
-    const onOffline = () => setIsOffline(true);
+    const initiallyOffline = !navigator.onLine;
+    setIsOffline(initiallyOffline);
+    wasOfflineRef.current = initiallyOffline;
+
+    const onOffline = () => {
+      wasOfflineRef.current = true;
+      setIsOffline(true);
+    };
     const onOnline = () => {
+      const shouldReloadTiles =
+        wasOfflineRef.current ||
+        tileLoadStateRef.current === "error" ||
+        tileLoadStateRef.current === "slow";
+      wasOfflineRef.current = false;
       setIsOffline(false);
-      setTileError(false);
-      setTileReloadNonce((n) => n + 1);
+      if (shouldReloadTiles) {
+        setTileLoadState("loading");
+        setTileReloadNonce((n) => n + 1);
+      }
     };
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
@@ -152,29 +192,54 @@ export default function MapWorkspace() {
     };
   }, [isDemoMode]);
 
-  const applyDayDetailState = useCallback((detail: MapDayDetail) => {
-    setDayDetail(detail);
-    setSelectedDate(detail.date);
-    setPreviewCoordsById({});
-    setDraggingEventId(null);
-    setSaveError(null);
-    setSaveNotice(null);
-    adjustmentManagerRef.current?.seedConfirmedEvents([
-      ...detail.events,
-      ...detail.unknown_time_events,
-    ]);
-    const visible = getVisiblePlottableEvents(detail.events);
-    setSelectedEventId((prev) => {
-      if (prev !== null && detail.events.some((e) => e.id === prev && !e.is_hidden && e.has_location)) {
-        return prev;
-      }
-      return visible[0]?.id ?? null;
-    });
-  }, []);
+  const applyDayDetailState = useCallback(
+    (
+      detail: MapDayDetail,
+      options?: {
+        preferredEventId?: number | null;
+        preserveSaveError?: SaveErrorBanner | null;
+      },
+    ) => {
+      setDayDetail(detail);
+      setSelectedDate(detail.date);
+      setPreviewCoordsById({});
+      setDraggingEventId(null);
+      setSaveError(options?.preserveSaveError ?? null);
+      setSaveNotice(null);
+      adjustmentManagerRef.current?.seedConfirmedEvents([
+        ...detail.events,
+        ...detail.unknown_time_events,
+      ]);
+      const visible = getVisiblePlottableEvents(detail.events);
+      setSelectedEventId((prev) => {
+        const preferred = options?.preferredEventId ?? null;
+        if (
+          preferred !== null &&
+          detail.events.some((e) => e.id === preferred && !e.is_hidden && e.has_location)
+        ) {
+          return preferred;
+        }
+        if (
+          prev !== null &&
+          detail.events.some((e) => e.id === prev && !e.is_hidden && e.has_location)
+        ) {
+          return prev;
+        }
+        return visible[0]?.id ?? null;
+      });
+    },
+    [],
+  );
 
   // 載入單日詳細資料（正式模式才呼叫 /api/）
   const loadDayDetail = useCallback(
-    async (date: string) => {
+    async (
+      date: string,
+      options?: {
+        preferredEventId?: number | null;
+        preserveSaveError?: SaveErrorBanner | null;
+      },
+    ) => {
       if (!date) {
         return;
       }
@@ -185,12 +250,15 @@ export default function MapWorkspace() {
         }
         const found = store.detailsByDate[date];
         if (found) {
-          applyDayDetailState({
-            ...found,
-            events: found.events.map((e) => ({ ...e })),
-            unknown_time_events: found.unknown_time_events.map((e) => ({ ...e })),
-            segments: computeMapSegments(found.events),
-          });
+          applyDayDetailState(
+            {
+              ...found,
+              events: found.events.map((e) => ({ ...e })),
+              unknown_time_events: found.unknown_time_events.map((e) => ({ ...e })),
+              segments: computeMapSegments(found.events),
+            },
+            options,
+          );
         }
         return;
       }
@@ -221,7 +289,7 @@ export default function MapWorkspace() {
           setPageError(res.message);
           return;
         }
-        applyDayDetailState(res.detail);
+        applyDayDetailState(res.detail, options);
       } finally {
         if (fetchSeqRef.current === reqId) {
           setLoadingDay(false);
@@ -231,66 +299,95 @@ export default function MapWorkspace() {
     [applyDayDetailState, isDemoMode],
   );
 
-  // 載入日期清單（示範模式直接讀取記憶體假資料，零 /api/ 呼叫）
-  const loadDaysList = useCallback(async () => {
-    if (isDemoMode) {
-      const store = createDemoMapStore();
-      demoStoreRef.current = store;
-      setAuthState("authenticated");
-      setPageError(null);
-      setDays(store.days);
-      const firstDate = store.days[0]?.date ?? "";
-      if (firstDate && store.detailsByDate[firstDate]) {
-        applyDayDetailState({
-          ...store.detailsByDate[firstDate],
-          events: store.detailsByDate[firstDate].events.map((e) => ({ ...e })),
-          unknown_time_events: store.detailsByDate[firstDate].unknown_time_events.map((e) => ({
-            ...e,
-          })),
-          segments: computeMapSegments(store.detailsByDate[firstDate].events),
-        });
+  // 載入日期清單（示範模式直接讀取記憶體假資料，零 /api/ 呼叫；重新登入後保留原檢視日期與未儲存提示）
+  const loadDaysList = useCallback(
+    async (options?: {
+      preferredDate?: string | null;
+      restoreReauth?: PendingReauthAdjustment | null;
+    }) => {
+      if (isDemoMode) {
+        const store = createDemoMapStore();
+        demoStoreRef.current = store;
+        setAuthState("authenticated");
+        setPageError(null);
+        setDays(store.days);
+        const targetDate =
+          (options?.preferredDate &&
+            store.detailsByDate[options.preferredDate] &&
+            options.preferredDate) ||
+          store.days[0]?.date ||
+          "";
+        if (targetDate && store.detailsByDate[targetDate]) {
+          applyDayDetailState({
+            ...store.detailsByDate[targetDate],
+            events: store.detailsByDate[targetDate].events.map((e) => ({ ...e })),
+            unknown_time_events: store.detailsByDate[targetDate].unknown_time_events.map(
+              (e) => ({ ...e }),
+            ),
+            segments: computeMapSegments(store.detailsByDate[targetDate].events),
+          });
+        }
+        return;
       }
-      return;
-    }
 
-    const reqId = ++fetchSeqRef.current;
-    activeFetchRef.current?.abort();
-    const controller = new AbortController();
-    activeFetchRef.current = controller;
+      const reqId = ++fetchSeqRef.current;
+      activeFetchRef.current?.abort();
+      const controller = new AbortController();
+      activeFetchRef.current = controller;
 
-    setPageError(null);
-    setAuthState((prev) => (prev === "authenticated" ? "authenticated" : "loading"));
+      setPageError(null);
+      setAuthState((prev) => (prev === "authenticated" ? "authenticated" : "loading"));
 
-    const res = await fetchMapDays({
-      fetchImpl: fetch,
-      timeoutMs: MAP_FETCH_TIMEOUT_MS,
-      controller,
-    });
-    if (fetchSeqRef.current !== reqId || res.kind === "aborted") {
-      return;
-    }
-    if (res.kind === "unauthenticated") {
-      setDays([]);
-      setDayDetail(null);
-      setAuthState("unauthenticated");
-      return;
-    }
-    if (res.kind !== "ok") {
-      setPageError(res.message);
-      setAuthState((prev) => (prev === "authenticated" ? "authenticated" : "error"));
-      return;
-    }
+      const res = await fetchMapDays({
+        fetchImpl: fetch,
+        timeoutMs: MAP_FETCH_TIMEOUT_MS,
+        controller,
+      });
+      if (fetchSeqRef.current !== reqId || res.kind === "aborted") {
+        return;
+      }
+      if (res.kind === "unauthenticated") {
+        setDays([]);
+        setDayDetail(null);
+        setAuthState("unauthenticated");
+        return;
+      }
+      if (res.kind !== "ok") {
+        setPageError(res.message);
+        setAuthState((prev) => (prev === "authenticated" ? "authenticated" : "error"));
+        return;
+      }
 
-    setAuthState("authenticated");
-    setDays(res.days);
-    const initialDate = res.days[0]?.date ?? "";
-    if (initialDate) {
-      await loadDayDetail(initialDate);
-    } else {
-      setSelectedDate("");
-      setDayDetail(null);
-    }
-  }, [applyDayDetailState, isDemoMode, loadDayDetail]);
+      setAuthState("authenticated");
+      setDays(res.days);
+
+      const preferred = options?.preferredDate ?? null;
+      const hasPreferred =
+        preferred !== null && res.days.some((d) => d.date === preferred);
+      const targetDate = hasPreferred ? preferred : res.days[0]?.date ?? "";
+
+      const reauth = options?.restoreReauth ?? null;
+      const restoredError: SaveErrorBanner | null = reauth
+        ? {
+            eventId: reauth.eventId,
+            message: `重新登入完成，剛才對「${reauth.eventLabel}」的${reauth.actionDescription}尚未儲存。點「重試」可直接補存，或重新操作。`,
+            retryPayload: reauth.payload,
+          }
+        : null;
+
+      if (targetDate) {
+        await loadDayDetail(targetDate, {
+          preferredEventId: reauth?.eventId ?? null,
+          preserveSaveError: restoredError,
+        });
+      } else {
+        setSelectedDate("");
+        setDayDetail(null);
+        setSaveError(restoredError);
+      }
+    },
+    [applyDayDetailState, isDemoMode, loadDayDetail],
+  );
 
   useEffect(() => {
     void loadDaysList();
@@ -366,6 +463,7 @@ export default function MapWorkspace() {
       setSavingEventId((curr) => (curr === eventId ? null : curr));
 
       if (outcome.kind === "ok") {
+        setPendingReauth(null);
         replaceEventInState(outcome.event);
         setSaveNotice(
           isDemoMode ? `${successText}（示範資料僅存於記憶體）` : successText,
@@ -383,9 +481,18 @@ export default function MapWorkspace() {
         return;
       }
 
-      // 儲存失敗或未登入：立即回滾至上次成功狀態並保留重試動作
+      // 儲存失敗或登入過期：立即回滾至上次成功狀態
       replaceEventInState(outcome.rolledBackEvent);
       if (outcome.kind === "unauthenticated") {
+        const nextPending: PendingReauthAdjustment = {
+          date: detail.date,
+          eventId,
+          eventLabel: getMapEventLabel(target),
+          payload,
+          actionDescription: describeAdjustmentAction(payload),
+        };
+        pendingReauthRef.current = nextPending;
+        setPendingReauth(nextPending);
         setAuthState("unauthenticated");
         return;
       }
@@ -450,7 +557,14 @@ export default function MapWorkspace() {
         return;
       }
       setPassword("");
-      await loadDaysList();
+      const savedPending = pendingReauthRef.current;
+      const targetDate = savedPending?.date ?? selectedDateRef.current ?? null;
+      pendingReauthRef.current = null;
+      setPendingReauth(null);
+      await loadDaysList({
+        preferredDate: targetDate,
+        restoreReauth: savedPending,
+      });
     } catch {
       setLoginError("無法連線至伺服器，請確認網路後再試。");
     } finally {
@@ -467,8 +581,11 @@ export default function MapWorkspace() {
     } catch {
       // Ignore network errors on logout.
     }
+    pendingReauthRef.current = null;
+    setPendingReauth(null);
     setDays([]);
     setDayDetail(null);
+    setSelectedDate("");
     setAuthState("unauthenticated");
   };
 
@@ -529,6 +646,8 @@ export default function MapWorkspace() {
   }, [events, selectedEventId, previewCoordsById]);
 
   const currentDayIndex = days.findIndex((d) => d.date === selectedDate);
+  const showTileWarning =
+    isOffline || tileLoadState === "error" || tileLoadState === "slow";
 
   const handleSelectFromList = (eventId: number) => {
     setSelectedEventId(eventId);
@@ -633,6 +752,19 @@ export default function MapWorkspace() {
         {authState === "unauthenticated" && !isDemoMode && (
           <section className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 max-w-md mx-auto space-y-4">
             <h2 className="text-xl font-bold text-stone-950">請先登入檢視衛星地圖</h2>
+            {pendingReauth && (
+              <div
+                role="alert"
+                data-testid="reauth-unsaved-notice"
+                className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs text-amber-950 space-y-1"
+              >
+                <p className="font-bold">登入已過期，剛才的調整尚未儲存</p>
+                <p>
+                  您對「{pendingReauth.eventLabel}」的{pendingReauth.actionDescription}
+                  未能儲存。重新登入後會自動回到 {pendingReauth.date}，並提供「重試」按鈕補存。
+                </p>
+              </div>
+            )}
             <p className="text-sm text-stone-700">
               正式軌跡資料受密碼保護；若想先體驗拖曳、重算碼數與隱藏功能，可直接開啟示範模式。
             </p>
@@ -671,7 +803,7 @@ export default function MapWorkspace() {
 
         {authState === "authenticated" && (
           <>
-            {/* 日期與圖資來源控制列 */}
+            {/* 日期與圖資來源列（上方區域高度固定，儲存或錯誤提示改置於地圖下方避免地圖跳動） */}
             <section
               aria-label="日期與空照圖來源"
               className="bg-white rounded-2xl p-3.5 shadow-sm border border-stone-200 space-y-3"
@@ -753,40 +885,99 @@ export default function MapWorkspace() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-stone-500">空照圖</span>
-                  <div
-                    role="group"
-                    aria-label="空照圖來源切換"
-                    className="inline-flex rounded-lg border border-stone-300 overflow-hidden"
-                  >
-                    {MAP_TILE_SOURCES.map((src) => {
-                      const active = src.id === tileSource.id;
-                      return (
-                        <button
-                          key={src.id}
-                          type="button"
-                          onClick={() => {
-                            setTileSourceId(src.id);
-                            setTileError(false);
-                          }}
-                          className={`px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                            active
-                              ? "bg-emerald-800 text-white"
-                              : "bg-white text-stone-700 hover:bg-stone-50"
-                          }`}
-                        >
-                          {src.shortName}
-                        </button>
-                      );
-                    })}
+                {enabledTileSources.length > 1 ? (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-stone-500">空照圖</span>
+                    <div
+                      role="group"
+                      aria-label="空照圖來源切換"
+                      className="inline-flex rounded-lg border border-stone-300 overflow-hidden"
+                    >
+                      {enabledTileSources.map((src) => {
+                        const active = src.id === tileSource.id;
+                        return (
+                          <button
+                            key={src.id}
+                            type="button"
+                            onClick={() => {
+                              setTileSourceId(src.id);
+                              setTileLoadState("loading");
+                            }}
+                            className={`px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                              active
+                                ? "bg-emerald-800 text-white"
+                                : "bg-white text-stone-700 hover:bg-stone-50"
+                            }`}
+                          >
+                            {src.shortName}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <span className="text-xs font-semibold text-stone-500">
+                    空照圖：{tileSource.shortName}
+                  </span>
+                )}
               </div>
             </section>
 
-            {/* 離線或空照圖載入失敗提示（不影響下方清單與碼數閱讀） */}
-            {(isOffline || tileError) && (
+            {/* 衛星地圖容器（所有動態提示均置於地圖下方，確保地圖位置 0 px 不跳動） */}
+            <section
+              aria-label="衛星地圖檢視"
+              className="relative w-full h-[54vh] min-h-[330px] max-h-[520px] rounded-2xl overflow-hidden border border-stone-300 shadow-sm bg-emerald-950"
+            >
+              <MapCanvas
+                tileSource={tileSource}
+                tileReloadNonce={tileReloadNonce}
+                dayKey={selectedDate}
+                visibleEvents={visibleEvents}
+                selectedEventId={selectedEventId}
+                previewCoordsById={previewCoordsById}
+                focusRequest={focusRequest}
+                onSelectEvent={(id) => setSelectedEventId(id)}
+                onDragPreview={handleDragPreview}
+                onDragCommit={handleDragCommit}
+                onDragCancel={handleDragCancel}
+                onTileLoadState={(st) => setTileLoadState(st)}
+              />
+
+              {/* 左上角持續示範標籤與拖曳中即時碼數提示 */}
+              <div className="pointer-events-none absolute top-2.5 left-2.5 right-12 flex flex-col items-start gap-1.5 z-20">
+                {isDemoMode && (
+                  <span className="px-2.5 py-1 rounded-full bg-amber-400/95 text-stone-950 text-xs font-extrabold shadow">
+                    示範資料 · 單指拖點微調位置
+                  </span>
+                )}
+                {draggingEventId !== null && selectedEvent && (
+                  <div
+                    data-testid="live-drag-readout"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-950/92 border border-amber-300 text-white text-xs font-bold shadow-lg"
+                  >
+                    拖曳「{getMapEventLabel(selectedEvent)}」：
+                    {selectedAdjacent.prevSegment
+                      ? ` 上一段 ${selectedAdjacent.prevSegment.distance_yards} 碼`
+                      : " 起點"}
+                    {selectedAdjacent.nextSegment
+                      ? ` · 下一段 ${selectedAdjacent.nextSegment.distance_yards} 碼`
+                      : " · 終點"}
+                  </div>
+                )}
+              </div>
+
+              {/* 固定顯示圖資來源（依國土測繪中心使用條款必備） */}
+              <div
+                data-testid="tile-attribution"
+                className="absolute bottom-0 inset-x-0 bg-stone-950/80 text-stone-100 text-[11px] leading-snug px-2.5 py-1.5 z-20 flex flex-wrap items-center justify-between gap-1"
+              >
+                <span>{tileSource.attribution}</span>
+                <span className="text-stone-300">最高層級 Z{tileSource.maxZoom}</span>
+              </div>
+            </section>
+
+            {/* 狀態與錯誤提示區（固定於地圖下方，出現或消失皆不影響地圖位置） */}
+            {showTileWarning && (
               <div
                 role="alert"
                 data-testid="tile-error-banner"
@@ -794,26 +985,28 @@ export default function MapWorkspace() {
               >
                 <p className="font-bold">
                   {isOffline
-                    ? "目前裝置離線，空照圖暫時無法載入。下方點位清單與碼數仍可檢視。"
-                    : `空照圖（${tileSource.shortName}）讀取失敗或連線不穩。下方點位清單與碼數仍可檢視。`}
+                    ? "目前裝置離線，空照圖暫時無法載入。點位連線、下方清單與碼數仍可檢視。"
+                    : tileLoadState === "slow"
+                      ? `空照圖（${tileSource.shortName}）載入較慢或暫無回應。點位連線、下方清單與碼數仍可正常檢視與操作。`
+                      : `空照圖（${tileSource.shortName}）讀取失敗或連線不穩。點位連線、下方清單與碼數仍可檢視。`}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setTileError(false);
+                      setTileLoadState("loading");
                       setTileReloadNonce((n) => n + 1);
                     }}
                     className="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold cursor-pointer"
                   >
                     重新載入圖資
                   </button>
-                  {alternateTileSource.id !== tileSource.id && (
+                  {alternateTileSource && alternateTileSource.id !== tileSource.id && (
                     <button
                       type="button"
                       onClick={() => {
                         setTileSourceId(alternateTileSource.id);
-                        setTileError(false);
+                        setTileLoadState("loading");
                       }}
                       className="px-3 py-1.5 rounded-lg bg-white border border-amber-400 text-amber-950 font-bold cursor-pointer"
                     >
@@ -824,7 +1017,6 @@ export default function MapWorkspace() {
               </div>
             )}
 
-            {/* 儲存失敗回滾與重試提示 */}
             {saveError && (
               <div
                 role="alert"
@@ -856,6 +1048,7 @@ export default function MapWorkspace() {
             {saveNotice && !saveError && (
               <div
                 role="status"
+                data-testid="save-notice-banner"
                 className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-900"
               >
                 {saveNotice}
@@ -879,59 +1072,6 @@ export default function MapWorkspace() {
                 )}
               </div>
             )}
-
-            {/* 衛星地圖容器（含即時拖曳碼數覆蓋列與固定顯示圖資來源標註） */}
-            <section
-              aria-label="衛星地圖檢視"
-              className="relative w-full h-[54vh] min-h-[330px] max-h-[520px] rounded-2xl overflow-hidden border border-stone-300 shadow-sm bg-emerald-950"
-            >
-              <MapCanvas
-                tileSource={tileSource}
-                tileReloadNonce={tileReloadNonce}
-                dayKey={selectedDate}
-                visibleEvents={visibleEvents}
-                selectedEventId={selectedEventId}
-                previewCoordsById={previewCoordsById}
-                focusRequest={focusRequest}
-                onSelectEvent={(id) => setSelectedEventId(id)}
-                onDragPreview={handleDragPreview}
-                onDragCommit={handleDragCommit}
-                onDragCancel={handleDragCancel}
-                onTileLoadState={(st) => setTileError(st === "error")}
-              />
-
-              {/* 左上角持續示範標籤與拖曳中即時碼數提示 */}
-              <div className="pointer-events-none absolute top-2.5 left-2.5 right-12 flex flex-col items-start gap-1.5 z-20">
-                {isDemoMode && (
-                  <span className="px-2.5 py-1 rounded-full bg-amber-400/95 text-stone-950 text-xs font-extrabold shadow">
-                    示範資料 · 單指拖點微調位置
-                  </span>
-                )}
-                {draggingEventId !== null && selectedEvent && (
-                  <div
-                    data-testid="live-drag-readout"
-                    className="px-3 py-1.5 rounded-xl bg-emerald-950/92 border border-amber-300 text-white text-xs font-bold shadow-lg"
-                  >
-                    拖曳「{getMapEventLabel(selectedEvent)}」：
-                    {selectedAdjacent.prevSegment
-                      ? ` 上一段 ${selectedAdjacent.prevSegment.distance_yards} 碼`
-                      : " 起點"}
-                    {selectedAdjacent.nextSegment
-                      ? ` · 下一段 ${selectedAdjacent.nextSegment.distance_yards} 碼`
-                      : " · 終點"}
-                  </div>
-                )}
-              </div>
-
-              {/* 固定顯示圖資來源（依國土測繪中心與 Esri 使用條款必備） */}
-              <div
-                data-testid="tile-attribution"
-                className="absolute bottom-0 inset-x-0 bg-stone-950/80 text-stone-100 text-[11px] leading-snug px-2.5 py-1.5 z-20 flex flex-wrap items-center justify-between gap-1"
-              >
-                <span>{tileSource.attribution}</span>
-                <span className="text-stone-300">最高層級 Z{tileSource.maxZoom}</span>
-              </div>
-            </section>
 
             {/* 已選取點位操作卡（含近距離重疊點快速切換、還原位置、隱藏此點） */}
             {selectedEvent && (

@@ -4,8 +4,12 @@ import { readFile } from "node:fs/promises";
 import {
   DEFAULT_TILE_SOURCE_ID,
   MAP_TILE_SOURCES,
+  ROUTE_CASING_LAYER_ID,
+  ROUTE_LINE_LAYER_ID,
+  ROUTE_SOURCE_ID,
   buildRasterMapStyle,
   getAlternateTileSource,
+  getEnabledMapTileSources,
   getMapTileSource,
   isAerialTileUrl,
 } from "../lib/map-tiles.mjs";
@@ -32,7 +36,7 @@ import {
   shouldHandleOfflineCache,
 } from "../lib/sw-cache.mjs";
 
-test("Step 4: tile source config centralizes NLSC PHOTO2 default and Esri backup with attribution", () => {
+test("Step 4: tile source config defaults to NLSC PHOTO2, disables Esri by default, and embeds route layers in initial style", () => {
   const defaultSrc = getMapTileSource(DEFAULT_TILE_SOURCE_ID);
   assert.equal(defaultSrc.id, "nlsc_photo2");
   assert.equal(
@@ -41,18 +45,29 @@ test("Step 4: tile source config centralizes NLSC PHOTO2 default and Esri backup
   );
   assert.equal(defaultSrc.maxZoom, 19);
   assert.equal(defaultSrc.isBackup, false);
+  assert.equal(defaultSrc.enabled, true);
   assert.match(defaultSrc.attribution, /國土測繪中心/);
 
-  const backupSrc = getAlternateTileSource(defaultSrc.id);
-  assert.equal(backupSrc.id, "esri_imagery");
-  assert.equal(backupSrc.isBackup, true);
-  assert.match(backupSrc.attribution, /Esri/);
-  assert.equal(MAP_TILE_SOURCES.length, 2);
+  // Esri 保留為備用設定但預設停用，畫面不提供切換
+  const esriCfg = MAP_TILE_SOURCES.find((s) => s.id === "esri_imagery");
+  assert.ok(esriCfg);
+  assert.equal(esriCfg.isBackup, true);
+  assert.equal(esriCfg.enabled, false);
+  assert.deepEqual(
+    getEnabledMapTileSources().map((s) => s.id),
+    ["nlsc_photo2"],
+  );
+  assert.equal(getMapTileSource("esri_imagery").id, "nlsc_photo2");
+  assert.equal(getAlternateTileSource(defaultSrc.id), null);
 
   const style = buildRasterMapStyle(defaultSrc);
   assert.equal(style.version, 8);
   assert.equal(style.sources.aerial.maxzoom, 19);
   assert.equal(style.sources.aerial.tiles[0], defaultSrc.tileUrl);
+  // 連線資料源與圖層直接內建於初始樣式，不等待空照圖磚載入
+  assert.ok(style.sources[ROUTE_SOURCE_ID]);
+  assert.ok(style.layers.some((l) => l.id === ROUTE_CASING_LAYER_ID));
+  assert.ok(style.layers.some((l) => l.id === ROUTE_LINE_LAYER_ID));
 
   assert.equal(
     isAerialTileUrl(

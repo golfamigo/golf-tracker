@@ -10,12 +10,20 @@ import {
   type MapEventItem,
   type PreviewCoordsMap,
 } from "../lib/map-geometry.mjs";
-import { buildRasterMapStyle, type MapTileSource } from "../lib/map-tiles.mjs";
+import {
+  buildRasterMapStyle,
+  ROUTE_CASING_LAYER_ID,
+  ROUTE_LINE_LAYER_ID,
+  ROUTE_SOURCE_ID,
+  type MapTileSource,
+} from "../lib/map-tiles.mjs";
 
 export interface FocusRequest {
   eventId: number;
   nonce: number;
 }
+
+export type TileLoadState = "loading" | "ok" | "slow" | "error";
 
 interface MapCanvasProps {
   tileSource: MapTileSource;
@@ -29,16 +37,12 @@ interface MapCanvasProps {
   onDragPreview: (eventId: number, lat: number, lon: number) => void;
   onDragCommit: (eventId: number, lat: number, lon: number) => void;
   onDragCancel: (eventId: number) => void;
-  onTileLoadState: (state: "ok" | "error") => void;
+  onTileLoadState: (state: TileLoadState) => void;
 }
 
-const ROUTE_SOURCE_ID = "golf-route-source";
-const ROUTE_CASING_LAYER_ID = "golf-route-casing";
-const ROUTE_LINE_LAYER_ID = "golf-route-line";
-
-// 預設台灣中心（尚無點位時顯示）
 const DEFAULT_CENTER: [number, number] = [121.15704, 24.8825];
 const DEFAULT_ZOOM = 16.5;
+const TILE_LOAD_TIMEOUT_MS = 5000;
 
 function buildRouteGeoJson(
   visibleEvents: MapEventItem[],
@@ -69,59 +73,12 @@ function buildRouteGeoJson(
   };
 }
 
-function ensureRouteLayers(
-  map: maplibregl.Map,
-  visibleEvents: MapEventItem[],
-  previewCoordsById: PreviewCoordsMap,
-) {
-  const geojson = buildRouteGeoJson(visibleEvents, previewCoordsById);
-  const existing = map.getSource(ROUTE_SOURCE_ID) as
-    | maplibregl.GeoJSONSource
-    | undefined;
-  if (existing) {
-    existing.setData(geojson);
-    return;
-  }
-  map.addSource(ROUTE_SOURCE_ID, {
-    type: "geojson",
-    data: geojson,
-  });
-  map.addLayer({
-    id: ROUTE_CASING_LAYER_ID,
-    type: "line",
-    source: ROUTE_SOURCE_ID,
-    layout: {
-      "line-join": "round",
-      "line-cap": "round",
-    },
-    paint: {
-      "line-color": "#022c22",
-      "line-width": 6,
-      "line-opacity": 0.9,
-    },
-  });
-  map.addLayer({
-    id: ROUTE_LINE_LAYER_ID,
-    type: "line",
-    source: ROUTE_SOURCE_ID,
-    layout: {
-      "line-join": "round",
-      "line-cap": "round",
-    },
-    paint: {
-      "line-color": "#facc15",
-      "line-width": 3,
-      "line-opacity": 0.95,
-    },
-  });
-}
-
 function createShotMarkerElement(
   ev: MapEventItem,
   orderIndex: number,
   isSelected: boolean,
 ): { wrapper: HTMLDivElement; button: HTMLButtonElement } {
-  // 外層交給 MapLibre 管理 position: absolute 與 transform: translate(...)，絕不覆蓋 position/transform
+  // 外層交由 MapLibre 管理 position: absolute 與 transform: translate(...)，絕不攔截 touchstart 冒泡
   const wrapper = document.createElement("div");
   wrapper.style.touchAction = "none";
   wrapper.style.userSelect = "none";
@@ -257,11 +214,18 @@ export default function MapCanvas({
   const labelMarkersRef = useRef<maplibregl.Marker[]>([]);
   const draggingEventIdRef = useRef<number | null>(null);
   const didMoveDuringDragRef = useRef<boolean>(false);
+  const pendingTileReloadRef = useRef<boolean>(false);
+  const aerialTileLoadedRef = useRef<boolean>(false);
+  const tileTimeoutIdRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFittedDayKeyRef = useRef<string>("");
+  const lastAppliedReloadNonceRef = useRef<number>(0);
+
   const visibleEventsRef = useRef<MapEventItem[]>(visibleEvents);
   visibleEventsRef.current = visibleEvents;
   const previewCoordsRef = useRef<PreviewCoordsMap>(previewCoordsById);
   previewCoordsRef.current = previewCoordsById;
+  const tileSourceRef = useRef<MapTileSource>(tileSource);
+  tileSourceRef.current = tileSource;
 
   const callbacksRef = useRef({
     onSelectEvent,
@@ -278,89 +242,59 @@ export default function MapCanvas({
     onTileLoadState,
   };
 
-  // 建立 MapLibre 實例（依圖資來源或手動重試重建底圖樣式）
-  useEffect(() => {
+  const clearTileTimeout = () => {
+    if (tileTimeoutIdRef.current !== null) {
+      clearTimeout(tileTimeoutIdRef.current);
+      tileTimeoutIdRef.current = null;
+    }
+  };
+
+  const startTileLoadTimer = () => {
+    clearTileTimeout();
+    aerialTileLoadedRef.current = false;
+    tileTimeoutIdRef.current = setTimeout(() => {
+      tileTimeoutIdRef.current = null;
+      if (!aerialTileLoadedRef.current) {
+        callbacksRef.current.onTileLoadState("slow");
+      }
+    }, TILE_LOAD_TIMEOUT_MS);
+  };
+
+  const reflectCameraState = (map: maplibregl.Map) => {
     const container = containerRef.current;
     if (!container) {
       return;
     }
+    const c = map.getCenter();
+    container.dataset.mapCenterLng = c.lng.toFixed(6);
+    container.dataset.mapCenterLat = c.lat.toFixed(6);
+    container.dataset.mapZoom = map.getZoom().toFixed(3);
+  };
 
-    const prevMap = mapRef.current;
-    const prevCenter = prevMap
-      ? ([prevMap.getCenter().lng, prevMap.getCenter().lat] as [number, number])
-      : DEFAULT_CENTER;
-    const prevZoom = prevMap ? prevMap.getZoom() : DEFAULT_ZOOM;
-
-    const map = new maplibregl.Map({
-      container,
-      style: buildRasterMapStyle(tileSource) as maplibregl.StyleSpecification,
-      center: prevCenter,
-      zoom: prevZoom,
-      minZoom: 5,
-      maxZoom: 21,
-      attributionControl: false,
-      dragRotate: false,
-      pitchWithRotate: false,
-    });
-    map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false }),
-      "top-right",
-    );
-
-    const handleLoad = () => {
-      ensureRouteLayers(map, visibleEventsRef.current, previewCoordsRef.current);
-    };
-
-    const handleSourceData = (ev: maplibregl.MapSourceDataEvent) => {
-      if (ev.sourceId === "aerial" && ev.isSourceLoaded) {
-        callbacksRef.current.onTileLoadState("ok");
-      }
-    };
-
-    const handleError = (ev: maplibregl.ErrorEvent) => {
-      const msg = String(ev?.error?.message ?? "").toLowerCase();
-      if (
-        (ev as { sourceId?: string }).sourceId === "aerial" ||
-        msg.includes("tile") ||
-        msg.includes("failed to fetch") ||
-        msg.includes("network") ||
-        msg.includes("status") ||
-        msg.includes("load")
-      ) {
-        callbacksRef.current.onTileLoadState("error");
-      }
-    };
-
-    map.on("load", handleLoad);
-    map.on("sourcedata", handleSourceData);
-    map.on("error", handleError);
-    mapRef.current = map;
-
-    return () => {
-      for (const marker of shotMarkersRef.current.values()) {
-        marker.remove();
-      }
-      shotMarkersRef.current.clear();
-      for (const label of labelMarkersRef.current) {
-        label.remove();
-      }
-      labelMarkersRef.current = [];
-      map.remove();
-      if (mapRef.current === map) {
-        mapRef.current = null;
-      }
-    };
-  }, [tileSource, tileReloadNonce]);
-
-  // 輔助函式：立即更新 GeoJSON 連線與中點碼數標籤（拖曳中同步呼叫）
+  // 更新折線 GeoJSON 與中點碼數標籤：絕不等待圖磚或 map.isStyleLoaded()
   const syncRouteAndLabels = (
     map: maplibregl.Map,
     events: MapEventItem[],
     previewMap: PreviewCoordsMap,
   ) => {
-    if (map.isStyleLoaded()) {
-      ensureRouteLayers(map, events, previewMap);
+    const geojson = buildRouteGeoJson(events, previewMap);
+    const routeSource = map.getSource(ROUTE_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (routeSource) {
+      routeSource.setData(geojson);
     }
+
+    const container = containerRef.current;
+    if (container) {
+      const coords =
+        geojson.features.length > 0 ? geojson.features[0].geometry.coordinates : [];
+      container.dataset.routeLayer = map.getLayer(ROUTE_LINE_LAYER_ID) ? "true" : "false";
+      container.dataset.routeVertices = String(coords.length);
+      container.dataset.firstVertex =
+        coords.length > 0 ? `${coords[0][0].toFixed(6)},${coords[0][1].toFixed(6)}` : "";
+    }
+
     for (const oldLabel of labelMarkersRef.current) {
       oldLabel.remove();
     }
@@ -384,6 +318,174 @@ export default function MapCanvas({
     }
   };
 
+  // 僅重新載入空照圖磚來源，保留地圖視角、縮放、折線圖層與標記（不重建整張地圖）
+  const reloadAerialSourceInPlace = (map: maplibregl.Map) => {
+    const src = tileSourceRef.current;
+    try {
+      if (map.getLayer("aerial-layer")) {
+        map.removeLayer("aerial-layer");
+      }
+      if (map.getSource("aerial")) {
+        map.removeSource("aerial");
+      }
+      map.addSource("aerial", {
+        type: "raster",
+        tiles: [src.tileUrl],
+        tileSize: src.tileSize,
+        minzoom: src.minZoom,
+        maxzoom: src.maxZoom,
+        attribution: src.attribution,
+      });
+      const beforeLayer = map.getLayer(ROUTE_CASING_LAYER_ID)
+        ? ROUTE_CASING_LAYER_ID
+        : undefined;
+      map.addLayer(
+        {
+          id: "aerial-layer",
+          type: "raster",
+          source: "aerial",
+          minzoom: 0,
+          maxzoom: 22,
+        },
+        beforeLayer,
+      );
+      startTileLoadTimer();
+    } catch {
+      callbacksRef.current.onTileLoadState("error");
+    }
+  };
+
+  // 建立 MapLibre 實例（僅在切換圖資來源時重建，恢復網路或手動重載不重建地圖）
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+
+    const prevMap = mapRef.current;
+    const prevCenter = prevMap
+      ? ([prevMap.getCenter().lng, prevMap.getCenter().lat] as [number, number])
+      : DEFAULT_CENTER;
+    const prevZoom = prevMap ? prevMap.getZoom() : DEFAULT_ZOOM;
+
+    const initialGeoJson = buildRouteGeoJson(
+      visibleEventsRef.current,
+      previewCoordsRef.current,
+    );
+
+    const map = new maplibregl.Map({
+      container,
+      style: buildRasterMapStyle(
+        tileSource,
+        initialGeoJson,
+      ) as maplibregl.StyleSpecification,
+      center: prevCenter,
+      zoom: prevZoom,
+      minZoom: 5,
+      maxZoom: 21,
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    map.addControl(
+      new maplibregl.NavigationControl({ showCompass: false }),
+      "top-right",
+    );
+
+    startTileLoadTimer();
+    reflectCameraState(map);
+
+    const handleStyleData = () => {
+      // 樣式解析完成即同步路線資料，絕不等待空照圖磚
+      if (map.getSource(ROUTE_SOURCE_ID)) {
+        syncRouteAndLabels(map, visibleEventsRef.current, previewCoordsRef.current);
+      }
+    };
+
+    const handleLoad = () => {
+      syncRouteAndLabels(map, visibleEventsRef.current, previewCoordsRef.current);
+      reflectCameraState(map);
+    };
+
+    const handleSourceData = (ev: maplibregl.MapSourceDataEvent) => {
+      if (ev.sourceId !== "aerial") {
+        return;
+      }
+      const tileState = (ev as { tile?: { state?: string } }).tile?.state;
+      if (tileState === "loaded" || ev.isSourceLoaded) {
+        aerialTileLoadedRef.current = true;
+        clearTileTimeout();
+        callbacksRef.current.onTileLoadState("ok");
+      }
+    };
+
+    const handleError = (ev: maplibregl.ErrorEvent) => {
+      const msg = String(ev?.error?.message ?? "").toLowerCase();
+      if (
+        (ev as { sourceId?: string }).sourceId === "aerial" ||
+        msg.includes("tile") ||
+        msg.includes("failed to fetch") ||
+        msg.includes("network") ||
+        msg.includes("status") ||
+        msg.includes("load")
+      ) {
+        clearTileTimeout();
+        callbacksRef.current.onTileLoadState("error");
+      }
+    };
+
+    const handleCameraUpdate = () => reflectCameraState(map);
+
+    map.on("styledata", handleStyleData);
+    map.on("load", handleLoad);
+    map.on("sourcedata", handleSourceData);
+    map.on("error", handleError);
+    map.on("moveend", handleCameraUpdate);
+    map.on("zoomend", handleCameraUpdate);
+    mapRef.current = map;
+
+    return () => {
+      clearTileTimeout();
+      // 卸載或重建時必清拖曳狀態，避免殘留 draggingEventIdRef 造成後續點位停止更新
+      const stuckDragId = draggingEventIdRef.current;
+      draggingEventIdRef.current = null;
+      didMoveDuringDragRef.current = false;
+      pendingTileReloadRef.current = false;
+      if (stuckDragId !== null) {
+        callbacksRef.current.onDragCancel(stuckDragId);
+      }
+      for (const marker of shotMarkersRef.current.values()) {
+        marker.remove();
+      }
+      shotMarkersRef.current.clear();
+      for (const label of labelMarkersRef.current) {
+        label.remove();
+      }
+      labelMarkersRef.current = [];
+      map.remove();
+      if (mapRef.current === map) {
+        mapRef.current = null;
+      }
+    };
+  }, [tileSource]);
+
+  // 手動重載或恢復網路時：僅原地重載空照圖磚，若正在拖曳則延後至拖曳結束後執行
+  useEffect(() => {
+    if (tileReloadNonce === 0 || tileReloadNonce === lastAppliedReloadNonceRef.current) {
+      return;
+    }
+    lastAppliedReloadNonceRef.current = tileReloadNonce;
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    if (draggingEventIdRef.current !== null) {
+      pendingTileReloadRef.current = true;
+      return;
+    }
+    reloadAerialSourceInPlace(map);
+  }, [tileReloadNonce]);
+
   // 同步點位標記、連線與碼數（拖曳進行中由 drag 事件即時更新連線與碼數，避免重建 DOM 標記中斷觸控）
   useEffect(() => {
     const map = mapRef.current;
@@ -397,7 +499,6 @@ export default function MapCanvas({
     syncRouteAndLabels(map, visibleEvents, previewCoordsById);
 
     const validIds = new Set(visibleEvents.map((ev) => ev.id));
-
     for (const [id, marker] of shotMarkersRef.current.entries()) {
       if (!validIds.has(id)) {
         marker.remove();
@@ -419,32 +520,6 @@ export default function MapCanvas({
 
       const isSelected = ev.id === selectedEventId;
       const { wrapper, button: el } = createShotMarkerElement(ev, index, isSelected);
-
-      // 手機 360px 單指拖曳防護：手指碰觸標記時立即停用地圖平移，放開後必然恢復
-      const restoreMapPan = () => {
-        if (mapRef.current === map) {
-          map.dragPan.enable();
-          map.touchZoomRotate.enable();
-        }
-      };
-
-      const onTouchStart = (touchEvent: TouchEvent) => {
-        if (touchEvent.touches.length === 1) {
-          touchEvent.stopPropagation();
-          map.dragPan.disable();
-          map.touchZoomRotate.disable();
-        }
-      };
-
-      const onTouchEndOrCancel = () => {
-        if (draggingEventIdRef.current !== ev.id) {
-          restoreMapPan();
-        }
-      };
-
-      wrapper.addEventListener("touchstart", onTouchStart, { passive: false });
-      wrapper.addEventListener("touchend", onTouchEndOrCancel, { passive: true });
-      wrapper.addEventListener("touchcancel", onTouchEndOrCancel, { passive: true });
 
       el.addEventListener("click", (clickEvent) => {
         clickEvent.stopPropagation();
@@ -492,7 +567,10 @@ export default function MapCanvas({
         const lngLat = marker.getLngLat();
         draggingEventIdRef.current = null;
         el.style.cursor = "grab";
-        restoreMapPan();
+        if (mapRef.current === map) {
+          map.dragPan.enable();
+          map.touchZoomRotate.enable();
+        }
         if (
           Number.isFinite(lngLat.lat) &&
           Number.isFinite(lngLat.lng) &&
@@ -505,6 +583,10 @@ export default function MapCanvas({
         } else {
           callbacksRef.current.onDragCancel(ev.id);
         }
+        if (pendingTileReloadRef.current && mapRef.current === map) {
+          pendingTileReloadRef.current = false;
+          reloadAerialSourceInPlace(map);
+        }
         setTimeout(() => {
           didMoveDuringDragRef.current = false;
         }, 0);
@@ -512,15 +594,15 @@ export default function MapCanvas({
 
       shotMarkersRef.current.set(ev.id, marker);
     });
-  }, [visibleEvents, selectedEventId, previewCoordsById, tileSource, tileReloadNonce]);
+  }, [visibleEvents, selectedEventId, previewCoordsById, tileSource]);
 
-  // 切換日期時自動縮放涵蓋當日所有可見點位
+  // 切換日期時自動縮放涵蓋當日所有可見點位（重載圖資時不重設縮放）
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !dayKey || visibleEvents.length === 0) {
       return;
     }
-    const fitKey = `${dayKey}:${tileSource.id}:${tileReloadNonce}`;
+    const fitKey = `${dayKey}:${tileSource.id}`;
     if (lastFittedDayKeyRef.current === fitKey) {
       return;
     }
@@ -537,6 +619,7 @@ export default function MapCanvas({
         center: [coordsList[0].lon, coordsList[0].lat],
         zoom: 18,
       });
+      reflectCameraState(map);
       return;
     }
     const bounds = new maplibregl.LngLatBounds(
@@ -551,7 +634,7 @@ export default function MapCanvas({
       maxZoom: 18.5,
       duration: 350,
     });
-  }, [dayKey, visibleEvents, tileSource.id, tileReloadNonce]);
+  }, [dayKey, visibleEvents, tileSource.id]);
 
   // 清單點選或按鈕「定位到此點」時平滑聚焦並適度放大（方便選取很近的點）
   useEffect(() => {

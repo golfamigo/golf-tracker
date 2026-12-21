@@ -126,10 +126,24 @@ def test_step4_input_validation_and_type_errors(configured_step4_auth):
     assert _req("GET", "/api/v1/map/days?extra=1", headers=get_hdrs).status_code == 400
     assert _req("GET", "/api/v1/map/days/2026-12-21?extra=1", headers=get_hdrs).status_code == 400
 
-    # 錯誤日期格式或不存在的日曆日回 400
-    for bad_date in ("2026-02-30", "2026-13-01", "2026-12-32", "20261221", "abc", "2026-12-21%0A"):
+    # 錯誤日期格式、不存在的日曆日與極端邊界日期（0001-01-01、9999-12-31）一律回 400，不得回 500
+    for bad_date in (
+        "0000-01-01",
+        "0001-01-01",
+        "9999-12-31",
+        "2026-02-30",
+        "2026-13-01",
+        "2026-12-32",
+        "20261221",
+        "abc",
+        "2026-12-21%0A",
+    ):
         r = _req("GET", f"/api/v1/map/days/{bad_date}", headers=get_hdrs)
         assert r.status_code == 400, f"expected 400 for {bad_date}, got {r.status_code}"
+
+    for extreme_date in ("0001-01-01", "9999-12-31"):
+        with pytest.raises(MapValidationError):
+            parse_map_date(extreme_date)
 
     # 錯誤 event_id 回 400
     for bad_id in ("0", "-1", "abc", "1.5", "9007199254740992", "1%0A"):
