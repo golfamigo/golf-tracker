@@ -469,7 +469,7 @@ def _require_db_url() -> str:
 
 
 def _reset_raw_events_via_admin():
-    """僅於測試專用本機資料庫 golf_ci_test 重建空表（涵蓋 raw_events 與 tag_bindings，嚴格防呆，絕不退回 DATABASE_URL）。"""
+    """僅於測試專用本機資料庫 golf_ci_test 重建空表（涵蓋 raw_events、tag_bindings 與 event_adjustments，嚴格防呆，絕不退回 DATABASE_URL）。"""
     admin_url = assert_safe_test_admin_db_url(
         os.getenv("ADMIN_DATABASE_URL"),
         os.getenv("REQUIRE_DB_TESTS"),
@@ -477,11 +477,14 @@ def _reset_raw_events_via_admin():
     migrations_dir = Path(__file__).resolve().parent / "migrations"
     m001 = (migrations_dir / "001_raw_events.sql").read_text(encoding="utf-8")
     m002 = (migrations_dir / "002_tag_bindings.sql").read_text(encoding="utf-8")
+    m003 = (migrations_dir / "003_event_adjustments.sql").read_text(encoding="utf-8")
     with psycopg.connect(admin_url, autocommit=True) as conn:
+        conn.execute("DROP TABLE IF EXISTS event_adjustments CASCADE")
         conn.execute("DROP TABLE IF EXISTS tag_bindings CASCADE")
         conn.execute("DROP TABLE IF EXISTS raw_events CASCADE")
         conn.execute(m001)
         conn.execute(m002)
+        conn.execute(m003)
 
 
 def _count_rows() -> int:

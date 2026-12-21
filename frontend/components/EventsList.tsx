@@ -222,6 +222,12 @@ export default function EventsList() {
               ← 回到刷標籤頁
             </Link>
             <Link
+              href="/map"
+              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
+            >
+              衛星地圖
+            </Link>
+            <Link
               href="/clubs"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >

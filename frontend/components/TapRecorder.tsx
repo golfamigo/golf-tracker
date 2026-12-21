@@ -279,7 +279,13 @@ export default function TapRecorder() {
               )}
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/map"
+                className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
+              >
+                衛星地圖
+              </Link>
               <Link
                 href="/clubs"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"

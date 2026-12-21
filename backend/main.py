@@ -10,6 +10,17 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from events_store import EventConflictError, ingest_events_in_tx, list_events_in_tx
+from map_store import (
+    EventAdjustmentConflictError,
+    EventNotFoundError,
+    MAX_ADJUSTMENT_REQUEST_BYTES,
+    MapValidationError,
+    create_event_adjustment_in_tx,
+    get_map_day_in_tx,
+    list_map_days_in_tx,
+    parse_adjustment_payload,
+    parse_map_date,
+)
 from tags_store import (
     MAX_TAG_REQUEST_BYTES,
     TagBindingConflictError,
@@ -261,6 +272,10 @@ def _is_web_authenticated(request: Request) -> bool:
     return verify_session_token(session_cookie, session_secret)
 
 
+def _reject_non_finite_json_constant(token: str):
+    raise ValueError(f"Non-finite JSON constant not allowed: {token}")
+
+
 @app.get("/api/v1/tags")
 def get_tags(request: Request):
     if not _is_web_authenticated(request):
@@ -360,6 +375,93 @@ def post_tag_reactivate(tag_uid: str, request: Request):
             result = reactivate_tag_in_tx(conn, normalized_uid)
             conn.commit()
     except TagBindingConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
+
+
+@app.get("/api/v1/map/days")
+def get_map_days(request: Request):
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = list_map_days_in_tx(conn)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.get("/api/v1/map/days/{date_str}")
+def get_map_day_detail(date_str: str, request: Request):
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    try:
+        normalized_date, _, _ = parse_map_date(date_str)
+    except MapValidationError:
+        return JSONResponse({"detail": "invalid date"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = get_map_day_in_tx(conn, normalized_date)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.post("/api/v1/events/{event_id}/adjustments")
+async def post_event_adjustment(event_id: str, request: Request):
+    if (
+        request.headers.get("authorization") is not None
+        or request.headers.get("x-api-key") is not None
+    ):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    raw_body = await request.body()
+    if len(raw_body) > MAX_ADJUSTMENT_REQUEST_BYTES:
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+    try:
+        payload = json.loads(
+            raw_body.decode("utf-8"),
+            parse_constant=_reject_non_finite_json_constant,
+        )
+        parsed = parse_adjustment_payload(event_id, payload)
+    except (UnicodeDecodeError, json.JSONDecodeError, MapValidationError, ValueError):
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = create_event_adjustment_in_tx(conn, parsed)
+            conn.commit()
+    except EventNotFoundError:
+        return JSONResponse({"detail": "event not found"}, status_code=404)
+    except EventAdjustmentConflictError as exc:
         return JSONResponse({"detail": str(exc)}, status_code=409)
     except (SQLAlchemyError, ValueError, RuntimeError):
         return JSONResponse({"detail": "database unavailable"}, status_code=503)

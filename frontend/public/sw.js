@@ -1,17 +1,22 @@
-const CACHE_NAME = "golf-tracker-shell-v4";
+const CACHE_NAME = "golf-tracker-shell-v5";
 const NAVIGATE_TIMEOUT_MS = 3000;
 const STATIC_ASSET_HTML_RE = /\/_next\/static\/[^"'\\\s<>)]+/g;
 const STATIC_PATH_RE = /^\/_next\/static\/|\.(?:js|css|woff2?|png|svg|ico|webp)$/i;
+const AERIAL_TILE_PATH_RE = /\/wmts\/|\/MapServer\/tile\//i;
 
 function shouldHandle(request) {
   if (request.method !== "GET") {
     return false;
   }
   const url = new URL(request.url);
+  // 跨源請求（包含國土測繪 PHOTO2 與 Esri 空照圖磚）一律不攔截、不快取
   if (url.origin !== self.location.origin) {
     return false;
   }
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+    return false;
+  }
+  if (AERIAL_TILE_PATH_RE.test(url.pathname)) {
     return false;
   }
   if (url.pathname === "/sw.js") {
