@@ -783,7 +783,7 @@ def test_db_manual_strokes_idempotent_and_concurrent(configured_step5_auth):
     assert res_a.json()["strokes"] == 4 and res_b.json()["strokes"] == 4
 
     with psycopg.connect(admin_url) as conn:
-        cnt = conn.execute("SELECT COUNT(*) FROM hole_stroke_adjustments").scalar_one()
+        cnt = conn.execute("SELECT COUNT(*) FROM hole_stroke_adjustments").fetchone()[0]
     assert cnt == 2  # 一次 delta=1、一次 delta=2
 
     # 減到 < 1 桿應回 409
