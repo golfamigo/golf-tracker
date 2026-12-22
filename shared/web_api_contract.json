@@ -38,11 +38,11 @@
   "scorecard_rules": {
     "compatibility": "Strictly additive over v1.2. All v1.0, v1.1, and v1.2 endpoints and payloads remain unchanged. Hardware API keys (Authorization Bearer / X-API-Key) are rejected with HTTP 401 on all scorecard endpoints.",
     "round_splitting": "Rounds are computed dynamically from all raw_events with utc_time != null ordered strictly by (utc_time ASC, id ASC). A gap strictly greater than 10800 seconds (3 hours) between consecutive timed events starts a new round; rounds may span midnight. Map day bucketing (/api/v1/map/days) is unchanged. Events with utc_time == null do not enter rounds and are counted in unknown_time_event_count.",
-    "backfill_stability": "Because late-arriving event uploads can expand or merge rounds, no user action is keyed by ephemeral round boundaries or timestamps. All persisted user decisions reference immutable raw_events(id): event_hole_overrides keys on event_id; suggestion_resolutions keys on (suggestion_type, target_event_id, paired_event_id); hole_stroke_adjustments anchors to an immutable anchor_event_id belonging to the round. round_id has format e<event_id> (canonically the chronologically first timed event of the round), and GET/POST round endpoints resolve any event_id currently belonging to the round so stale round_ids remain valid after backfill.",
+    "backfill_stability": "Because late-arriving event uploads can expand or merge rounds, no user action is keyed by ephemeral round boundaries or timestamps. All persisted user decisions reference immutable raw_events(id): event_hole_overrides keys on event_id; suggestion_resolutions keys on (suggestion_type, target_event_id, paired_event_id); hole_stroke_adjustments anchors to an immutable anchor_event_id belonging to the round. When late backfill merges two partial rounds that both have hole_stroke_adjustments anchors for the same hole_number, the effective manual_delta is resolved by Last-Write-Wins (the single row with the largest id among all anchors in the merged round). round_id has format e<event_id> (canonically the chronologically first timed event of the round), and GET/POST round endpoints resolve any event_id currently belonging to the round so stale round_ids remain valid after backfill.",
     "hole_assignment": "Computed on the fly without mutating raw_events. Uses post-drag effective coordinates (current_lat, current_lon) and excludes hidden events. Outputs 1..18 (assigned), 0 (off_course / not belonging to any hole), or null (uncertain). Uncertain points are never guessed; no-location events never fabricate coordinates. If no known course matches nearby, course_status='unknown_course' with message '沒有這座球場的資料' and no forced hole assignment. Manual hole overrides (event_hole_overrides) always take precedence over automatic assignment and are never overwritten by recomputation.",
-    "scoring_formula": "For each hole h in 1..18: strokes = non-hidden bound club taps + penalty taps (+1 per tap) + cumulative manual stroke adjustment since latest reset. Putts count non-hidden club taps with club_category == 'putter'. Unbound tags do not count as strokes and mark the round provisional. Holes with zero taps and zero effective manual adjustment have has_record=false and strokes=null (displayed as '—', never 0). Manual stroke adjustments resulting in <= 0 strokes on a hole with records are rejected with HTTP 409.",
-    "suggestions": "Suggestions are advisory only and require explicit user confirmation (accept/reject/reset). club_switch: consecutive non-hidden bound club events within 120 seconds and <= 15 meters using different clubs (recommends hiding the earlier target_event_id). provisional_merge (AGENTS.md Red Line 3): strictly the first non-hidden event on a known hole 1..18 (no uncertain event immediately preceding it), club_category not in ('putter', 'wedge'), same club tapped consecutively within 15 meters and 900 seconds, followed by a non-penalty club shot on that hole with no penalty sticker in between (recommends hiding the second/provisional target_event_id). Accepting a suggestion appends 'accept' to suggestion_resolutions and 'hide' to event_adjustments in one transaction; rejecting prevents re-prompting; resetting restores pending state (and appends 'show' if previously accepted).",
-    "provisional_status": "is_provisional is true whenever any of unknown_course, uncertain_events, pending_suggestions, unbound_tags, missing_holes, or invalid_hole_strokes is present; all active reasons are returned in provisional_reasons.",
+    "scoring_formula": "For each hole h in 1..18: strokes = non-hidden bound club taps + penalty taps (+1 per tap) + effective target manual_delta (from latest set/reset row across the round's anchors for hole h). Putts count non-hidden club taps with club_category == 'putter'. Unbound tags do not count as strokes and mark the round provisional. Holes with zero taps and manual_delta == 0 have has_record=false and strokes=null (displayed as '—', never 0). Manual stroke adjustments are idempotent (sending the current target manual_delta returns changed=false without inserting a row) and reject target values that make raw_strokes + manual_delta < 1 with HTTP 409.",
+    "suggestions": "Suggestions are advisory only and require explicit user confirmation (accept/reject/reset). club_switch: consecutive non-hidden bound club events within 120 seconds and <= 15 meters using different clubs (recommends hiding the earlier target_event_id). provisional_merge (AGENTS.md Red Line 3): requires matched course with hole route geometry; e_first must be the first non-hidden event on hole h in 1..18 (and the immediately preceding non-hidden round event must not be uncertain), must have valid effective coordinates within min(80.0, 0.35 * route_length_m) meters of hole h's tee start route[0] (accommodating multi-color tee boxes while rejecting fairway re-hits after missed tee taps; never suggested when location or course tee is unknown), club_category in ('wood', 'hybrid', 'iron'); e_second must be the immediately following non-hidden event in round-wide chronological order (utc_time ASC, id ASC) on hole h with the same club within 15 meters and 900 seconds; and scanning forward in round-wide chronological order from e_second to the next non-hidden club shot on hole h, zero penalty stickers or unbound tags may appear anywhere in between—even if that penalty/unbound tap drifted to uncertain (null) or off_course (0). Effective suggestion status combines suggestion_resolutions and target_event_id visibility: if latest resolution is 'accept' while target_event_id is currently visible (e.g. unhidden on the map page), effective status is 'rejected' (user chose to keep it) and it is never re-prompted. resolved_suggestions is always generated directly from persisted suggestion_resolutions rows belonging to the round so accepted/rejected items never disappear after recomputation or late backfill and remain revertible.",
+    "provisional_status": "is_provisional is true whenever any of unknown_course, uncertain_events, pending_suggestions, unbound_tags, missing_holes, repeated_holes, or invalid_hole_strokes is present; all active reasons are returned in provisional_reasons. repeated_holes detects holes played in multiple loops within the same round (e.g., 9-hole course played twice): a hole h in 1..18 is flagged when non-hidden events with effective_hole in 1..18 contain at least two separate visits to h each with >= 2 events, separated by either >= 2 distinct other holes or >= 3 events on other holes (preventing single misassigned points from triggering false positives).",
     "attribution": "Scorecard and hole-map views using OSM course geometry must display '© OpenStreetMap 貢獻者'.",
     "auth_and_csrf": "All scorecard read/write endpoints require valid web session cookie only (hardware API keys return HTTP 401). State-changing endpoints (POST /api/v1/events/{event_id}/hole-override, POST /api/v1/rounds/{round_id}/holes/{hole_number}/strokes, POST /api/v1/suggestions/resolve) additionally validate the Origin header against the allowed web origin (HTTP 403 on mismatch)."
   },
@@ -1283,6 +1283,7 @@
                   "pending_suggestions",
                   "unbound_tags",
                   "missing_holes",
+                  "repeated_holes",
                   "invalid_hole_strokes"
                 ]
               },
@@ -1450,6 +1451,7 @@
                   "pending_suggestions",
                   "unbound_tags",
                   "missing_holes",
+                  "repeated_holes",
                   "invalid_hole_strokes"
                 ]
               },
@@ -1566,7 +1568,7 @@
               "club_strokes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
               "penalty_strokes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
               "putts": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
-              "manual_delta": { "type": "integer", "minimum": -100, "maximum": 200 },
+              "manual_delta": { "type": "integer", "minimum": -10, "maximum": 20 },
               "has_manual_adjustment": { "type": "boolean" },
               "to_par": { "type": ["integer", "null"] },
               "event_ids": {
@@ -1757,17 +1759,17 @@
       "path": "/api/v1/rounds/{round_id}/holes/{hole_number}/strokes",
       "content_type": "application/json",
       "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
-      "description": "Appends a reversible manual stroke adjustment (adjust delta or reset to 0) for a hole within a round. Anchored to an immutable anchor_event_id belonging to the round so late backfill never loses or migrates the adjustment.",
+      "description": "Idempotently sets the target manual stroke adjustment (action='set', manual_delta in -10..20 excluding 0) or resets it to 0 (action='reset') for a hole within a round. Submitting the same effective manual_delta returns changed=false without inserting a row. Anchored to an immutable anchor_event_id belonging to the round; when late backfill merges two partial rounds with multiple anchors for the same hole, Last-Write-Wins (largest id) applies.",
       "request": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "oneOf": [
           {
             "type": "object",
             "additionalProperties": false,
-            "required": ["action", "delta"],
+            "required": ["action", "manual_delta"],
             "properties": {
-              "action": { "const": "adjust" },
-              "delta": {
+              "action": { "const": "set" },
+              "manual_delta": {
                 "type": "integer",
                 "minimum": -10,
                 "maximum": 20,
@@ -1781,7 +1783,7 @@
             "required": ["action"],
             "properties": {
               "action": { "const": "reset" },
-              "delta": { "type": "null" }
+              "manual_delta": { "type": "null" }
             }
           }
         ]
@@ -1795,7 +1797,6 @@
           "anchor_event_id",
           "hole_number",
           "action",
-          "delta",
           "manual_delta",
           "strokes",
           "adjustment_id",
@@ -1805,9 +1806,8 @@
           "round_id": { "type": "string", "pattern": "^e[1-9][0-9]*$" },
           "anchor_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
           "hole_number": { "type": "integer", "minimum": 1, "maximum": 18 },
-          "action": { "type": "string", "enum": ["adjust", "reset"] },
-          "delta": { "type": "integer", "minimum": -10, "maximum": 20 },
-          "manual_delta": { "type": "integer", "minimum": -100, "maximum": 200 },
+          "action": { "type": "string", "enum": ["set", "reset"] },
+          "manual_delta": { "type": "integer", "minimum": -10, "maximum": 20 },
           "strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
           "adjustment_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
           "changed": { "type": "boolean" }
@@ -1827,7 +1827,7 @@
       "path": "/api/v1/suggestions/resolve",
       "content_type": "application/json",
       "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
-      "description": "Accepts, rejects, or resets a club_switch or provisional_merge suggestion keyed by immutable (suggestion_type, target_event_id, paired_event_id). Accepting also appends 'hide' to event_adjustments for target_event_id in the same transaction; resetting or rejecting a previously accepted suggestion appends 'show'.",
+      "description": "Accepts, rejects, or resets a club_switch or provisional_merge suggestion keyed by immutable (suggestion_type, target_event_id, paired_event_id). Effective status combines persisted suggestion_resolutions and current visibility of target_event_id: if latest resolution is 'accept' while target_event_id is currently visible (unhidden on the map page), effective status is treated as 'rejected' and never re-prompted. Accepting appends 'accept' to suggestion_resolutions and 'hide' to event_adjustments in one transaction; resetting or rejecting an effectively accepted suggestion appends 'show'. resolved_suggestions is always built from persisted suggestion_resolutions rows for the round so resolved items never disappear on recomputation or late backfill.",
       "request": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

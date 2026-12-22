@@ -496,8 +496,17 @@ def test_web_api_contract():
 
     # 第 5 步成績卡合約（v1.3）驗證
     assert "scorecard_rules" in web
-    assert "401" in web["scorecard_rules"]["compatibility"]
-    assert "© OpenStreetMap 貢獻者" in web["scorecard_rules"]["attribution"]
+    rules = web["scorecard_rules"]
+    assert "401" in rules["compatibility"]
+    assert "© OpenStreetMap 貢獻者" in rules["attribution"]
+    # 確認 PR #20 審核退件 4 項關鍵規則均明確載明於合約
+    assert "Last-Write-Wins" in rules["backfill_stability"]
+    assert "changed=false" in rules["scoring_formula"]
+    assert "min(80.0, 0.35 * route_length_m)" in rules["suggestions"]
+    assert "round-wide chronological order" in rules["suggestions"]
+    assert "resolved_suggestions is always generated directly from persisted suggestion_resolutions" in rules["suggestions"]
+    assert "effective status is 'rejected'" in rules["suggestions"]
+    assert "repeated_holes" in rules["provisional_status"]
 
     rounds_list_res = Validator(endpoints["rounds_list"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
     scorecard_res = Validator(endpoints["round_scorecard"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
@@ -596,7 +605,15 @@ def test_web_api_contract():
                             holes=[],
                             event_ids=[],
                             tag_uids=[],
-                        )
+                        ),
+                        dict(
+                            code="repeated_holes",
+                            label="同一場中有 9 洞重複擊球，桿數為多輪累加",
+                            count=9,
+                            holes=list(range(1, 10)),
+                            event_ids=[],
+                            tag_uids=[],
+                        ),
                     ],
                 ),
             ],
@@ -707,6 +724,51 @@ def test_web_api_contract():
                     updated_at=None,
                 )
             ],
+            resolved_suggestions=[
+                dict(
+                    suggestion_type="provisional_merge",
+                    target_event_id=21,
+                    paired_event_id=20,
+                    hole_number=1,
+                    status="rejected",
+                    distance_m=1.8,
+                    time_diff_seconds=45,
+                    reason="疑似開球暫定球（1 號木連刷兩次，已於地圖頁還原顯示視為保留）",
+                    updated_at="2026-12-22T02:10:00Z",
+                )
+            ],
+            unbound_tags=[],
+        )
+    )
+
+    # 確認 scorecard 亦接受 repeated_holes 暫定原因
+    scorecard_res.validate(
+        dict(
+            round_id="e10",
+            timezone="Asia/Taipei",
+            session_gap_seconds=10800,
+            started_at="2026-12-22T01:00:00Z",
+            ended_at="2026-12-22T04:30:00Z",
+            local_date="2026-12-22",
+            spans_multiple_days=False,
+            course=None,
+            course_status="unknown_course",
+            course_message="沒有這座球場的資料",
+            is_provisional=True,
+            provisional_reasons=[
+                dict(
+                    code="repeated_holes",
+                    label="同一場中有 2 洞重複擊球，桿數為多輪累加",
+                    count=2,
+                    holes=[1, 2],
+                    event_ids=[],
+                    tag_uids=[],
+                )
+            ],
+            summary=dict(front9=empty_totals, back9=empty_totals, total=empty_totals),
+            holes=[],
+            events=[],
+            pending_suggestions=[],
             resolved_suggestions=[],
             unbound_tags=[],
         )
@@ -732,22 +794,62 @@ def test_web_api_contract():
         )
     )
 
-    # 手動加減桿請求與回應驗證
-    strokes_req.validate(dict(action="adjust", delta=1))
-    strokes_req.validate(dict(action="adjust", delta=-1))
-    strokes_req.validate(dict(action="adjust", delta=4))
+    # 手動加減桿請求與回應驗證（目標值 set / reset 冪等語意）
+    strokes_req.validate(dict(action="set", manual_delta=1))
+    strokes_req.validate(dict(action="set", manual_delta=-1))
+    strokes_req.validate(dict(action="set", manual_delta=4))
     strokes_req.validate(dict(action="reset"))
-    strokes_req.validate(dict(action="reset", delta=None))
-    assert not strokes_req.is_valid(dict(action="adjust", delta=0))
-    assert not strokes_req.is_valid(dict(action="adjust", delta=21))
-    assert not strokes_req.is_valid(dict(action="adjust", delta=-11))
-    assert not strokes_req.is_valid(dict(action="reset", delta=1))
+    strokes_req.validate(dict(action="reset", manual_delta=None))
+    # 舊版增量語意 adjust/delta、0 值與越界值皆須被拒
+    assert not strokes_req.is_valid(dict(action="adjust", delta=1))
+    assert not strokes_req.is_valid(dict(action="set", manual_delta=0))
+    assert not strokes_req.is_valid(dict(action="set", manual_delta=21))
+    assert not strokes_req.is_valid(dict(action="set", manual_delta=-11))
+    assert not strokes_req.is_valid(dict(action="set"))
+    assert not strokes_req.is_valid(dict(action="reset", manual_delta=1))
     strokes_res.validate(
         dict(
             round_id="e10",
             anchor_event_id=10,
             hole_number=6,
-            action="adjust",
+            action="set",
+            manual_delta=4,
+            strokes=4,
+            adjustment_id=1,
+            changed=True,
+        )
+    )
+    # 相同目標值重送回傳 changed=False, adjustment_id=None
+    strokes_res.validate(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="set",
+            manual_delta=4,
+            strokes=4,
+            adjustment_id=None,
+            changed=False,
+        )
+    )
+    strokes_res.validate(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="reset",
+            manual_delta=0,
+            strokes=None,
+            adjustment_id=2,
+            changed=True,
+        )
+    )
+    assert not strokes_res.is_valid(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="set",
             delta=4,
             manual_delta=4,
             strokes=4,
