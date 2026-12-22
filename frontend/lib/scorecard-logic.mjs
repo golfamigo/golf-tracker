@@ -181,9 +181,11 @@ export function computeNextStrokeAdjustmentPayload(hole, deltaStep) {
 
 /**
  * 將單洞路線、果嶺與該洞有座標之擊球點投影到標準 SVG 畫布（width x height）。
- * 離線或虛構球場（0°, 0°）下也能清晰繪出球道線、發球台、左右果嶺與每一桿。
+ * - 離線或虛構球場（0°, 0°）下也能清晰繪出球道線、發球台、左右果嶺與每一桿。
+ * - 重疊或距離過近的桿次標記（< 22 px）自動以微幅錯開排列，並保留原始座標 (rawX, rawY)
+ *   供繪製指引線與軌跡折線，確保每一桿都能辨識與獨立點選。
  */
-export function computeHoleSvgProjection(hole, holeEvents, width = 320, height = 220, pad = 26) {
+export function computeHoleSvgProjection(hole, holeEvents, width = 320, height = 220, pad = 28) {
   const allLatLon = [];
   if (Array.isArray(hole?.route)) {
     for (const pt of hole.route) {
@@ -248,24 +250,92 @@ export function computeHoleSvgProjection(hole, holeEvents, width = 320, height =
         ...project(Number(g.lat), Number(g.lon)),
       }))
     : [];
-  const shotPoints = (holeEvents ?? [])
+
+  const baseShots = (holeEvents ?? [])
     .filter(
       (ev) =>
         ev.has_location &&
         typeof ev.current_lat === "number" &&
         typeof ev.current_lon === "number",
     )
-    .map((ev, index) => ({
-      event: ev,
-      order: index + 1,
-      ...project(ev.current_lat, ev.current_lon),
-    }));
+    .map((ev, index) => {
+      const p = project(ev.current_lat, ev.current_lon);
+      return {
+        event: ev,
+        order: index + 1,
+        rawX: p.x,
+        rawY: p.y,
+        x: p.x,
+        y: p.y,
+        isOffset: false,
+        clusterIndex: -1,
+      };
+    });
+
+  // 將距離小於 OVERLAP_THRESHOLD_PX 的相鄰標記分群並錯開，避免互相遮擋
+  const OVERLAP_THRESHOLD_PX = 24;
+  const MARGIN_PX = 16;
+  const visited = new Array(baseShots.length).fill(false);
+  const clusters = [];
+
+  for (let i = 0; i < baseShots.length; i += 1) {
+    if (visited[i]) continue;
+    const queue = [i];
+    visited[i] = true;
+    const members = [];
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      members.push(cur);
+      for (let j = 0; j < baseShots.length; j += 1) {
+        if (visited[j]) continue;
+        const dx = baseShots[cur].rawX - baseShots[j].rawX;
+        const dy = baseShots[cur].rawY - baseShots[j].rawY;
+        if (Math.hypot(dx, dy) < OVERLAP_THRESHOLD_PX) {
+          visited[j] = true;
+          queue.push(j);
+        }
+      }
+    }
+
+    if (members.length <= 1) {
+      continue;
+    }
+
+    members.sort((a, b) => a - b);
+    const clusterIdx = clusters.length;
+    const cx = members.reduce((acc, idx) => acc + baseShots[idx].rawX, 0) / members.length;
+    const cy = members.reduce((acc, idx) => acc + baseShots[idx].rawY, 0) / members.length;
+    const k = members.length;
+    const radius = Math.max(18, (k * 27) / (2 * Math.PI));
+
+    // 選擇讓圓心有足夠空間的中心點（避免貼邊擠壓）
+    const safeCx = Math.min(width - MARGIN_PX - radius, Math.max(MARGIN_PX + radius, cx));
+    const safeCy = Math.min(height - MARGIN_PX - radius, Math.max(MARGIN_PX + radius, cy));
+    const startAngle = k === 2 ? -Math.PI : -Math.PI / 2;
+
+    members.forEach((memberIdx, pos) => {
+      const angle = startAngle + (2 * Math.PI * pos) / k;
+      const nx = safeCx + Math.cos(angle) * radius;
+      const ny = safeCy + Math.sin(angle) * radius;
+      baseShots[memberIdx].x = Math.round(Math.min(width - MARGIN_PX, Math.max(MARGIN_PX, nx)) * 10) / 10;
+      baseShots[memberIdx].y = Math.round(Math.min(height - MARGIN_PX, Math.max(MARGIN_PX, ny)) * 10) / 10;
+      baseShots[memberIdx].isOffset = true;
+      baseShots[memberIdx].clusterIndex = clusterIdx;
+    });
+
+    clusters.push({
+      anchorX: Math.round(cx * 10) / 10,
+      anchorY: Math.round(cy * 10) / 10,
+      orders: members.map((m) => baseShots[m].order),
+    });
+  }
 
   return {
     width,
     height,
     routePoints,
     greenPoints,
-    shotPoints,
+    shotPoints: baseShots,
+    clusters,
   };
 }

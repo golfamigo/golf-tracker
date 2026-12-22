@@ -55,7 +55,21 @@ export interface HoleSvgProjection {
   height: number;
   routePoints: Array<{ x: number; y: number }>;
   greenPoints: Array<{ label: string; x: number; y: number }>;
-  shotPoints: Array<{ event: ScorecardEventItem; order: number; x: number; y: number }>;
+  shotPoints: Array<{
+    event: ScorecardEventItem;
+    order: number;
+    rawX: number;
+    rawY: number;
+    x: number;
+    y: number;
+    isOffset: boolean;
+    clusterIndex: number;
+  }>;
+  clusters: Array<{
+    anchorX: number;
+    anchorY: number;
+    orders: number[];
+  }>;
 }
 
 export function computeHoleSvgProjection(

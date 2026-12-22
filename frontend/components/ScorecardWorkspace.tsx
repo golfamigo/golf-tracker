@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HoleMapPanel from "./HoleMapPanel";
 import { MAP_ADJUST_TIMEOUT_MS, postEventAdjustment } from "../lib/map-client.mjs";
 import { formatTaipeiTime } from "../lib/map-geometry.mjs";
@@ -45,9 +45,20 @@ import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
 type ActiveView = "list" | "scorecard" | "hole" | "unaccounted";
 
+type BannerPlacement =
+  | { area: "top" }
+  | { area: "pending_suggestion" }
+  | { area: "resolved_suggestion" }
+  | { area: "hole_strokes" }
+  | { area: "hole_shot"; eventId: number; fallbackIndex: number }
+  | { area: "unaccounted_item"; eventId: number; fallbackIndex: number }
+  | { area: "hidden_item"; eventId: number };
+
 interface ActionBanner {
+  id: number;
   kind: "success" | "offline" | "server" | "error";
   text: string;
+  placement: BannerPlacement;
 }
 
 const ALL_HOLE_OPTIONS = Array.from({ length: 18 }, (_, i) => i + 1);
@@ -60,6 +71,10 @@ export default function ScorecardWorkspace() {
     isDemoMode ? "authenticated" : "loading",
   );
   const [pageError, setPageError] = useState<{ kind: string; message: string } | null>(null);
+  const [scorecardLoadError, setScorecardLoadError] = useState<{
+    kind: string;
+    message: string;
+  } | null>(null);
   const [password, setPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -75,6 +90,7 @@ export default function ScorecardWorkspace() {
   const [showHiddenEvents, setShowHiddenEvents] = useState(false);
 
   const [loadingScorecard, setLoadingScorecard] = useState(false);
+  const [openingRoundId, setOpeningRoundId] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionBanner, setActionBanner] = useState<ActionBanner | null>(null);
   const [isOffline, setIsOffline] = useState(false);
@@ -84,8 +100,60 @@ export default function ScorecardWorkspace() {
   const detailFetchRef = useRef<AbortController | null>(null);
   const listSeqRef = useRef(0);
   const detailSeqRef = useRef(0);
+  const bannerSeqRef = useRef(0);
+  const roundsListDirtyRef = useRef(false);
+  const openingRoundIdRef = useRef<string | null>(null);
   const selectedRoundIdRef = useRef<string | null>(null);
   selectedRoundIdRef.current = selectedRoundId;
+  const activeViewRef = useRef<ActiveView>("list");
+  activeViewRef.current = activeView;
+  const scorecardRef = useRef<RoundScorecard | null>(null);
+  scorecardRef.current = scorecard;
+
+  const setContextualBanner = useCallback(
+    (
+      kind: ActionBanner["kind"],
+      text: string,
+      placement: BannerPlacement = { area: "top" },
+    ) => {
+      bannerSeqRef.current += 1;
+      setActionBanner({ id: bannerSeqRef.current, kind, text, placement });
+    },
+    [],
+  );
+
+  // 切換畫面（清單／成績卡／單洞／未計入）或上一洞／下一洞時，捲動回頁面頂端；
+  // 同畫面內存檔後 viewScrollKey 不變，維持原捲動位置。
+  const viewScrollKey =
+    activeView === "hole"
+      ? `hole:${selectedRoundId ?? ""}:${selectedHoleNumber ?? ""}`
+      : `${activeView}:${selectedRoundId ?? ""}`;
+  const prevViewScrollKeyRef = useRef<string>(viewScrollKey);
+
+  useEffect(() => {
+    if (prevViewScrollKeyRef.current !== viewScrollKey) {
+      prevViewScrollKeyRef.current = viewScrollKey;
+      if (typeof window !== "undefined") {
+        window.scrollTo(0, 0);
+      }
+    }
+  }, [viewScrollKey]);
+
+  // 確保就地顯示的操作提示一定在目前可視範圍內（若已在畫面內則完全不捲動）
+  useEffect(() => {
+    if (!actionBanner || typeof document === "undefined" || typeof window === "undefined") {
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => {
+      const el = document.querySelector('[data-action-banner="true"]');
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        el.scrollIntoView({ block: "nearest", behavior: "instant" as ScrollBehavior });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [actionBanner]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -110,6 +178,7 @@ export default function ScorecardWorkspace() {
       setRoundsData(demoStoreRef.current.getRoundsList());
       setAuthState("authenticated");
       setPageError(null);
+      roundsListDirtyRef.current = false;
       return;
     }
 
@@ -134,30 +203,40 @@ export default function ScorecardWorkspace() {
       return;
     }
     if (res.kind !== "ok") {
+      // 若使用者正停留在已載入的成績卡／單洞畫面，清單失敗絕不可蓋掉已載入成績卡
+      if (activeViewRef.current !== "list" && scorecardRef.current !== null) {
+        return;
+      }
       setPageError({ kind: res.kind, message: res.message });
       setAuthState("error");
       return;
     }
+    roundsListDirtyRef.current = false;
     setRoundsData(res.data);
     setAuthState("authenticated");
   }, [isDemoMode]);
 
   const loadRoundScorecard = useCallback(
-    async (roundId: string, options?: { keepView?: boolean }) => {
+    async (roundId: string, options?: { keepView?: boolean; fromListClick?: boolean }) => {
       if (!roundId) {
         return false;
       }
+      if (options?.fromListClick && openingRoundIdRef.current !== null) {
+        return false;
+      }
+
       if (isDemoMode) {
         if (!demoStoreRef.current) {
           demoStoreRef.current = createDemoScorecardStore();
         }
         const sc = demoStoreRef.current.getScorecard(roundId);
         if (!sc) {
-          setActionBanner({ kind: "error", text: "找不到該場示範球局。" });
+          setContextualBanner("error", "找不到該場示範球局。", { area: "top" });
           return false;
         }
         setSelectedRoundId(sc.round_id);
         setScorecard(sc);
+        setScorecardLoadError(null);
         setRoundsData(demoStoreRef.current.getRoundsList());
         if (!options?.keepView) {
           setActiveView("scorecard");
@@ -171,7 +250,12 @@ export default function ScorecardWorkspace() {
       const controller = new AbortController();
       detailFetchRef.current = controller;
 
+      if (options?.fromListClick) {
+        openingRoundIdRef.current = roundId;
+        setOpeningRoundId(roundId);
+      }
       setLoadingScorecard(true);
+      setScorecardLoadError(null);
       setActionBanner(null);
       try {
         const res = await fetchRoundScorecard({
@@ -190,18 +274,21 @@ export default function ScorecardWorkspace() {
           return false;
         }
         if (res.kind !== "ok") {
-          // 絕不把舊成績偽裝成新成績：若切換別場失敗，清除舊成績並顯示明確錯誤
+          // 絕不把舊成績偽裝成新成績：切換別場失敗或目前無成績卡時，保留明確錯誤供重試或回清單
           if (selectedRoundIdRef.current !== roundId) {
             setScorecard(null);
           }
-          setActionBanner({
-            kind: res.kind === "offline" ? "offline" : res.kind === "server" ? "server" : "error",
-            text: res.message,
-          });
+          setScorecardLoadError({ kind: res.kind, message: res.message });
+          setContextualBanner(
+            res.kind === "offline" ? "offline" : res.kind === "server" ? "server" : "error",
+            res.message,
+            { area: "top" },
+          );
           return false;
         }
         setSelectedRoundId(res.scorecard.round_id);
         setScorecard(res.scorecard);
+        setScorecardLoadError(null);
         if (!options?.keepView) {
           setActiveView("scorecard");
           setSelectedHoleNumber(null);
@@ -210,10 +297,14 @@ export default function ScorecardWorkspace() {
       } finally {
         if (detailSeqRef.current === seq) {
           setLoadingScorecard(false);
+          if (options?.fromListClick) {
+            openingRoundIdRef.current = null;
+            setOpeningRoundId(null);
+          }
         }
       }
     },
-    [isDemoMode],
+    [isDemoMode, setContextualBanner],
   );
 
   // 初始化載入（含 URL 參數支援 ?demo=1&round=...&hole=...）
@@ -244,6 +335,26 @@ export default function ScorecardWorkspace() {
     };
   }, [loadRoundScorecard, loadRoundsList, searchParams]);
 
+  const handleReturnToList = useCallback(() => {
+    detailFetchRef.current?.abort();
+    openingRoundIdRef.current = null;
+    setOpeningRoundId(null);
+    setLoadingScorecard(false);
+    setScorecardLoadError(null);
+    setActionBanner(null);
+    setActiveView("list");
+    if (isDemoMode) {
+      if (demoStoreRef.current) {
+        setRoundsData(demoStoreRef.current.getRoundsList());
+      }
+      return;
+    }
+    // 僅於返回球局清單時才重抓清單（避免每次存檔都在背景重算全部球局）
+    if (roundsListDirtyRef.current || !roundsData) {
+      void loadRoundsList();
+    }
+  }, [isDemoMode, loadRoundsList, roundsData]);
+
   const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!password) {
@@ -267,10 +378,17 @@ export default function ScorecardWorkspace() {
       if (response.status === 200) {
         setPassword("");
         setReauthNotice(null);
-        await loadRoundsList();
-        if (selectedRoundIdRef.current) {
+        setPageError(null);
+        setScorecardLoadError(null);
+
+        // 若登入過期前正在檢視特定球局，登入後直接重抓該場成績；若失敗則提供「重新嘗試」與「球局清單」按鈕
+        if (selectedRoundIdRef.current && activeViewRef.current !== "list") {
+          setAuthState("authenticated");
+          roundsListDirtyRef.current = true;
           await loadRoundScorecard(selectedRoundIdRef.current, { keepView: true });
+          return;
         }
+        await loadRoundsList();
         return;
       }
       if (response.status === 401) {
@@ -296,6 +414,8 @@ export default function ScorecardWorkspace() {
   const handleLogout = async () => {
     listFetchRef.current?.abort();
     detailFetchRef.current?.abort();
+    openingRoundIdRef.current = null;
+    setOpeningRoundId(null);
     try {
       await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
     } catch {
@@ -304,16 +424,20 @@ export default function ScorecardWorkspace() {
     setRoundsData(null);
     setScorecard(null);
     setSelectedRoundId(null);
+    setScorecardLoadError(null);
     setActiveView("list");
     setAuthState("unauthenticated");
   };
 
-  // 共用寫入後刷新（絕不在寫入失敗時顯示已儲存，也不將舊成績當作已更新）
+  // 共用寫入後刷新：
+  // - 失敗時絕不顯示已儲存、不改舊資料，提示顯示於目前操作處（畫面內可見且不遮住按鈕）。
+  // - 成功時只重抓單場成績卡，並標記球局清單為待更新（返回清單時才重抓，不在背景蓋掉成績卡）。
   const runWriteAndRefresh = async (
     writeFn: () => Promise<
       { kind: "ok"; demoScorecard?: RoundScorecard } | { kind: string; message: string }
     >,
     successMessage: string,
+    placement: BannerPlacement,
   ) => {
     if (!scorecard || actionBusy) {
       return;
@@ -329,10 +453,11 @@ export default function ScorecardWorkspace() {
         return;
       }
       if (res.kind !== "ok") {
-        setActionBanner({
-          kind: res.kind === "offline" ? "offline" : res.kind === "server" ? "server" : "error",
-          text: "message" in res ? res.message : "儲存失敗，請稍後再試。",
-        });
+        setContextualBanner(
+          res.kind === "offline" ? "offline" : res.kind === "server" ? "server" : "error",
+          "message" in res ? res.message : "儲存失敗，請稍後再試。",
+          placement,
+        );
         return;
       }
 
@@ -341,19 +466,20 @@ export default function ScorecardWorkspace() {
         if (demoStoreRef.current) {
           setRoundsData(demoStoreRef.current.getRoundsList());
         }
-        setActionBanner({ kind: "success", text: `${successMessage}（示範模式僅存於記憶體）` });
+        setContextualBanner("success", `${successMessage}（示範模式僅存於記憶體）`, placement);
         return;
       }
 
+      roundsListDirtyRef.current = true;
       const refreshed = await loadRoundScorecard(scorecard.round_id, { keepView: true });
       if (refreshed) {
-        void loadRoundsList();
-        setActionBanner({ kind: "success", text: successMessage });
+        setContextualBanner("success", successMessage, placement);
       } else {
-        setActionBanner({
-          kind: "server",
-          text: "變更已送出，但讀取最新成績卡失敗，請按「重新整理」確認最新數字。",
-        });
+        setContextualBanner(
+          "server",
+          "變更已送出，但讀取最新成績卡失敗，請按「重新整理」確認最新數字。",
+          placement,
+        );
       }
     } finally {
       setActionBusy(false);
@@ -363,6 +489,7 @@ export default function ScorecardWorkspace() {
   const handleResolveSuggestion = (
     suggestion: ScorecardSuggestion,
     action: SuggestionResolvePayload["action"],
+    placement: BannerPlacement,
   ) => {
     if (!scorecard) return;
     const payload: SuggestionResolvePayload = {
@@ -377,23 +504,31 @@ export default function ScorecardWorkspace() {
         : action === "reject"
           ? "已保留兩筆紀錄，不再提示"
           : "已還原該筆建議";
-    void runWriteAndRefresh(async () => {
-      if (isDemoMode && demoStoreRef.current) {
-        const demoRes = demoStoreRef.current.applySuggestionResolve(scorecard.round_id, payload);
-        return demoRes.ok
-          ? { kind: "ok", demoScorecard: demoRes.scorecard }
-          : { kind: "error", message: demoRes.message };
-      }
-      const res = await postSuggestionResolve({
-        payload,
-        fetchImpl: fetch,
-        timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
-      });
-      return res.kind === "ok" ? { kind: "ok" } : res;
-    }, label);
+    void runWriteAndRefresh(
+      async () => {
+        if (isDemoMode && demoStoreRef.current) {
+          const demoRes = demoStoreRef.current.applySuggestionResolve(scorecard.round_id, payload);
+          return demoRes.ok
+            ? { kind: "ok", demoScorecard: demoRes.scorecard }
+            : { kind: "error", message: demoRes.message };
+        }
+        const res = await postSuggestionResolve({
+          payload,
+          fetchImpl: fetch,
+          timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
+        });
+        return res.kind === "ok" ? { kind: "ok" } : res;
+      },
+      label,
+      placement,
+    );
   };
 
-  const handleHoleOverride = (eventId: number, payload: HoleOverridePayload) => {
+  const handleHoleOverride = (
+    eventId: number,
+    payload: HoleOverridePayload,
+    placement: BannerPlacement,
+  ) => {
     if (!scorecard) return;
     const label =
       payload.action === "reset"
@@ -401,99 +536,128 @@ export default function ScorecardWorkspace() {
         : payload.hole_number === 0
           ? "已設為不計入成績"
           : `已改為第 ${payload.hole_number} 洞`;
-    void runWriteAndRefresh(async () => {
-      if (isDemoMode && demoStoreRef.current) {
-        const demoRes = demoStoreRef.current.applyHoleOverride(scorecard.round_id, eventId, payload);
-        return demoRes.ok
-          ? { kind: "ok", demoScorecard: demoRes.scorecard }
-          : { kind: "error", message: demoRes.message };
-      }
-      const res = await postEventHoleOverride({
-        eventId,
-        payload,
-        fetchImpl: fetch,
-        timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
-      });
-      return res.kind === "ok" ? { kind: "ok" } : res;
-    }, label);
+    void runWriteAndRefresh(
+      async () => {
+        if (isDemoMode && demoStoreRef.current) {
+          const demoRes = demoStoreRef.current.applyHoleOverride(
+            scorecard.round_id,
+            eventId,
+            payload,
+          );
+          return demoRes.ok
+            ? { kind: "ok", demoScorecard: demoRes.scorecard }
+            : { kind: "error", message: demoRes.message };
+        }
+        const res = await postEventHoleOverride({
+          eventId,
+          payload,
+          fetchImpl: fetch,
+          timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
+        });
+        return res.kind === "ok" ? { kind: "ok" } : res;
+      },
+      label,
+      placement,
+    );
   };
 
   const handleHoleStrokeDeltaStep = (hole: ScorecardHole, deltaStep: number) => {
     if (!scorecard) return;
+    const placement: BannerPlacement = { area: "hole_strokes" };
     const calc = computeNextStrokeAdjustmentPayload(hole, deltaStep);
     if (!calc.ok) {
-      setActionBanner({ kind: "error", text: calc.reason });
+      setContextualBanner("error", calc.reason, placement);
       return;
     }
     const label =
       calc.payload.action === "reset"
         ? `第 ${hole.hole_number} 洞桿數已還原`
         : `第 ${hole.hole_number} 洞手動調整為 ${calc.nextDelta > 0 ? `+${calc.nextDelta}` : calc.nextDelta} 桿`;
-    void runWriteAndRefresh(async () => {
-      if (isDemoMode && demoStoreRef.current) {
-        const demoRes = demoStoreRef.current.applyHoleStrokes(
-          scorecard.round_id,
-          hole.hole_number,
-          calc.payload,
-        );
-        return demoRes.ok
-          ? { kind: "ok", demoScorecard: demoRes.scorecard }
-          : { kind: "error", message: demoRes.message };
-      }
-      const res = await postRoundHoleStrokes({
-        roundId: scorecard.round_id,
-        holeNumber: hole.hole_number,
-        payload: calc.payload,
-        fetchImpl: fetch,
-        timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
-      });
-      return res.kind === "ok" ? { kind: "ok" } : res;
-    }, label);
+    void runWriteAndRefresh(
+      async () => {
+        if (isDemoMode && demoStoreRef.current) {
+          const demoRes = demoStoreRef.current.applyHoleStrokes(
+            scorecard.round_id,
+            hole.hole_number,
+            calc.payload,
+          );
+          return demoRes.ok
+            ? { kind: "ok", demoScorecard: demoRes.scorecard }
+            : { kind: "error", message: demoRes.message };
+        }
+        const res = await postRoundHoleStrokes({
+          roundId: scorecard.round_id,
+          holeNumber: hole.hole_number,
+          payload: calc.payload,
+          fetchImpl: fetch,
+          timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
+        });
+        return res.kind === "ok" ? { kind: "ok" } : res;
+      },
+      label,
+      placement,
+    );
   };
 
   const handleHoleStrokeReset = (hole: ScorecardHole) => {
     if (!scorecard) return;
     const payload: HoleStrokesPayload = { action: "reset" };
-    void runWriteAndRefresh(async () => {
-      if (isDemoMode && demoStoreRef.current) {
-        const demoRes = demoStoreRef.current.applyHoleStrokes(
-          scorecard.round_id,
-          hole.hole_number,
+    void runWriteAndRefresh(
+      async () => {
+        if (isDemoMode && demoStoreRef.current) {
+          const demoRes = demoStoreRef.current.applyHoleStrokes(
+            scorecard.round_id,
+            hole.hole_number,
+            payload,
+          );
+          return demoRes.ok
+            ? { kind: "ok", demoScorecard: demoRes.scorecard }
+            : { kind: "error", message: demoRes.message };
+        }
+        const res = await postRoundHoleStrokes({
+          roundId: scorecard.round_id,
+          holeNumber: hole.hole_number,
           payload,
-        );
-        return demoRes.ok
-          ? { kind: "ok", demoScorecard: demoRes.scorecard }
-          : { kind: "error", message: demoRes.message };
-      }
-      const res = await postRoundHoleStrokes({
-        roundId: scorecard.round_id,
-        holeNumber: hole.hole_number,
-        payload,
-        fetchImpl: fetch,
-        timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
-      });
-      return res.kind === "ok" ? { kind: "ok" } : res;
-    }, `第 ${hole.hole_number} 洞手動調整已還原`);
+          fetchImpl: fetch,
+          timeoutMs: SCORECARD_WRITE_TIMEOUT_MS,
+        });
+        return res.kind === "ok" ? { kind: "ok" } : res;
+      },
+      `第 ${hole.hole_number} 洞手動調整已還原`,
+      { area: "hole_strokes" },
+    );
   };
 
-  const handleToggleEventVisibility = (ev: ScorecardEventItem, action: "hide" | "show") => {
+  const handleToggleEventVisibility = (
+    ev: ScorecardEventItem,
+    action: "hide" | "show",
+    placement: BannerPlacement,
+  ) => {
     if (!scorecard) return;
     const label = action === "hide" ? "已隱藏這筆感應" : "已還原顯示這筆感應";
-    void runWriteAndRefresh(async () => {
-      if (isDemoMode && demoStoreRef.current) {
-        const demoRes = demoStoreRef.current.applyEventVisibility(scorecard.round_id, ev.id, action);
-        return demoRes.ok
-          ? { kind: "ok", demoScorecard: demoRes.scorecard }
-          : { kind: "error", message: demoRes.message };
-      }
-      const res = await postEventAdjustment({
-        eventId: ev.id,
-        payload: { action },
-        fetchImpl: fetch,
-        timeoutMs: MAP_ADJUST_TIMEOUT_MS,
-      });
-      return res.kind === "ok" ? { kind: "ok" } : { kind: res.kind, message: res.message };
-    }, label);
+    void runWriteAndRefresh(
+      async () => {
+        if (isDemoMode && demoStoreRef.current) {
+          const demoRes = demoStoreRef.current.applyEventVisibility(
+            scorecard.round_id,
+            ev.id,
+            action,
+          );
+          return demoRes.ok
+            ? { kind: "ok", demoScorecard: demoRes.scorecard }
+            : { kind: "error", message: demoRes.message };
+        }
+        const res = await postEventAdjustment({
+          eventId: ev.id,
+          payload: { action },
+          fetchImpl: fetch,
+          timeoutMs: MAP_ADJUST_TIMEOUT_MS,
+        });
+        return res.kind === "ok" ? { kind: "ok" } : { kind: res.kind, message: res.message };
+      },
+      label,
+      placement,
+    );
   };
 
   const eventsById = useMemo(() => {
@@ -546,6 +710,45 @@ export default function ScorecardWorkspace() {
     setActiveView("hole");
     setActionBanner(null);
   };
+
+  const renderBannerBox = (banner: ActionBanner) => (
+    <div
+      key={banner.id}
+      role={banner.kind === "success" ? "status" : "alert"}
+      data-action-banner="true"
+      data-testid={`action-banner-${banner.kind}`}
+      className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold border ${
+        banner.kind === "success"
+          ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+          : banner.kind === "offline"
+            ? "bg-amber-50 border-amber-400 text-amber-950"
+            : "bg-red-50 border-red-300 text-red-900"
+      }`}
+    >
+      {banner.text}
+    </div>
+  );
+
+  // 判斷某個就地提示是否已被移除清單而需改顯示於清單內原位置
+  const holeShotPlacement =
+    actionBanner?.placement.area === "hole_shot" ? actionBanner.placement : null;
+  const holeShotBannerEventExists =
+    holeShotPlacement !== null &&
+    activeHoleEvents.some((ev) => ev.id === holeShotPlacement.eventId);
+  const holeShotFallbackSlot =
+    holeShotPlacement !== null && !holeShotBannerEventExists
+      ? Math.min(holeShotPlacement.fallbackIndex, activeHoleEvents.length)
+      : -1;
+
+  const unaccountedPlacement =
+    actionBanner?.placement.area === "unaccounted_item" ? actionBanner.placement : null;
+  const unaccountedBannerEventExists =
+    unaccountedPlacement !== null &&
+    unaccounted.all.some((ev) => ev.id === unaccountedPlacement.eventId);
+  const unaccountedFallbackSlot =
+    unaccountedPlacement !== null && !unaccountedBannerEventExists
+      ? Math.min(unaccountedPlacement.fallbackIndex, unaccounted.all.length)
+      : -1;
 
   return (
     <main className="min-h-screen bg-stone-100 text-stone-950 overflow-x-hidden">
@@ -634,21 +837,7 @@ export default function ScorecardWorkspace() {
           </div>
         )}
 
-        {actionBanner && (
-          <div
-            role={actionBanner.kind === "success" ? "status" : "alert"}
-            data-testid={`action-banner-${actionBanner.kind}`}
-            className={`rounded-2xl px-4 py-3 text-sm font-semibold border ${
-              actionBanner.kind === "success"
-                ? "bg-emerald-50 border-emerald-300 text-emerald-950"
-                : actionBanner.kind === "offline"
-                  ? "bg-amber-50 border-amber-400 text-amber-950"
-                  : "bg-red-50 border-red-300 text-red-900"
-            }`}
-          >
-            {actionBanner.text}
-          </div>
-        )}
+        {actionBanner && actionBanner.placement.area === "top" && renderBannerBox(actionBanner)}
 
         {authState === "loading" && (
           <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-700">
@@ -738,6 +927,61 @@ export default function ScorecardWorkspace() {
           </section>
         )}
 
+        {/* ==================== 視圖恢復卡：已登入但單場成績尚未載入或讀取失敗 ==================== */}
+        {authState === "authenticated" && activeView !== "list" && !scorecard && (
+          <section
+            role={loadingScorecard ? "status" : "alert"}
+            data-testid={
+              loadingScorecard ? "scorecard-loading-panel" : "scorecard-load-error-panel"
+            }
+            className="bg-white rounded-2xl p-5 shadow-sm border border-stone-200 space-y-4"
+          >
+            {loadingScorecard ? (
+              <>
+                <h2 className="text-lg font-bold text-stone-900">正在載入這場球局的成績卡…</h2>
+                <p className="text-sm text-stone-600">請稍候，正在從伺服器讀取最新成績。</p>
+                <button
+                  type="button"
+                  data-testid="scorecard-back-to-list-btn"
+                  onClick={handleReturnToList}
+                  className="min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
+                >
+                  球局清單
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 className="text-lg font-bold text-red-900">無法載入這場球局的成績卡</h2>
+                <p className="text-sm text-stone-700">
+                  {scorecardLoadError?.message ?? "請檢查網路狀態或稍後再試。"}
+                </p>
+                <div className="flex flex-wrap gap-2.5">
+                  {selectedRoundId && (
+                    <button
+                      type="button"
+                      data-testid="scorecard-retry-btn"
+                      onClick={() =>
+                        void loadRoundScorecard(selectedRoundId, { keepView: true })
+                      }
+                      className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
+                    >
+                      重新嘗試
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="scorecard-back-to-list-btn"
+                    onClick={handleReturnToList}
+                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-900 text-sm font-bold cursor-pointer"
+                  >
+                    球局清單
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
         {/* ==================== 視圖 1：球局清單 ==================== */}
         {authState === "authenticated" && activeView === "list" && (
           <section aria-label="球局清單" className="space-y-3" data-testid="rounds-list-view">
@@ -746,16 +990,31 @@ export default function ScorecardWorkspace() {
               <button
                 type="button"
                 onClick={() => void loadRoundsList()}
-                disabled={loadingScorecard}
-                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
+                disabled={loadingScorecard || openingRoundId !== null}
+                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 disabled:opacity-50 text-stone-800 text-sm font-bold cursor-pointer"
               >
                 重新整理
               </button>
             </div>
 
+            {openingRoundId !== null && (
+              <div
+                role="status"
+                data-testid="round-opening-status"
+                className="rounded-2xl bg-emerald-50 border border-emerald-300 px-4 py-3 text-sm font-bold text-emerald-950 flex items-center gap-2"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-3 h-3 rounded-full bg-emerald-600 animate-pulse"
+                />
+                <span>正在載入球局成績卡，請稍候…</span>
+              </div>
+            )}
+
             {roundsData && roundsData.unknown_time_event_count > 0 && (
               <div className="rounded-2xl bg-stone-200/80 px-4 py-3 text-xs text-stone-800">
-                另有 <strong>{roundsData.unknown_time_event_count}</strong> 筆沒有時間紀錄的感應，無法歸入球局。
+                另有 <strong>{roundsData.unknown_time_event_count}</strong>{" "}
+                筆沒有時間紀錄的感應，無法歸入球局。
               </div>
             )}
 
@@ -778,13 +1037,25 @@ export default function ScorecardWorkspace() {
                   const isTwoLoop = round.provisional_reasons.some(
                     (r) => r.code === "repeated_holes",
                   );
+                  const isOpeningThis = openingRoundId === round.round_id;
+                  const isDisabled = openingRoundId !== null;
                   return (
                     <li key={round.round_id}>
                       <button
                         type="button"
+                        disabled={isDisabled}
+                        aria-busy={isOpeningThis}
                         data-testid={`round-card-${round.round_id}`}
-                        onClick={() => void loadRoundScorecard(round.round_id)}
-                        className="w-full text-left bg-white hover:bg-emerald-50/40 active:bg-emerald-50 rounded-2xl p-4 border border-stone-200 shadow-sm space-y-2.5 cursor-pointer min-h-[44px]"
+                        onClick={() =>
+                          void loadRoundScorecard(round.round_id, { fromListClick: true })
+                        }
+                        className={`w-full text-left bg-white rounded-2xl p-4 border shadow-sm space-y-2.5 min-h-[44px] ${
+                          isOpeningThis
+                            ? "border-emerald-600 ring-2 ring-emerald-200 bg-emerald-50/40"
+                            : isDisabled
+                              ? "border-stone-200 opacity-60 cursor-not-allowed"
+                              : "border-stone-200 hover:bg-emerald-50/40 active:bg-emerald-50 cursor-pointer"
+                        }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 space-y-1">
@@ -802,17 +1073,28 @@ export default function ScorecardWorkspace() {
                           </div>
 
                           <div className="text-right shrink-0">
-                            <p className="text-2xl font-extrabold text-emerald-900 leading-none">
-                              {formatScoreCell(round.total_strokes)}
-                              {round.total_strokes !== null && (
-                                <span className="text-xs font-semibold text-stone-600 ml-0.5">
-                                  桿
-                                </span>
-                              )}
-                            </p>
-                            <p className="text-xs font-bold text-stone-600 mt-1">
-                              差 {formatToPar(round.to_par)}
-                            </p>
+                            {isOpeningThis ? (
+                              <span
+                                data-testid="round-card-loading-badge"
+                                className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-700 text-white text-xs font-extrabold"
+                              >
+                                載入中…
+                              </span>
+                            ) : (
+                              <>
+                                <p className="text-2xl font-extrabold text-emerald-900 leading-none">
+                                  {formatScoreCell(round.total_strokes)}
+                                  {round.total_strokes !== null && (
+                                    <span className="text-xs font-semibold text-stone-600 ml-0.5">
+                                      桿
+                                    </span>
+                                  )}
+                                </p>
+                                <p className="text-xs font-bold text-stone-600 mt-1">
+                                  差 {formatToPar(round.to_par)}
+                                </p>
+                              </>
+                            )}
                           </div>
                         </div>
 
@@ -864,10 +1146,7 @@ export default function ScorecardWorkspace() {
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setActiveView("list");
-                  setActionBanner(null);
-                }}
+                onClick={handleReturnToList}
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
               >
                 ← 球局清單
@@ -945,13 +1224,14 @@ export default function ScorecardWorkspace() {
               >
                 <p className="text-base font-extrabold">這是兩圈加總</p>
                 <p className="text-sm">
-                  這場球局有球洞重複打到多圈（例如 9 洞球場連打兩圈），目前成績卡顯示的是兩圈加總桿數，本系統不會自動拆成兩張成績卡。
+                  這場球局有球洞重複打到多圈（例如 9
+                  洞球場連打兩圈），目前成績卡顯示的是兩圈加總桿數，本系統不會自動拆成兩張成績卡。
                 </p>
               </div>
             )}
 
             {/* ① 「待確認」放最上面，一次處理一筆 */}
-            {firstPending && firstPendingPrompt && (
+            {firstPending && firstPendingPrompt ? (
               <section
                 aria-label="待確認建議"
                 data-testid="pending-suggestion-card"
@@ -978,7 +1258,11 @@ export default function ScorecardWorkspace() {
                     type="button"
                     disabled={actionBusy}
                     data-testid="suggestion-accept-btn"
-                    onClick={() => handleResolveSuggestion(firstPending, "accept")}
+                    onClick={() =>
+                      handleResolveSuggestion(firstPending, "accept", {
+                        area: "pending_suggestion",
+                      })
+                    }
                     className="w-full min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
                   >
                     {firstPendingPrompt.acceptLabel}
@@ -987,17 +1271,29 @@ export default function ScorecardWorkspace() {
                     type="button"
                     disabled={actionBusy}
                     data-testid="suggestion-reject-btn"
-                    onClick={() => handleResolveSuggestion(firstPending, "reject")}
+                    onClick={() =>
+                      handleResolveSuggestion(firstPending, "reject", {
+                        area: "pending_suggestion",
+                      })
+                    }
                     className="w-full min-h-[44px] px-4 rounded-xl bg-white border border-stone-400 hover:bg-stone-100 disabled:opacity-60 text-stone-900 text-sm font-bold cursor-pointer"
                   >
                     {firstPendingPrompt.rejectLabel}
                   </button>
                 </div>
+
+                {actionBanner &&
+                  actionBanner.placement.area === "pending_suggestion" &&
+                  renderBannerBox(actionBanner)}
               </section>
+            ) : (
+              actionBanner &&
+              actionBanner.placement.area === "pending_suggestion" &&
+              renderBannerBox(actionBanner)
             )}
 
             {/* 已處理建議（可查看與還原） */}
-            {scorecard.resolved_suggestions.length > 0 && (
+            {scorecard.resolved_suggestions.length > 0 ? (
               <section className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
                 <button
                   type="button"
@@ -1005,9 +1301,14 @@ export default function ScorecardWorkspace() {
                   onClick={() => setShowResolvedSuggestions((v) => !v)}
                   className="w-full min-h-[44px] px-4 py-3 flex items-center justify-between text-sm font-bold text-stone-800 cursor-pointer"
                 >
-                  <span>已處理建議（{scorecard.resolved_suggestions.length} 筆，可查看與還原）</span>
+                  <span>
+                    已處理建議（{scorecard.resolved_suggestions.length} 筆，可查看與還原）
+                  </span>
                   <span>{showResolvedSuggestions ? "收起 ▲" : "展開 ▼"}</span>
                 </button>
+                {actionBanner && actionBanner.placement.area === "resolved_suggestion" && (
+                  <div className="px-3.5 pb-3">{renderBannerBox(actionBanner)}</div>
+                )}
                 {showResolvedSuggestions && (
                   <ul className="divide-y divide-stone-200 border-t border-stone-200">
                     {scorecard.resolved_suggestions.map((item) => {
@@ -1037,7 +1338,11 @@ export default function ScorecardWorkspace() {
                           <button
                             type="button"
                             disabled={actionBusy}
-                            onClick={() => handleResolveSuggestion(item, "reset")}
+                            onClick={() =>
+                              handleResolveSuggestion(item, "reset", {
+                                area: "resolved_suggestion",
+                              })
+                            }
                             className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
                           >
                             還原為待確認
@@ -1048,6 +1353,10 @@ export default function ScorecardWorkspace() {
                   </ul>
                 )}
               </section>
+            ) : (
+              actionBanner &&
+              actionBanner.placement.area === "resolved_suggestion" &&
+              renderBannerBox(actionBanner)
             )}
 
             {/* ② 暫定原因白話列表 */}
@@ -1057,9 +1366,7 @@ export default function ScorecardWorkspace() {
                 data-testid="provisional-reasons-card"
                 className="rounded-2xl bg-amber-50/70 border border-amber-300 p-4 space-y-2"
               >
-                <h3 className="text-sm font-extrabold text-amber-950">
-                  為什麼標示「暫定」？
-                </h3>
+                <h3 className="text-sm font-extrabold text-amber-950">為什麼標示「暫定」？</h3>
                 <ul className="list-disc pl-5 space-y-1.5 text-sm text-amber-950">
                   {scorecard.provisional_reasons.map((reason) => (
                     <li key={reason.code}>
@@ -1089,8 +1396,8 @@ export default function ScorecardWorkspace() {
                   有 {unaccounted.all.length} 筆未計入
                 </p>
                 <p className="text-xs text-stone-600">
-                  不確定 {unaccounted.uncertain.length} 筆 · 洞外 {unaccounted.offCourse.length} 筆 ·
-                  未綁定 {unaccounted.unbound.length} 筆
+                  不確定 {unaccounted.uncertain.length} 筆 · 洞外 {unaccounted.offCourse.length} 筆
+                  · 未綁定 {unaccounted.unbound.length} 筆
                   {hiddenEvents.length > 0 ? ` · 已隱藏 ${hiddenEvents.length} 筆` : ""}
                 </p>
               </div>
@@ -1113,7 +1420,9 @@ export default function ScorecardWorkspace() {
               className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden"
             >
               <div className="px-4 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-stone-900">成績卡（點擊任一洞查看地圖與加減桿）</h3>
+                <h3 className="text-sm font-bold text-stone-900">
+                  成績卡（點擊任一洞查看地圖與加減桿）
+                </h3>
               </div>
 
               <table className="w-full table-fixed text-center border-collapse text-sm">
@@ -1302,7 +1611,10 @@ export default function ScorecardWorkspace() {
             <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xl font-extrabold text-stone-950">
+                  <h2
+                    data-testid="hole-detail-heading"
+                    className="text-xl font-extrabold text-stone-950"
+                  >
                     第 {activeHole.hole_number} 洞
                   </h2>
                   <p className="text-xs text-stone-600">
@@ -1366,6 +1678,10 @@ export default function ScorecardWorkspace() {
                   )}
                 </div>
               </div>
+
+              {actionBanner &&
+                actionBanner.placement.area === "hole_strokes" &&
+                renderBannerBox(actionBanner)}
             </div>
 
             {/* 單洞地圖 */}
@@ -1380,107 +1696,161 @@ export default function ScorecardWorkspace() {
             {/* 該洞每一桿明細 */}
             <section className="space-y-2.5">
               <h3 className="text-base font-bold text-stone-900">
-                本洞每一桿（{activeHoleEvents.length} 筆）
+                本洞每一桿（{activeHoleEvents.length} 筆，點標題可於圖上標出）
               </h3>
               {activeHoleEvents.length === 0 ? (
-                <div className="bg-white rounded-2xl p-4 border border-stone-200 text-sm text-stone-600">
-                  這一洞目前沒有感應紀錄（顯示為「—」）。如果是整洞漏刷，可使用上方「+1」手動補記桿數。
+                <div className="space-y-2.5">
+                  {actionBanner &&
+                    actionBanner.placement.area === "hole_shot" &&
+                    renderBannerBox(actionBanner)}
+                  <div className="bg-white rounded-2xl p-4 border border-stone-200 text-sm text-stone-600">
+                    這一洞目前沒有感應紀錄（顯示為「—」）。如果是整洞漏刷，可使用上方「+1」手動補記桿數。
+                  </div>
                 </div>
               ) : (
                 <ul className="space-y-2.5">
-                  {activeHoleEvents.map((ev, idx) => (
-                    <li
-                      key={ev.id}
-                      data-testid={`shot-item-${ev.id}`}
-                      className={`bg-white rounded-2xl p-3.5 border space-y-2.5 ${
-                        selectedEventId === ev.id
-                          ? "border-emerald-600 ring-2 ring-emerald-200"
-                          : "border-stone-200"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-extrabold text-stone-950">
-                            #{idx + 1} · {getShotDisplayName(ev)}
-                          </p>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            {formatTaipeiTime(ev.utc_time)} ·{" "}
-                            {ev.is_hole_overridden
-                              ? "已手動指定洞號"
-                              : ev.inferred_without_location
-                                ? "無定位依前後推估"
-                                : "自動分洞"}
-                            {!ev.counts_as_stroke && " · 目前不計桿"}
-                          </p>
-                        </div>
-                        {ev.tag_kind === "penalty" && (
-                          <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-900 text-xs font-bold">
-                            罰桿 +1
-                          </span>
+                  {activeHoleEvents.map((ev, idx) => {
+                    const isSelected = selectedEventId === ev.id;
+                    const showInlineBanner =
+                      actionBanner?.placement.area === "hole_shot" &&
+                      actionBanner.placement.eventId === ev.id;
+                    return (
+                      <Fragment key={ev.id}>
+                        {holeShotFallbackSlot === idx && actionBanner && (
+                          <li>{renderBannerBox(actionBanner)}</li>
                         )}
-                        {ev.tag_kind === null && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-xs font-bold">
-                            未綁定
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
-                          <span>改洞號</span>
-                          <select
-                            aria-label={`變更第 ${idx + 1} 筆的洞號`}
-                            disabled={actionBusy}
-                            value={ev.effective_hole ?? ""}
-                            onChange={(e) => {
-                              const val = Number.parseInt(e.target.value, 10);
-                              if (Number.isInteger(val) && val >= 1 && val <= 18) {
-                                handleHoleOverride(ev.id, { action: "set", hole_number: val });
-                              }
-                            }}
-                            className="min-h-[44px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
-                          >
-                            {ALL_HOLE_OPTIONS.map((num) => (
-                              <option key={num} value={num}>
-                                第 {num} 洞
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() =>
-                            handleHoleOverride(ev.id, { action: "set", hole_number: 0 })
-                          }
-                          className="min-h-[44px] px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
+                        <li
+                          data-testid={`shot-item-${ev.id}`}
+                          data-selected={isSelected ? "true" : "false"}
+                          className={`bg-white rounded-2xl p-3.5 border space-y-2.5 ${
+                            isSelected
+                              ? "border-amber-500 ring-2 ring-amber-200 bg-amber-50/30"
+                              : "border-stone-200"
+                          }`}
                         >
-                          設為不計
-                        </button>
-
-                        {ev.is_hole_overridden && (
                           <button
                             type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleHoleOverride(ev.id, { action: "reset" })}
-                            className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
+                            data-testid={`shot-select-btn-${ev.id}`}
+                            onClick={() => setSelectedEventId(ev.id)}
+                            className="w-full min-h-[44px] text-left flex items-start justify-between gap-2 cursor-pointer"
                           >
-                            還原洞號
+                            <div>
+                              <p className="text-sm font-extrabold text-stone-950">
+                                #{idx + 1} · {getShotDisplayName(ev)}
+                              </p>
+                              <p className="text-xs text-stone-500 mt-0.5">
+                                {formatTaipeiTime(ev.utc_time)} ·{" "}
+                                {ev.is_hole_overridden
+                                  ? "已手動指定洞號"
+                                  : ev.inferred_without_location
+                                    ? "無定位依前後推估"
+                                    : "自動分洞"}
+                                {!ev.counts_as_stroke && " · 目前不計桿"}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                              {isSelected && (
+                                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold">
+                                  圖上已標出
+                                </span>
+                              )}
+                              {ev.tag_kind === "penalty" && (
+                                <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-900 text-xs font-bold">
+                                  罰桿 +1
+                                </span>
+                              )}
+                              {ev.tag_kind === null && (
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-xs font-bold">
+                                  未綁定
+                                </span>
+                              )}
+                            </div>
                           </button>
-                        )}
 
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() => handleToggleEventVisibility(ev, "hide")}
-                          className="min-h-[44px] px-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 text-xs font-semibold cursor-pointer"
-                        >
-                          隱藏此筆
-                        </button>
-                      </div>
-                    </li>
-                  ))}
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+                              <span>改洞號</span>
+                              <select
+                                aria-label={`變更第 ${idx + 1} 筆的洞號`}
+                                disabled={actionBusy}
+                                value={ev.effective_hole ?? ""}
+                                onChange={(e) => {
+                                  const val = Number.parseInt(e.target.value, 10);
+                                  if (Number.isInteger(val) && val >= 1 && val <= 18) {
+                                    handleHoleOverride(
+                                      ev.id,
+                                      { action: "set", hole_number: val },
+                                      { area: "hole_shot", eventId: ev.id, fallbackIndex: idx },
+                                    );
+                                  }
+                                }}
+                                className="min-h-[44px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
+                              >
+                                {ALL_HOLE_OPTIONS.map((num) => (
+                                  <option key={num} value={num}>
+                                    第 {num} 洞
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <button
+                              type="button"
+                              disabled={actionBusy}
+                              data-testid={`shot-exclude-btn-${ev.id}`}
+                              onClick={() =>
+                                handleHoleOverride(
+                                  ev.id,
+                                  { action: "set", hole_number: 0 },
+                                  { area: "hole_shot", eventId: ev.id, fallbackIndex: idx },
+                                )
+                              }
+                              className="min-h-[44px] px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
+                            >
+                              設為不計
+                            </button>
+
+                            {ev.is_hole_overridden && (
+                              <button
+                                type="button"
+                                disabled={actionBusy}
+                                onClick={() =>
+                                  handleHoleOverride(
+                                    ev.id,
+                                    { action: "reset" },
+                                    { area: "hole_shot", eventId: ev.id, fallbackIndex: idx },
+                                  )
+                                }
+                                className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
+                              >
+                                還原洞號
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              disabled={actionBusy}
+                              onClick={() =>
+                                handleToggleEventVisibility(ev, "hide", {
+                                  area: "hole_shot",
+                                  eventId: ev.id,
+                                  fallbackIndex: idx,
+                                })
+                              }
+                              className="min-h-[44px] px-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 text-xs font-semibold cursor-pointer"
+                            >
+                              隱藏此筆
+                            </button>
+                          </div>
+
+                          {showInlineBanner && actionBanner && renderBannerBox(actionBanner)}
+                        </li>
+                      </Fragment>
+                    );
+                  })}
+                  {holeShotFallbackSlot === activeHoleEvents.length && actionBanner && (
+                    <li>{renderBannerBox(actionBanner)}</li>
+                  )}
                 </ul>
               )}
             </section>
@@ -1511,107 +1881,150 @@ export default function ScorecardWorkspace() {
             </div>
 
             {unaccounted.all.length === 0 ? (
-              <div className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700">
-                目前沒有未計入的感應紀錄。
+              <div className="space-y-2.5">
+                {actionBanner &&
+                  actionBanner.placement.area === "unaccounted_item" &&
+                  renderBannerBox(actionBanner)}
+                <div className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700">
+                  目前沒有未計入的感應紀錄。
+                </div>
               </div>
             ) : (
               <ul className="space-y-2.5">
-                {unaccounted.all.map((ev) => {
+                {unaccounted.all.map((ev, idx) => {
                   const statusLabel =
                     ev.effective_hole === null
                       ? "不確定洞號"
                       : ev.effective_hole === 0
                         ? "洞外／設為不計"
                         : "未綁定貼紙（不計桿）";
+                  const showInlineBanner =
+                    actionBanner?.placement.area === "unaccounted_item" &&
+                    actionBanner.placement.eventId === ev.id;
                   return (
-                    <li
-                      key={ev.id}
-                      data-testid={`unaccounted-item-${ev.id}`}
-                      className="bg-white rounded-2xl p-4 border border-stone-200 space-y-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-extrabold text-stone-950">
-                            {getShotDisplayName(ev)}
-                          </p>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            {formatTaipeiTime(ev.utc_time)} · {statusLabel}
-                          </p>
+                    <Fragment key={ev.id}>
+                      {unaccountedFallbackSlot === idx && actionBanner && (
+                        <li>{renderBannerBox(actionBanner)}</li>
+                      )}
+                      <li
+                        data-testid={`unaccounted-item-${ev.id}`}
+                        className="bg-white rounded-2xl p-4 border border-stone-200 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-extrabold text-stone-950">
+                              {getShotDisplayName(ev)}
+                            </p>
+                            <p className="text-xs text-stone-500 mt-0.5">
+                              {formatTaipeiTime(ev.utc_time)} · {statusLabel}
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 text-xs font-bold shrink-0">
+                            {statusLabel}
+                          </span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 text-xs font-bold shrink-0">
-                          {statusLabel}
-                        </span>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
-                          <span>指定洞號</span>
-                          <select
-                            aria-label={`為 ${getShotDisplayName(ev)} 指定洞號`}
-                            disabled={actionBusy}
-                            value={
-                              ev.effective_hole !== null && ev.effective_hole >= 1
-                                ? String(ev.effective_hole)
-                                : ""
-                            }
-                            onChange={(e) => {
-                              const val = Number.parseInt(e.target.value, 10);
-                              if (Number.isInteger(val) && val >= 1 && val <= 18) {
-                                handleHoleOverride(ev.id, { action: "set", hole_number: val });
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+                            <span>指定洞號</span>
+                            <select
+                              aria-label={`為 ${getShotDisplayName(ev)} 指定洞號`}
+                              disabled={actionBusy}
+                              value={
+                                ev.effective_hole !== null && ev.effective_hole >= 1
+                                  ? String(ev.effective_hole)
+                                  : ""
                               }
-                            }}
-                            className="min-h-[44px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
-                          >
-                            <option value="">請選擇洞號…</option>
-                            {ALL_HOLE_OPTIONS.map((num) => (
-                              <option key={num} value={num}>
-                                第 {num} 洞
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                              onChange={(e) => {
+                                const val = Number.parseInt(e.target.value, 10);
+                                if (Number.isInteger(val) && val >= 1 && val <= 18) {
+                                  handleHoleOverride(
+                                    ev.id,
+                                    { action: "set", hole_number: val },
+                                    {
+                                      area: "unaccounted_item",
+                                      eventId: ev.id,
+                                      fallbackIndex: idx,
+                                    },
+                                  );
+                                }
+                              }}
+                              className="min-h-[44px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
+                            >
+                              <option value="">請選擇洞號…</option>
+                              {ALL_HOLE_OPTIONS.map((num) => (
+                                <option key={num} value={num}>
+                                  第 {num} 洞
+                                </option>
+                              ))}
+                            </select>
+                          </label>
 
-                        {ev.effective_hole !== 0 && (
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() =>
-                              handleHoleOverride(ev.id, { action: "set", hole_number: 0 })
-                            }
-                            className="min-h-[44px] px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
-                          >
-                            設為不計
-                          </button>
-                        )}
+                          {ev.effective_hole !== 0 && (
+                            <button
+                              type="button"
+                              disabled={actionBusy}
+                              onClick={() =>
+                                handleHoleOverride(
+                                  ev.id,
+                                  { action: "set", hole_number: 0 },
+                                  {
+                                    area: "unaccounted_item",
+                                    eventId: ev.id,
+                                    fallbackIndex: idx,
+                                  },
+                                )
+                              }
+                              className="min-h-[44px] px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
+                            >
+                              設為不計
+                            </button>
+                          )}
 
-                        {ev.is_hole_overridden && (
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleHoleOverride(ev.id, { action: "reset" })}
-                            className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
-                          >
-                            還原自動分洞
-                          </button>
-                        )}
+                          {ev.is_hole_overridden && (
+                            <button
+                              type="button"
+                              disabled={actionBusy}
+                              onClick={() =>
+                                handleHoleOverride(
+                                  ev.id,
+                                  { action: "reset" },
+                                  {
+                                    area: "unaccounted_item",
+                                    eventId: ev.id,
+                                    fallbackIndex: idx,
+                                  },
+                                )
+                              }
+                              className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
+                            >
+                              還原自動分洞
+                            </button>
+                          )}
 
-                        {ev.tag_kind === null && (
-                          <Link
-                            href={`/clubs?tag=${encodeURIComponent(ev.tag_uid)}`}
-                            className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-700 text-white text-xs font-bold"
-                          >
-                            前往綁定球桿
-                          </Link>
-                        )}
-                      </div>
-                    </li>
+                          {ev.tag_kind === null && (
+                            <Link
+                              href={`/clubs?tag=${encodeURIComponent(ev.tag_uid)}`}
+                              className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-700 text-white text-xs font-bold"
+                            >
+                              前往綁定球桿
+                            </Link>
+                          )}
+                        </div>
+
+                        {showInlineBanner && actionBanner && renderBannerBox(actionBanner)}
+                      </li>
+                    </Fragment>
                   );
                 })}
+                {unaccountedFallbackSlot === unaccounted.all.length && actionBanner && (
+                  <li>{renderBannerBox(actionBanner)}</li>
+                )}
               </ul>
             )}
 
             {/* 已隱藏紀錄（可還原顯示） */}
-            {hiddenEvents.length > 0 && (
+            {hiddenEvents.length > 0 ? (
               <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
                 <button
                   type="button"
@@ -1621,6 +2034,9 @@ export default function ScorecardWorkspace() {
                   <span>已隱藏感應（{hiddenEvents.length} 筆，可還原顯示）</span>
                   <span>{showHiddenEvents ? "收起 ▲" : "展開 ▼"}</span>
                 </button>
+                {actionBanner && actionBanner.placement.area === "hidden_item" && (
+                  <div className="px-3.5 pb-3">{renderBannerBox(actionBanner)}</div>
+                )}
                 {showHiddenEvents && (
                   <ul className="divide-y divide-stone-200 border-t border-stone-200">
                     {hiddenEvents.map((ev) => (
@@ -1639,7 +2055,12 @@ export default function ScorecardWorkspace() {
                         <button
                           type="button"
                           disabled={actionBusy}
-                          onClick={() => handleToggleEventVisibility(ev, "show")}
+                          onClick={() =>
+                            handleToggleEventVisibility(ev, "show", {
+                              area: "hidden_item",
+                              eventId: ev.id,
+                            })
+                          }
                           className="min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                         >
                           還原顯示
@@ -1649,6 +2070,10 @@ export default function ScorecardWorkspace() {
                   </ul>
                 )}
               </div>
+            ) : (
+              actionBanner &&
+              actionBanner.placement.area === "hidden_item" &&
+              renderBannerBox(actionBanner)
             )}
           </section>
         )}

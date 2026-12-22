@@ -198,16 +198,17 @@ echo "PID=$! LOG=/tmp/deploy-step5-${TS}.log"
 cd /opt/apps/golf-tracker
 
 # 5.1 先在容器內只檢查格式、不寫入資料庫（不動正式資料）
-docker compose exec -T backend python import_courses.py --check-only - < /dev/null || true
 docker cp /tmp/yangsheng_course.json golf-tracker-backend-1:/tmp/course_import.json
 docker compose exec -T backend python import_courses.py --check-only /tmp/course_import.json
 
 # 5.2 驗證通過後正式匯入（★ 追加寫入 course_revisions；相同內容重跑會顯示 IMPORT_UNCHANGED 不重複新增）
 docker compose exec -T backend python import_courses.py /tmp/course_import.json
 
-# 5.3 清除容器與主機上的暫存球場檔
-docker compose exec -T backend rm -f /tmp/course_import.json
+# 5.3 以 root 身分清除容器內由 docker cp 複製的暫存球場檔，並明確確認已不存在
+docker compose exec -T -u 0 backend rm -f /tmp/course_import.json
+docker compose exec -T backend test ! -e /tmp/course_import.json
 rm -f /tmp/yangsheng_course.json
+test ! -e /tmp/yangsheng_course.json
 
 # 5.4 只讀核對匯入筆數（不印出 course_json 座標）
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d golf -c \

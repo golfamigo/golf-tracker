@@ -211,4 +211,24 @@ test("Step 5: scorecard-logic formatting, stroke target delta guard, plain-langu
   assert.equal(proj.routePoints.length, h1.route.length);
   assert.equal(proj.greenPoints.length, h1.greens.length);
   assert.equal(proj.shotPoints.length, h1Evs.length);
+
+  // 第 4 洞有重疊的雙罰桿（#2, #3）＋ 7 鐵（#4）與近距離兩推（#5, #6）：錯開後任兩桿皆不重疊
+  const h4 = sc1.holes.find((x) => x.hole_number === 4);
+  const h4Evs = sc1.events.filter((e) => !e.is_hidden && e.effective_hole === 4);
+  const proj4 = computeHoleSvgProjection(h4, h4Evs, 320, 220, 28);
+  assert.ok(proj4);
+  assert.equal(proj4.shotPoints.length, 6);
+  assert.ok(proj4.clusters.length >= 2, "hole 4 must detect both fairway and green overlap clusters");
+  for (let i = 0; i < proj4.shotPoints.length; i += 1) {
+    for (let j = i + 1; j < proj4.shotPoints.length; j += 1) {
+      const d = Math.hypot(
+        proj4.shotPoints[i].x - proj4.shotPoints[j].x,
+        proj4.shotPoints[i].y - proj4.shotPoints[j].y,
+      );
+      assert.ok(
+        d >= 20,
+        `shots #${proj4.shotPoints[i].order} and #${proj4.shotPoints[j].order} overlap (dist=${d.toFixed(1)}px)`,
+      );
+    }
+  }
 });
