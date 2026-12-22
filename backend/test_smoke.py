@@ -274,7 +274,7 @@ def test_club_catalog_contract_and_backend_copy():
 
 def test_web_api_contract():
     web = _load_shared_json("web_api_contract.json")
-    assert web["version"] == "1.2"
+    assert web["version"] == "1.3"
     assert web["cache_control"] == "no-store"
     assert web["cookie"]["ttl_days"] == 90
     assert web["cookie"]["max_age_seconds"] == 7776000
@@ -493,6 +493,457 @@ def test_web_api_contract():
             changed=True,
         )
     )
+
+    # 第 5 步成績卡合約（v1.3）驗證
+    assert "scorecard_rules" in web
+    rules = web["scorecard_rules"]
+    assert "401" in rules["compatibility"]
+    assert "© OpenStreetMap 貢獻者" in rules["attribution"]
+    # 確認 PR #20 審核退件 4 項關鍵規則均明確載明於合約
+    assert "Last-Write-Wins" in rules["backfill_stability"]
+    assert "changed=false" in rules["scoring_formula"]
+    assert "min(80.0, 0.35 * route_length_m)" in rules["suggestions"]
+    assert "round-wide chronological order" in rules["suggestions"]
+    assert "resolved_suggestions is always generated directly from persisted suggestion_resolutions" in rules["suggestions"]
+    assert "effective status is 'rejected'" in rules["suggestions"]
+    assert "repeated_holes" in rules["provisional_status"]
+
+    rounds_list_res = Validator(endpoints["rounds_list"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    scorecard_res = Validator(endpoints["round_scorecard"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    hole_ov_req = Validator(endpoints["event_hole_override"]["request"], format_checker=Validator.FORMAT_CHECKER)
+    hole_ov_res = Validator(endpoints["event_hole_override"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    strokes_req = Validator(endpoints["round_hole_strokes"]["request"], format_checker=Validator.FORMAT_CHECKER)
+    strokes_res = Validator(endpoints["round_hole_strokes"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+    sugg_req = Validator(endpoints["suggestion_resolve"]["request"], format_checker=Validator.FORMAT_CHECKER)
+    sugg_res = Validator(endpoints["suggestion_resolve"]["response_200"], format_checker=Validator.FORMAT_CHECKER)
+
+    for schema in (
+        endpoints["rounds_list"]["response_200"],
+        endpoints["round_scorecard"]["response_200"],
+        endpoints["event_hole_override"]["request"],
+        endpoints["event_hole_override"]["response_200"],
+        endpoints["round_hole_strokes"]["request"],
+        endpoints["round_hole_strokes"]["response_200"],
+        endpoints["suggestion_resolve"]["request"],
+        endpoints["suggestion_resolve"]["response_200"],
+    ):
+        Validator.check_schema(schema)
+
+    for ep_name in (
+        "rounds_list",
+        "round_scorecard",
+        "event_hole_override",
+        "round_hole_strokes",
+        "suggestion_resolve",
+    ):
+        assert "hardware API keys" in endpoints[ep_name]["auth"]
+        assert "401" in endpoints[ep_name]["errors"]
+
+    sample_reason = dict(
+        code="missing_holes",
+        label="缺少 17 洞紀錄",
+        count=17,
+        holes=list(range(2, 19)),
+        event_ids=[],
+        tag_uids=[],
+    )
+    rounds_list_res.validate(
+        dict(
+            timezone="Asia/Taipei",
+            session_gap_seconds=10800,
+            unknown_time_event_count=0,
+            rounds=[
+                dict(
+                    round_id="e10",
+                    started_at="2026-12-22T01:00:00Z",
+                    ended_at="2026-12-22T05:10:00Z",
+                    local_date="2026-12-22",
+                    spans_multiple_days=False,
+                    course_id="demo-fictional-18",
+                    course_name="示範虛構高爾夫球場（測試與示範用）",
+                    course_status="matched",
+                    course_message=None,
+                    course_hole_count=18,
+                    holes_played=1,
+                    total_strokes=4,
+                    total_putts=2,
+                    total_penalties=0,
+                    played_par=4,
+                    to_par=0,
+                    event_count=4,
+                    visible_event_count=4,
+                    pending_count=0,
+                    is_provisional=True,
+                    provisional_reasons=[sample_reason],
+                ),
+                dict(
+                    round_id="e50",
+                    started_at="2026-12-22T14:30:00Z",
+                    ended_at="2026-12-22T18:10:00Z",
+                    local_date="2026-12-22",
+                    spans_multiple_days=True,
+                    course_id=None,
+                    course_name=None,
+                    course_status="unknown_course",
+                    course_message="沒有這座球場的資料",
+                    course_hole_count=None,
+                    holes_played=0,
+                    total_strokes=None,
+                    total_putts=None,
+                    total_penalties=None,
+                    played_par=None,
+                    to_par=None,
+                    event_count=3,
+                    visible_event_count=3,
+                    pending_count=3,
+                    is_provisional=True,
+                    provisional_reasons=[
+                        dict(
+                            code="unknown_course",
+                            label="沒有這座球場的資料",
+                            count=1,
+                            holes=[],
+                            event_ids=[],
+                            tag_uids=[],
+                        ),
+                        dict(
+                            code="repeated_holes",
+                            label="同一場中有 9 洞重複擊球，桿數為多輪累加",
+                            count=9,
+                            holes=list(range(1, 10)),
+                            event_ids=[],
+                            tag_uids=[],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
+    assert not rounds_list_res.is_valid(
+        dict(timezone="Asia/Taipei", session_gap_seconds=10800, unknown_time_event_count=0, rounds=[], extra=1)
+    )
+
+    sample_totals = dict(
+        holes_played=1,
+        strokes=4,
+        putts=2,
+        penalties=0,
+        course_par=36,
+        played_par=4,
+        to_par=0,
+    )
+    empty_totals = dict(
+        holes_played=0,
+        strokes=None,
+        putts=None,
+        penalties=None,
+        course_par=36,
+        played_par=None,
+        to_par=None,
+    )
+    scorecard_res.validate(
+        dict(
+            round_id="e10",
+            timezone="Asia/Taipei",
+            session_gap_seconds=10800,
+            started_at="2026-12-22T01:00:00Z",
+            ended_at="2026-12-22T01:15:00Z",
+            local_date="2026-12-22",
+            spans_multiple_days=False,
+            course=dict(
+                course_id="demo-fictional-18",
+                name="示範虛構高爾夫球場（測試與示範用）",
+                hole_count=18,
+                source="虛構幾何資料",
+                attribution="© OpenStreetMap 貢獻者",
+                confidence="high",
+            ),
+            course_status="matched",
+            course_message=None,
+            is_provisional=True,
+            provisional_reasons=[sample_reason],
+            summary=dict(front9=sample_totals, back9=empty_totals, total={**sample_totals, "course_par": 72}),
+            holes=[
+                dict(
+                    hole_number=1,
+                    par=4,
+                    route=[[0.0, -0.0004], [0.0032, -0.0004]],
+                    greens=[dict(label="left", lat=0.00325, lon=-0.00058)],
+                    has_record=True,
+                    strokes=4,
+                    club_strokes=4,
+                    penalty_strokes=0,
+                    putts=2,
+                    manual_delta=0,
+                    has_manual_adjustment=False,
+                    to_par=0,
+                    event_ids=[10],
+                ),
+                dict(
+                    hole_number=2,
+                    par=5,
+                    route=[[0.0036, -0.0006], [0.0036, -0.0048]],
+                    greens=[dict(label="single", lat=0.0036, lon=-0.0048)],
+                    has_record=False,
+                    strokes=None,
+                    club_strokes=0,
+                    penalty_strokes=0,
+                    putts=None,
+                    manual_delta=0,
+                    has_manual_adjustment=False,
+                    to_par=None,
+                    event_ids=[],
+                ),
+            ],
+            events=[
+                {
+                    **sample_map_event,
+                    "club_code": "1W",
+                    "auto_hole": 1,
+                    "auto_status": "assigned",
+                    "auto_confidence": 0.995,
+                    "inferred_without_location": False,
+                    "drift_guarded": False,
+                    "manual_hole": None,
+                    "is_hole_overridden": False,
+                    "effective_hole": 1,
+                    "counts_as_stroke": True,
+                    "hole_override_updated_at": None,
+                }
+            ],
+            pending_suggestions=[
+                dict(
+                    suggestion_type="club_switch",
+                    target_event_id=10,
+                    paired_event_id=11,
+                    hole_number=1,
+                    status="pending",
+                    distance_m=3.2,
+                    time_diff_seconds=25,
+                    reason="2 分鐘內於相近位置換桿（1 號木 → 3 號木）",
+                    updated_at=None,
+                )
+            ],
+            resolved_suggestions=[
+                dict(
+                    suggestion_type="provisional_merge",
+                    target_event_id=21,
+                    paired_event_id=20,
+                    hole_number=1,
+                    status="rejected",
+                    distance_m=1.8,
+                    time_diff_seconds=45,
+                    reason="疑似開球暫定球（1 號木連刷兩次，已於地圖頁還原顯示視為保留）",
+                    updated_at="2026-12-22T02:10:00Z",
+                )
+            ],
+            unbound_tags=[],
+        )
+    )
+
+    # 確認 scorecard 亦接受 repeated_holes 暫定原因
+    scorecard_res.validate(
+        dict(
+            round_id="e10",
+            timezone="Asia/Taipei",
+            session_gap_seconds=10800,
+            started_at="2026-12-22T01:00:00Z",
+            ended_at="2026-12-22T04:30:00Z",
+            local_date="2026-12-22",
+            spans_multiple_days=False,
+            course=None,
+            course_status="unknown_course",
+            course_message="沒有這座球場的資料",
+            is_provisional=True,
+            provisional_reasons=[
+                dict(
+                    code="repeated_holes",
+                    label="同一場中有 2 洞重複擊球，桿數為多輪累加",
+                    count=2,
+                    holes=[1, 2],
+                    event_ids=[],
+                    tag_uids=[],
+                )
+            ],
+            summary=dict(front9=empty_totals, back9=empty_totals, total=empty_totals),
+            holes=[],
+            events=[],
+            pending_suggestions=[],
+            resolved_suggestions=[],
+            unbound_tags=[],
+        )
+    )
+
+    # 改洞號請求與回應驗證
+    hole_ov_req.validate(dict(action="set", hole_number=0))
+    hole_ov_req.validate(dict(action="set", hole_number=18))
+    hole_ov_req.validate(dict(action="reset"))
+    hole_ov_req.validate(dict(action="reset", hole_number=None))
+    assert not hole_ov_req.is_valid(dict(action="set", hole_number=19))
+    assert not hole_ov_req.is_valid(dict(action="set", hole_number=-1))
+    assert not hole_ov_req.is_valid(dict(action="set"))
+    assert not hole_ov_req.is_valid(dict(action="reset", hole_number=1))
+    hole_ov_res.validate(
+        dict(
+            event_id=10,
+            action="set",
+            manual_hole=5,
+            override_id=1,
+            changed=True,
+            updated_at="2026-12-22T02:00:00Z",
+        )
+    )
+
+    # 手動加減桿請求與回應驗證（目標值 set / reset 冪等語意）
+    strokes_req.validate(dict(action="set", manual_delta=1))
+    strokes_req.validate(dict(action="set", manual_delta=-1))
+    strokes_req.validate(dict(action="set", manual_delta=4))
+    strokes_req.validate(dict(action="reset"))
+    strokes_req.validate(dict(action="reset", manual_delta=None))
+    # 舊版增量語意 adjust/delta、0 值與越界值皆須被拒
+    assert not strokes_req.is_valid(dict(action="adjust", delta=1))
+    assert not strokes_req.is_valid(dict(action="set", manual_delta=0))
+    assert not strokes_req.is_valid(dict(action="set", manual_delta=21))
+    assert not strokes_req.is_valid(dict(action="set", manual_delta=-11))
+    assert not strokes_req.is_valid(dict(action="set"))
+    assert not strokes_req.is_valid(dict(action="reset", manual_delta=1))
+    strokes_res.validate(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="set",
+            manual_delta=4,
+            strokes=4,
+            adjustment_id=1,
+            changed=True,
+        )
+    )
+    # 相同目標值重送回傳 changed=False, adjustment_id=None
+    strokes_res.validate(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="set",
+            manual_delta=4,
+            strokes=4,
+            adjustment_id=None,
+            changed=False,
+        )
+    )
+    strokes_res.validate(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="reset",
+            manual_delta=0,
+            strokes=None,
+            adjustment_id=2,
+            changed=True,
+        )
+    )
+    assert not strokes_res.is_valid(
+        dict(
+            round_id="e10",
+            anchor_event_id=10,
+            hole_number=6,
+            action="set",
+            delta=4,
+            manual_delta=4,
+            strokes=4,
+            adjustment_id=1,
+            changed=True,
+        )
+    )
+
+    # 建議處理請求與回應驗證
+    sugg_req.validate(
+        dict(suggestion_type="club_switch", target_event_id=10, paired_event_id=11, action="accept")
+    )
+    sugg_req.validate(
+        dict(suggestion_type="provisional_merge", target_event_id=21, paired_event_id=20, action="reject")
+    )
+    sugg_req.validate(
+        dict(suggestion_type="provisional_merge", target_event_id=21, paired_event_id=20, action="reset")
+    )
+    assert not sugg_req.is_valid(
+        dict(suggestion_type="unknown", target_event_id=10, paired_event_id=11, action="accept")
+    )
+    assert not sugg_req.is_valid(
+        dict(suggestion_type="club_switch", target_event_id=0, paired_event_id=11, action="accept")
+    )
+    sugg_res.validate(
+        dict(
+            suggestion_type="club_switch",
+            target_event_id=10,
+            paired_event_id=11,
+            status="accepted",
+            action="accept",
+            resolution_id=1,
+            event_adjustment_id=2,
+            changed=True,
+        )
+    )
+
+
+def test_course_schema_and_demo_course():
+    course_schema = _load_shared_json("course_schema.json")
+    Validator.check_schema(course_schema)
+    course_validator = Validator(course_schema, format_checker=Validator.FORMAT_CHECKER)
+
+    demo_bundle = _load_shared_json("demo_course.json")
+    course_validator.validate(demo_bundle)
+    assert len(demo_bundle["courses"]) == 1
+    demo = demo_bundle["courses"][0]
+    assert demo["course_id"] == "demo-fictional-18"
+    assert demo["hole_count"] == 18
+    assert len(demo["holes"]) == 18
+    assert sum(h["par"] for h in demo["holes"]) == 72
+    assert sum(h["par"] for h in demo["holes"][:9]) == 36
+    assert sum(h["par"] for h in demo["holes"][9:]) == 36
+
+    # 確認虛構球場座標位於合成原點 (0, 0) 附近，不含任何真實球場座標
+    for hole in demo["holes"]:
+        for lat, lon in hole["route"]:
+            assert -0.02 <= lat <= 0.02 and -0.02 <= lon <= 0.02
+        for green in hole["greens"]:
+            assert -0.02 <= green["lat"] <= 0.02 and -0.02 <= green["lon"] <= 0.02
+
+    # 負向驗證：9 洞球場放 10 洞、果嶺 0 個或 3 個、無效 course_id 均須被拒
+    bad_9hole = {
+        "schema_version": "1.0",
+        "courses": [{**demo, "hole_count": 9, "holes": demo["holes"][:10]}],
+    }
+    assert not course_validator.is_valid(bad_9hole)
+    bad_greens_0 = {
+        "schema_version": "1.0",
+        "courses": [{**demo, "holes": [{**demo["holes"][0], "greens": []}, *demo["holes"][1:]]}],
+    }
+    assert not course_validator.is_valid(bad_greens_0)
+    bad_greens_3 = {
+        "schema_version": "1.0",
+        "courses": [
+            {
+                **demo,
+                "holes": [
+                    {
+                        **demo["holes"][0],
+                        "greens": [
+                            {"label": "left", "lat": 0.0, "lon": 0.0},
+                            {"label": "right", "lat": 0.0, "lon": 0.0},
+                            {"label": "single", "lat": 0.0, "lon": 0.0},
+                        ],
+                    },
+                    *demo["holes"][1:],
+                ],
+            }
+        ],
+    }
+    assert not course_validator.is_valid(bad_greens_3)
+    bad_id = {"schema_version": "1.0", "courses": [{**demo, "course_id": "Invalid ID!"}]}
+    assert not course_validator.is_valid(bad_id)
 
 
 def _is_ignored_by_dockerignore(rel_posix_path: str, rules: list[str]) -> bool:

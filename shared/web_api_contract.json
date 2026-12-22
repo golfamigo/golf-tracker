@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "transport": "HTTPS",
   "cache_control": "no-store",
   "cookie": {
@@ -15,7 +15,7 @@
       "Max-Age=7776000"
     ]
   },
-  "csrf": "All state-changing cookie-authenticated requests (login, logout, cookie-authenticated event uploads, and all tag binding writes) must validate the Origin header against the allowed web origin.",
+  "csrf": "All state-changing cookie-authenticated requests (login, logout, cookie-authenticated event uploads, tag binding writes, event adjustments, hole overrides, manual stroke adjustments, and suggestion resolutions) must validate the Origin header against the allowed web origin.",
   "disabled_endpoints": [
     "/docs",
     "/redoc",
@@ -34,6 +34,17 @@
     "segment_connection": "Visible timed events with original coordinates (utc_time != null, has_location == true, is_hidden == false) are connected consecutively in (utc_time ASC, id ASC) order, including penalty stickers and unbound tags, and across green-to-next-tee transitions. Hidden events and no-location events are excluded from segments.",
     "append_only_adjustments": "Event adjustments in event_adjustments are append-only and reference raw_events(id). Position is determined by the latest row with action in ('move', 'reset'); visibility is determined by the latest row with action in ('hide', 'show'). Position and visibility are independent. Moving an event with null original lat/lon returns HTTP 409. Concurrent writes for the same event_id are serialized with pg_advisory_xact_lock. Submitting an identical effective state does not insert a duplicate row (changed=false, adjustment_id=null).",
     "auth_and_csrf": "All map and adjustment endpoints require valid web session cookie only (hardware API keys return HTTP 401). POST /api/v1/events/{event_id}/adjustments additionally validates the Origin header against the allowed web origin (HTTP 403 on mismatch)."
+  },
+  "scorecard_rules": {
+    "compatibility": "Strictly additive over v1.2. All v1.0, v1.1, and v1.2 endpoints and payloads remain unchanged. Hardware API keys (Authorization Bearer / X-API-Key) are rejected with HTTP 401 on all scorecard endpoints.",
+    "round_splitting": "Rounds are computed dynamically from all raw_events with utc_time != null ordered strictly by (utc_time ASC, id ASC). A gap strictly greater than 10800 seconds (3 hours) between consecutive timed events starts a new round; rounds may span midnight. Map day bucketing (/api/v1/map/days) is unchanged. Events with utc_time == null do not enter rounds and are counted in unknown_time_event_count.",
+    "backfill_stability": "Because late-arriving event uploads can expand or merge rounds, no user action is keyed by ephemeral round boundaries or timestamps. All persisted user decisions reference immutable raw_events(id): event_hole_overrides keys on event_id; suggestion_resolutions keys on (suggestion_type, target_event_id, paired_event_id); hole_stroke_adjustments anchors to an immutable anchor_event_id belonging to the round. When late backfill merges two partial rounds that both have hole_stroke_adjustments anchors for the same hole_number, the effective manual_delta is resolved by Last-Write-Wins (the single row with the largest id among all anchors in the merged round). round_id has format e<event_id> (canonically the chronologically first timed event of the round), and GET/POST round endpoints resolve any event_id currently belonging to the round so stale round_ids remain valid after backfill.",
+    "hole_assignment": "Computed on the fly without mutating raw_events. Uses post-drag effective coordinates (current_lat, current_lon) and excludes hidden events. Outputs 1..18 (assigned), 0 (off_course / not belonging to any hole), or null (uncertain). Uncertain points are never guessed; no-location events never fabricate coordinates. If no known course matches nearby, course_status='unknown_course' with message '沒有這座球場的資料' and no forced hole assignment. Manual hole overrides (event_hole_overrides) always take precedence over automatic assignment and are never overwritten by recomputation.",
+    "scoring_formula": "For each hole h in 1..18: strokes = non-hidden bound club taps + penalty taps (+1 per tap) + effective target manual_delta (from latest set/reset row across the round's anchors for hole h). Putts count non-hidden club taps with club_category == 'putter'. Unbound tags do not count as strokes and mark the round provisional. Holes with zero taps and manual_delta == 0 have has_record=false and strokes=null (displayed as '—', never 0). Manual stroke adjustments are idempotent (sending the current target manual_delta returns changed=false without inserting a row) and reject target values that make raw_strokes + manual_delta < 1 with HTTP 409.",
+    "suggestions": "Suggestions are advisory only and require explicit user confirmation (accept/reject/reset). club_switch: consecutive non-hidden bound club events within 120 seconds and <= 15 meters using different clubs (recommends hiding the earlier target_event_id). provisional_merge (AGENTS.md Red Line 3): requires matched course with hole route geometry; e_first must be the first non-hidden event on hole h in 1..18 (and the immediately preceding non-hidden round event must not be uncertain), must have valid effective coordinates within min(80.0, 0.35 * route_length_m) meters of hole h's tee start route[0] (accommodating multi-color tee boxes while rejecting fairway re-hits after missed tee taps; never suggested when location or course tee is unknown), club_category in ('wood', 'hybrid', 'iron'); e_second must be the immediately following non-hidden event in round-wide chronological order (utc_time ASC, id ASC) on hole h with the same club within 15 meters and 900 seconds; and scanning forward in round-wide chronological order from e_second to the next non-hidden club shot on hole h, zero penalty stickers or unbound tags may appear anywhere in between—even if that penalty/unbound tap drifted to uncertain (null) or off_course (0). Effective suggestion status combines suggestion_resolutions and target_event_id visibility: if latest resolution is 'accept' while target_event_id is currently visible (e.g. unhidden on the map page), effective status is 'rejected' (user chose to keep it) and it is never re-prompted. resolved_suggestions is always generated directly from persisted suggestion_resolutions rows belonging to the round so accepted/rejected items never disappear after recomputation or late backfill and remain revertible.",
+    "provisional_status": "is_provisional is true whenever any of unknown_course, uncertain_events, pending_suggestions, unbound_tags, missing_holes, repeated_holes, or invalid_hole_strokes is present; all active reasons are returned in provisional_reasons. repeated_holes detects holes played in multiple loops within the same round (e.g., 9-hole course played twice): a hole h in 1..18 is flagged when non-hidden events with effective_hole in 1..18 contain at least two separate visits to h each with >= 2 events, separated by either >= 2 distinct other holes or >= 3 events on other holes (preventing single misassigned points from triggering false positives).",
+    "attribution": "Scorecard and hole-map views using OSM course geometry must display '© OpenStreetMap 貢獻者'.",
+    "auth_and_csrf": "All scorecard read/write endpoints require valid web session cookie only (hardware API keys return HTTP 401). State-changing endpoints (POST /api/v1/events/{event_id}/hole-override, POST /api/v1/rounds/{round_id}/holes/{hole_number}/strokes, POST /api/v1/suggestions/resolve) additionally validate the Origin header against the allowed web origin (HTTP 403 on mismatch)."
   },
   "definitions": {
     "tag_item": {
@@ -1230,6 +1241,636 @@
         "403": "invalid origin",
         "404": "event not found",
         "409": "event has no original location",
+        "503": "database unavailable"
+      }
+    },
+    "rounds_list": {
+      "method": "GET",
+      "path": "/api/v1/rounds",
+      "auth": "Requires valid web session cookie only; hardware API keys and unauthenticated requests return HTTP 401.",
+      "ordering": "Newest round first (started_at DESC, round_id DESC).",
+      "description": "Lists dynamically segmented golf rounds (gap > 3 hours starts a new round; may span midnight), including matched or unknown course status, provisional reasons, and summary stroke totals.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "timezone",
+          "session_gap_seconds",
+          "unknown_time_event_count",
+          "rounds"
+        ],
+        "properties": {
+          "timezone": { "const": "Asia/Taipei" },
+          "session_gap_seconds": { "const": 10800 },
+          "unknown_time_event_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "rounds": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/round_summary" }
+          }
+        },
+        "$defs": {
+          "provisional_reason": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "label", "count", "holes", "event_ids", "tag_uids"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "unknown_course",
+                  "uncertain_events",
+                  "pending_suggestions",
+                  "unbound_tags",
+                  "missing_holes",
+                  "repeated_holes",
+                  "invalid_hole_strokes"
+                ]
+              },
+              "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "holes": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 18 }
+              },
+              "event_ids": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              },
+              "tag_uids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" }
+              }
+            }
+          },
+          "round_summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "round_id",
+              "started_at",
+              "ended_at",
+              "local_date",
+              "spans_multiple_days",
+              "course_id",
+              "course_name",
+              "course_status",
+              "course_message",
+              "course_hole_count",
+              "holes_played",
+              "total_strokes",
+              "total_putts",
+              "total_penalties",
+              "played_par",
+              "to_par",
+              "event_count",
+              "visible_event_count",
+              "pending_count",
+              "is_provisional",
+              "provisional_reasons"
+            ],
+            "properties": {
+              "round_id": { "type": "string", "pattern": "^e[1-9][0-9]*$" },
+              "started_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+              "ended_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+              "local_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "spans_multiple_days": { "type": "boolean" },
+              "course_id": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+              "course_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+              "course_status": { "type": "string", "enum": ["matched", "unknown_course"] },
+              "course_message": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+              "course_hole_count": { "type": ["integer", "null"], "enum": [9, 18, null] },
+              "holes_played": { "type": "integer", "minimum": 0, "maximum": 18 },
+              "total_strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+              "total_putts": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+              "total_penalties": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+              "played_par": { "type": ["integer", "null"], "minimum": 0, "maximum": 108 },
+              "to_par": { "type": ["integer", "null"] },
+              "event_count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "visible_event_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "pending_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "is_provisional": { "type": "boolean" },
+              "provisional_reasons": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/provisional_reason" }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid query parameters",
+        "401": "unauthenticated",
+        "503": "database unavailable"
+      }
+    },
+    "round_scorecard": {
+      "method": "GET",
+      "path": "/api/v1/rounds/{round_id}",
+      "auth": "Requires valid web session cookie only; hardware API keys and unauthenticated requests return HTTP 401.",
+      "ordering": "holes ordered by hole_number ASC; events ordered by utc_time ASC, id ASC.",
+      "description": "Returns full computed scorecard for the round containing the event referenced by round_id (e<event_id>), including front/back/total summary, per-hole breakdown and geometry, per-event auto/manual hole state, pending and resolved suggestions, unbound tags, and provisional reasons.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "round_id",
+          "timezone",
+          "session_gap_seconds",
+          "started_at",
+          "ended_at",
+          "local_date",
+          "spans_multiple_days",
+          "course",
+          "course_status",
+          "course_message",
+          "is_provisional",
+          "provisional_reasons",
+          "summary",
+          "holes",
+          "events",
+          "pending_suggestions",
+          "resolved_suggestions",
+          "unbound_tags"
+        ],
+        "properties": {
+          "round_id": { "type": "string", "pattern": "^e[1-9][0-9]*$" },
+          "timezone": { "const": "Asia/Taipei" },
+          "session_gap_seconds": { "const": 10800 },
+          "started_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+          "ended_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+          "local_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "spans_multiple_days": { "type": "boolean" },
+          "course": {
+            "oneOf": [
+              { "type": "null" },
+              { "$ref": "#/$defs/round_course_info" }
+            ]
+          },
+          "course_status": { "type": "string", "enum": ["matched", "unknown_course"] },
+          "course_message": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+          "is_provisional": { "type": "boolean" },
+          "provisional_reasons": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/provisional_reason" }
+          },
+          "summary": { "$ref": "#/$defs/scorecard_summary" },
+          "holes": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/scorecard_hole" }
+          },
+          "events": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/scorecard_event_item" }
+          },
+          "pending_suggestions": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/scorecard_suggestion" }
+          },
+          "resolved_suggestions": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/scorecard_suggestion" }
+          },
+          "unbound_tags": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/unbound_tag_notice" }
+          }
+        },
+        "$defs": {
+          "provisional_reason": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "label", "count", "holes", "event_ids", "tag_uids"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "unknown_course",
+                  "uncertain_events",
+                  "pending_suggestions",
+                  "unbound_tags",
+                  "missing_holes",
+                  "repeated_holes",
+                  "invalid_hole_strokes"
+                ]
+              },
+              "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "holes": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 18 }
+              },
+              "event_ids": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              },
+              "tag_uids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" }
+              }
+            }
+          },
+          "round_course_info": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["course_id", "name", "hole_count", "source", "attribution", "confidence"],
+            "properties": {
+              "course_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "hole_count": { "type": "integer", "enum": [9, 18] },
+              "source": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "attribution": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "confidence": { "type": "string", "enum": ["high", "medium", "low"] }
+            }
+          },
+          "scorecard_totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["holes_played", "strokes", "putts", "penalties", "course_par", "played_par", "to_par"],
+            "properties": {
+              "holes_played": { "type": "integer", "minimum": 0, "maximum": 18 },
+              "strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+              "putts": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+              "penalties": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+              "course_par": { "type": ["integer", "null"], "minimum": 0, "maximum": 108 },
+              "played_par": { "type": ["integer", "null"], "minimum": 0, "maximum": 108 },
+              "to_par": { "type": ["integer", "null"] }
+            }
+          },
+          "scorecard_summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["front9", "back9", "total"],
+            "properties": {
+              "front9": { "$ref": "#/$defs/scorecard_totals" },
+              "back9": { "$ref": "#/$defs/scorecard_totals" },
+              "total": { "$ref": "#/$defs/scorecard_totals" }
+            }
+          },
+          "hole_green_point": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "lat", "lon"],
+            "properties": {
+              "label": { "type": "string", "enum": ["single", "left", "right"] },
+              "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+              "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+            }
+          },
+          "scorecard_hole": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hole_number",
+              "par",
+              "route",
+              "greens",
+              "has_record",
+              "strokes",
+              "club_strokes",
+              "penalty_strokes",
+              "putts",
+              "manual_delta",
+              "has_manual_adjustment",
+              "to_par",
+              "event_ids"
+            ],
+            "properties": {
+              "hole_number": { "type": "integer", "minimum": 1, "maximum": 18 },
+              "par": { "type": ["integer", "null"], "minimum": 3, "maximum": 6 },
+              "route": {
+                "oneOf": [
+                  { "type": "null" },
+                  {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "prefixItems": [
+                        { "type": "number", "minimum": -90, "maximum": 90 },
+                        { "type": "number", "minimum": -180, "maximum": 180 }
+                      ],
+                      "items": false
+                    }
+                  }
+                ]
+              },
+              "greens": {
+                "type": "array",
+                "maxItems": 2,
+                "items": { "$ref": "#/$defs/hole_green_point" }
+              },
+              "has_record": { "type": "boolean" },
+              "strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+              "club_strokes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "penalty_strokes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "putts": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+              "manual_delta": { "type": "integer", "minimum": -10, "maximum": 20 },
+              "has_manual_adjustment": { "type": "boolean" },
+              "to_par": { "type": ["integer", "null"] },
+              "event_ids": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              }
+            }
+          },
+          "scorecard_event_item": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "device_id",
+              "source",
+              "boot_id",
+              "seq",
+              "received_at",
+              "utc_time",
+              "tag_uid",
+              "tag_name",
+              "tag_kind",
+              "club_code",
+              "club_category",
+              "tag_disabled",
+              "original_lat",
+              "original_lon",
+              "current_lat",
+              "current_lon",
+              "has_location",
+              "is_moved",
+              "is_hidden",
+              "accuracy_m",
+              "hdop",
+              "position_updated_at",
+              "visibility_updated_at",
+              "auto_hole",
+              "auto_status",
+              "auto_confidence",
+              "inferred_without_location",
+              "drift_guarded",
+              "manual_hole",
+              "is_hole_overridden",
+              "effective_hole",
+              "counts_as_stroke",
+              "hole_override_updated_at"
+            ],
+            "properties": {
+              "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "device_id": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "enum": ["phone", "hardware"] },
+              "boot_id": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "received_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+              "utc_time": { "type": "string", "format": "date-time", "pattern": "Z$" },
+              "tag_uid": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" },
+              "tag_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 },
+              "tag_kind": { "type": ["string", "null"], "enum": ["club", "penalty", null] },
+              "club_code": { "type": ["string", "null"] },
+              "club_category": { "type": ["string", "null"], "enum": ["wood", "hybrid", "iron", "wedge", "putter", null] },
+              "tag_disabled": { "type": ["boolean", "null"] },
+              "original_lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+              "original_lon": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+              "current_lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+              "current_lon": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+              "has_location": { "type": "boolean" },
+              "is_moved": { "type": "boolean" },
+              "is_hidden": { "type": "boolean" },
+              "accuracy_m": { "type": ["number", "null"], "minimum": 0 },
+              "hdop": { "type": ["number", "null"], "minimum": 0 },
+              "position_updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" },
+              "visibility_updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" },
+              "auto_hole": { "type": ["integer", "null"], "minimum": 0, "maximum": 18 },
+              "auto_status": { "type": "string", "enum": ["assigned", "off_course", "uncertain", "hidden", "unknown_course"] },
+              "auto_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "inferred_without_location": { "type": "boolean" },
+              "drift_guarded": { "type": "boolean" },
+              "manual_hole": { "type": ["integer", "null"], "minimum": 0, "maximum": 18 },
+              "is_hole_overridden": { "type": "boolean" },
+              "effective_hole": { "type": ["integer", "null"], "minimum": 0, "maximum": 18 },
+              "counts_as_stroke": { "type": "boolean" },
+              "hole_override_updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" }
+            }
+          },
+          "scorecard_suggestion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "suggestion_type",
+              "target_event_id",
+              "paired_event_id",
+              "hole_number",
+              "status",
+              "distance_m",
+              "time_diff_seconds",
+              "reason",
+              "updated_at"
+            ],
+            "properties": {
+              "suggestion_type": { "type": "string", "enum": ["club_switch", "provisional_merge"] },
+              "target_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "paired_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "hole_number": { "type": ["integer", "null"], "minimum": 1, "maximum": 18 },
+              "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+              "distance_m": { "type": "number", "minimum": 0 },
+              "time_diff_seconds": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "reason": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" }
+            }
+          },
+          "unbound_tag_notice": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tag_uid", "event_count", "event_ids"],
+            "properties": {
+              "tag_uid": { "type": "string", "pattern": "^(?:[0-9A-F]{2})+$" },
+              "event_count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "event_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid round_id or query parameters",
+        "401": "unauthenticated",
+        "404": "round not found",
+        "503": "database unavailable"
+      }
+    },
+    "event_hole_override": {
+      "method": "POST",
+      "path": "/api/v1/events/{event_id}/hole-override",
+      "content_type": "application/json",
+      "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
+      "description": "Appends a reversible manual hole override for a raw event (set to hole 1..18, set to 0 for off-course/excluded, or reset back to automatic assignment). Anchored to immutable raw_events(id) so late backfill never loses or moves the override. Manual override always takes precedence over auto-assignment.",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "hole_number"],
+            "properties": {
+              "action": { "const": "set" },
+              "hole_number": { "type": "integer", "minimum": 0, "maximum": 18 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action"],
+            "properties": {
+              "action": { "const": "reset" },
+              "hole_number": { "type": "null" }
+            }
+          }
+        ]
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event_id", "action", "manual_hole", "override_id", "changed", "updated_at"],
+        "properties": {
+          "event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "action": { "type": "string", "enum": ["set", "reset"] },
+          "manual_hole": { "type": ["integer", "null"], "minimum": 0, "maximum": 18 },
+          "override_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+          "changed": { "type": "boolean" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time", "pattern": "Z$" }
+        }
+      },
+      "errors": {
+        "400": "invalid request",
+        "401": "unauthenticated",
+        "403": "invalid origin",
+        "404": "event not found",
+        "409": "event has no timestamp",
+        "503": "database unavailable"
+      }
+    },
+    "round_hole_strokes": {
+      "method": "POST",
+      "path": "/api/v1/rounds/{round_id}/holes/{hole_number}/strokes",
+      "content_type": "application/json",
+      "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
+      "description": "Idempotently sets the target manual stroke adjustment (action='set', manual_delta in -10..20 excluding 0) or resets it to 0 (action='reset') for a hole within a round. Submitting the same effective manual_delta returns changed=false without inserting a row. Anchored to an immutable anchor_event_id belonging to the round; when late backfill merges two partial rounds with multiple anchors for the same hole, Last-Write-Wins (largest id) applies.",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "manual_delta"],
+            "properties": {
+              "action": { "const": "set" },
+              "manual_delta": {
+                "type": "integer",
+                "minimum": -10,
+                "maximum": 20,
+                "not": { "const": 0 }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action"],
+            "properties": {
+              "action": { "const": "reset" },
+              "manual_delta": { "type": "null" }
+            }
+          }
+        ]
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "round_id",
+          "anchor_event_id",
+          "hole_number",
+          "action",
+          "manual_delta",
+          "strokes",
+          "adjustment_id",
+          "changed"
+        ],
+        "properties": {
+          "round_id": { "type": "string", "pattern": "^e[1-9][0-9]*$" },
+          "anchor_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "hole_number": { "type": "integer", "minimum": 1, "maximum": 18 },
+          "action": { "type": "string", "enum": ["set", "reset"] },
+          "manual_delta": { "type": "integer", "minimum": -10, "maximum": 20 },
+          "strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+          "adjustment_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+          "changed": { "type": "boolean" }
+        }
+      },
+      "errors": {
+        "400": "invalid request",
+        "401": "unauthenticated",
+        "403": "invalid origin",
+        "404": "round not found",
+        "409": "resulting hole strokes must be at least 1 or hole not in matched course",
+        "503": "database unavailable"
+      }
+    },
+    "suggestion_resolve": {
+      "method": "POST",
+      "path": "/api/v1/suggestions/resolve",
+      "content_type": "application/json",
+      "auth": "Requires valid web session cookie only and Origin validation; hardware API keys return HTTP 401; invalid Origin returns HTTP 403.",
+      "description": "Accepts, rejects, or resets a club_switch or provisional_merge suggestion keyed by immutable (suggestion_type, target_event_id, paired_event_id). Effective status combines persisted suggestion_resolutions and current visibility of target_event_id: if latest resolution is 'accept' while target_event_id is currently visible (unhidden on the map page), effective status is treated as 'rejected' and never re-prompted. Accepting appends 'accept' to suggestion_resolutions and 'hide' to event_adjustments in one transaction; resetting or rejecting an effectively accepted suggestion appends 'show'. resolved_suggestions is always built from persisted suggestion_resolutions rows for the round so resolved items never disappear on recomputation or late backfill.",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["suggestion_type", "target_event_id", "paired_event_id", "action"],
+        "properties": {
+          "suggestion_type": { "type": "string", "enum": ["club_switch", "provisional_merge"] },
+          "target_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "paired_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "action": { "type": "string", "enum": ["accept", "reject", "reset"] }
+        }
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "suggestion_type",
+          "target_event_id",
+          "paired_event_id",
+          "status",
+          "action",
+          "resolution_id",
+          "event_adjustment_id",
+          "changed"
+        ],
+        "properties": {
+          "suggestion_type": { "type": "string", "enum": ["club_switch", "provisional_merge"] },
+          "target_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "paired_event_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+          "action": { "type": "string", "enum": ["accept", "reject", "reset"] },
+          "resolution_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+          "event_adjustment_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 },
+          "changed": { "type": "boolean" }
+        }
+      },
+      "errors": {
+        "400": "invalid request",
+        "401": "unauthenticated",
+        "403": "invalid origin",
+        "404": "event not found",
+        "409": "invalid event pair or events not in same round",
         "503": "database unavailable"
       }
     }
