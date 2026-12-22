@@ -1,8 +1,8 @@
-# HW-6 ｜ Rev.1 C 案電源鏈（G3 送審）
+# HW-8 ｜ Rev.1 C 案本體間距（G3 送審）
 
 [交付索引](G3/README.md) · [EasyEDA Pro](G3/GolfRev1-C.epro2) · [各層 PDF](G3/Layout.pdf) · [ME-2 STEP](G3/ME2-envelope.step) · [自查](G3/CHECKS.md) · [問題單](G3/ISSUES.md) · [交接](HANDOFF.md)
 
-**僅供審閱，未實測，不可投板。** 基準 `main@137b154`，C 案 44 × 68 mm。原生 PCB 0 錯，原理圖 0 錯、1 組封裝警告。更新 G2、G3 與 [3.55 V 截止估算](POWER.md)，待[實測](G3/MEASURE.md)。以下舊關卡紀錄保留備查。
+**僅供審閱，未實測，不可投板。** 基準 `main@2b12b8a`，C 案 44 × 68 mm。原生 PCB 0 錯，原理圖 0 錯、1 組封裝警告。G2 與 BOM 不變。Q2/Q3 淨距估 0.405 mm，詳見[全板間距與待審例外](G3/SPACING.md)。續航及壓降待[實測](G3/MEASURE.md)。以下舊關卡紀錄保留備查。
 
 ## HW-2 ｜ Rev.1 C 案原理圖（G2 送審）
 
