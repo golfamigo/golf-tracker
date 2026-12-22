@@ -5,6 +5,7 @@
 !events_store.py
 !tags_store.py
 !map_store.py
+!hole_assigner.py
 !set_web_auth.py
 !club_catalog.json
 !requirements.txt

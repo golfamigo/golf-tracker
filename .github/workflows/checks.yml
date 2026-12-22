@@ -52,7 +52,7 @@ jobs:
       - name: Build and verify backend and frontend Docker images
         run: |
           docker build -t golf-ci-backend:local ./backend
-          docker run --rm --network none golf-ci-backend:local python -c "import main"
+          docker run --rm --network none golf-ci-backend:local python -c "import main, hole_assigner"
           docker build -t golf-ci-frontend:local ./frontend
           docker run --rm --network none golf-ci-frontend:local npm test
       - name: Run backend tests with temporary PostGIS

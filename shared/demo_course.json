@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "courses": [
+    {
+      "course_id": "demo-fictional-18",
+      "name": "示範虛構高爾夫球場（測試與示範用）",
+      "hole_count": 18,
+      "source": "虛構幾何資料（Null Island 0°,0° 合成座標，非任何真實球場）",
+      "attribution": "虛構示範資料（實地路線採用時標示 © OpenStreetMap 貢獻者）",
+      "confidence": "high",
+      "notes": "僅供自動化測試與網頁示範模式使用，包含單果嶺、雙果嶺（左右果嶺）與狗腿洞設計；總標準桿 72（前九 36、後九 36）。會館虛構中心位於 (lat=-0.0028, lon=0.0000)。",
+      "holes": [
+        {
+          "hole": 1,
+          "par": 4,
+          "route": [[0.0000, -0.0004], [0.0016, -0.0005], [0.0032, -0.0004]],
+          "greens": [
+            { "label": "left", "lat": 0.00325, "lon": -0.00058, "confidence": "high" },
+            { "label": "right", "lat": 0.00315, "lon": -0.00022, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 2,
+          "par": 5,
+          "route": [[0.0036, -0.0006], [0.0037, -0.0026], [0.0036, -0.0048]],
+          "greens": [
+            { "label": "single", "lat": 0.00360, "lon": -0.00480, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 3,
+          "par": 3,
+          "route": [[0.0032, -0.0052], [0.0018, -0.0052]],
+          "greens": [
+            { "label": "left", "lat": 0.00180, "lon": -0.00505, "confidence": "high" },
+            { "label": "right", "lat": 0.00180, "lon": -0.00535, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 4,
+          "par": 4,
+          "route": [[0.0014, -0.0056], [0.0014, -0.0074], [0.0028, -0.0082]],
+          "greens": [
+            { "label": "single", "lat": 0.00280, "lon": -0.00820, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 5,
+          "par": 4,
+          "route": [[0.0033, -0.0082], [0.0050, -0.0082], [0.0066, -0.0080]],
+          "greens": [
+            { "label": "left", "lat": 0.00665, "lon": -0.00816, "confidence": "high" },
+            { "label": "right", "lat": 0.00655, "lon": -0.00784, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 6,
+          "par": 3,
+          "route": [[0.0070, -0.0076], [0.0070, -0.0062]],
+          "greens": [
+            { "label": "single", "lat": 0.00700, "lon": -0.00620, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 7,
+          "par": 5,
+          "route": [[0.0066, -0.0058], [0.0066, -0.0036], [0.0058, -0.0016]],
+          "greens": [
+            { "label": "left", "lat": 0.00595, "lon": -0.00155, "confidence": "high" },
+            { "label": "right", "lat": 0.00565, "lon": -0.00165, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 8,
+          "par": 4,
+          "route": [[0.0052, -0.0016], [0.0036, -0.0020], [0.0020, -0.0024]],
+          "greens": [
+            { "label": "single", "lat": 0.00200, "lon": -0.00240, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 9,
+          "par": 4,
+          "route": [[0.0016, -0.0022], [0.0004, -0.0018], [-0.0010, -0.0012]],
+          "greens": [
+            { "label": "left", "lat": -0.00095, "lon": -0.00104, "confidence": "high" },
+            { "label": "right", "lat": -0.00105, "lon": -0.00136, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 10,
+          "par": 4,
+          "route": [[0.0000, 0.0004], [0.0016, 0.0005], [0.0032, 0.0004]],
+          "greens": [
+            { "label": "left", "lat": 0.00325, "lon": 0.00022, "confidence": "high" },
+            { "label": "right", "lat": 0.00315, "lon": 0.00058, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 11,
+          "par": 5,
+          "route": [[0.0036, 0.0006], [0.0037, 0.0026], [0.0036, 0.0048]],
+          "greens": [
+            { "label": "single", "lat": 0.00360, "lon": 0.00480, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 12,
+          "par": 3,
+          "route": [[0.0032, 0.0052], [0.0018, 0.0052]],
+          "greens": [
+            { "label": "left", "lat": 0.00180, "lon": 0.00535, "confidence": "high" },
+            { "label": "right", "lat": 0.00180, "lon": 0.00505, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 13,
+          "par": 4,
+          "route": [[0.0014, 0.0056], [0.0014, 0.0074], [0.0028, 0.0082]],
+          "greens": [
+            { "label": "single", "lat": 0.00280, "lon": 0.00820, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 14,
+          "par": 4,
+          "route": [[0.0033, 0.0082], [0.0050, 0.0082], [0.0066, 0.0080]],
+          "greens": [
+            { "label": "left", "lat": 0.00655, "lon": 0.00784, "confidence": "high" },
+            { "label": "right", "lat": 0.00665, "lon": 0.00816, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 15,
+          "par": 3,
+          "route": [[0.0070, 0.0076], [0.0070, 0.0062]],
+          "greens": [
+            { "label": "single", "lat": 0.00700, "lon": 0.00620, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 16,
+          "par": 5,
+          "route": [[0.0066, 0.0058], [0.0066, 0.0036], [0.0058, 0.0016]],
+          "greens": [
+            { "label": "left", "lat": 0.00565, "lon": 0.00165, "confidence": "high" },
+            { "label": "right", "lat": 0.00595, "lon": 0.00155, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 17,
+          "par": 4,
+          "route": [[0.0052, 0.0016], [0.0036, 0.0020], [0.0020, 0.0024]],
+          "greens": [
+            { "label": "single", "lat": 0.00200, "lon": 0.00240, "confidence": "high" }
+          ],
+          "confidence": "high"
+        },
+        {
+          "hole": 18,
+          "par": 4,
+          "route": [[0.0016, 0.0022], [0.0004, 0.0018], [-0.0010, 0.0012]],
+          "greens": [
+            { "label": "left", "lat": -0.00105, "lon": 0.00136, "confidence": "high" },
+            { "label": "right", "lat": -0.00095, "lon": 0.00104, "confidence": "high" }
+          ],
+          "confidence": "high"
+        }
+      ]
+    }
+  ]
+}
