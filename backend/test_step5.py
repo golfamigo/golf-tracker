@@ -570,11 +570,11 @@ def _seed_demo_course_and_tags(cookie: str, admin_url: str):
 
     hdrs = {"Origin": ALLOWED_ORIGIN, "Cookie": f"{COOKIE_NAME}={cookie}"}
     tag_defs = [
-        ("04AA0001", {"tag_kind": "club", "club_code": "1W"}),
-        ("04AA0002", {"tag_kind": "club", "club_code": "5W"}),
-        ("04AA0003", {"tag_kind": "club", "club_code": "7I"}),
-        ("04AA0006", {"tag_kind": "club", "club_code": "PT"}),
-        ("04FF0001", {"tag_kind": "penalty"}),
+        ("04AA0001", {"binding_type": "club", "club_code": "1W"}),
+        ("04AA0002", {"binding_type": "club", "club_code": "5W"}),
+        ("04AA0003", {"binding_type": "club", "club_code": "7I"}),
+        ("04AA0006", {"binding_type": "club", "club_code": "PT"}),
+        ("04FF0001", {"binding_type": "penalty"}),
     ]
     for uid, payload in tag_defs:
         r = _req("PUT", f"/api/v1/tags/{uid}", headers=hdrs, json=payload)

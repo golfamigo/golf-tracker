@@ -134,7 +134,7 @@ jobs:
           with psycopg.connect(admin_url, autocommit=True) as conn:
               conn.execute("DROP DATABASE IF EXISTS golf_ci_upgrade_test;")
           PY
-          .ci-backend-venv/bin/python -m pytest -v -rs backend
+          .ci-backend-venv/bin/python -m pytest -v -rs -s backend
       - name: Build and test frontend
         run: |
           npm --prefix frontend ci
