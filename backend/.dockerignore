@@ -4,6 +4,7 @@
 !validation.py
 !events_store.py
 !tags_store.py
+!map_store.py
 !set_web_auth.py
 !club_catalog.json
 !requirements.txt

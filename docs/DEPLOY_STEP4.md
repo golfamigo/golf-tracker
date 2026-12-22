@@ -1,13 +1,16 @@
 # 第 4 步「衛星地圖」前後端與資料庫部署方案（只寫不執行，待審核核准且產品負責人另行同意後施作）
 
-> **狀態**：規劃文件（尚未執行）。本文件嚴禁提前連線或變更 VPS、套用 `003_event_adjustments.sql` 遷移或重建容器；僅供審核工作者審查及後續取得產品負責人同意後依步驟執行。
+> **狀態**：規劃文件（尚未執行）。本文件嚴禁提前連線或變更 VPS、套用遷移或重建容器；僅供審核工作者審查及後續取得產品負責人同意後依步驟執行。
 
 ## 1. 部署範圍與不變項目
 
 - **本次變更**：
-  1. 資料庫僅新增套用編號遷移 `backend/migrations/003_event_adjustments.sql`（新增 Append-Only 的 `event_adjustments` 資料表、外鍵參考 `raw_events(id)`、三個阻擋觸發器與 `golf_app` `SELECT, INSERT` 權限；**絕不重跑或修改 `001_raw_events.sql`、`002_tag_bindings.sql`、`raw_events` 或 `tag_bindings`**）。
-  2. 更新並重建 `golf-tracker-backend-1` 與 `golf-tracker-frontend-1`（不動 `golf-tracker-postgres-1` 與 `data/postgres`）。
+  1. 資料庫僅確認／重套編號遷移 `backend/migrations/003_event_adjustments.sql`（**註：`003_event_adjustments.sql` 已於 `TS=20261222-065201` 套用，且 `event_adjustments` 目前為 0 筆空表**；腳本採 `CREATE TABLE IF NOT EXISTS`、`CREATE INDEX IF NOT EXISTS`、`CREATE OR REPLACE FUNCTION`、`DROP TRIGGER IF EXISTS` 與條件授權，重跑完全冪等安全。**嚴禁 `DROP TABLE` 後重建，嚴禁重跑或修改 `001_raw_events.sql`、`002_tag_bindings.sql`、`raw_events` 或 `tag_bindings`**）。
+  2. 先以本次 `TS` 獨立標籤建置並驗證前後端新映像（不覆蓋 `latest`、不動線上目錄與容器），通過後再替換目錄並以已建好的映像啟動 `golf-tracker-backend-1` 與 `golf-tracker-frontend-1`（不動 `golf-tracker-postgres-1` 與 `data/postgres`）。
   3. 示範假資料僅存在前端固定檔 `frontend/lib/map-demo-data.mjs`，**絕不寫入正式資料庫、遷移或部署腳本**。
+- **主機既有失敗目錄留存規範**：
+  - 主機上因 `TS=20261222-065201` 回滾所保留的 `/opt/apps/golf-tracker/backend.failed` 與 `/opt/apps/golf-tracker/frontend.failed` **先予保留，部署腳本不得先行清除**。
+  - **清除時機**：僅在下次第 4 步正式部署完成、通過全部對外驗證與 `golf_restore_test` 還原演練、並經審核者唯讀複核通過後，再手動移除 `backend.failed` 與 `frontend.failed`。
 - **預期不變項目（若執行時發現需更動，必須立即停下說明並徵求同意）**：
   - `/opt/apps/golf-tracker/.env`（維持原有 `WEB_PASSWORD_HASH`、`SESSION_SECRET`、`ALLOWED_ORIGIN`、`API_KEY`、`DATABASE_URL` 與權限 `600`，不新增金鑰或外部圖資帳號）。
   - `/opt/apps/proxy/conf.d/golf.conf`（Nginx 已於第 2 步將 `https://golf.fatelie.com/` 反代至 `golf-ui:3000` 並將 `/api/v1/` 反代至 `golf-api:8000`；新增的 `/map` 頁面與 `/api/v1/map/*`、`/api/v1/events/*/adjustments` 路由直接沿用既有規則，**無需修改 Nginx**）。
@@ -39,12 +42,13 @@ scp step4-release.tar.gz vps:/tmp/step4-release.tar.gz
 
 ## 4. 在 VPS 以 `nohup` 執行部署腳本（全程固定同一個 `TS`）
 
-> 依 VPS 操作慣例，先固定單一時間戳 `TS` 寫入環境與日誌，將備份、CRLF 檢查、替換目錄、套用 `003` 與容器重建寫為單一腳本，以 `nohup` 在 VPS 背景執行並監看日誌，避免 SSH 斷線中斷遷移或建置。
+> 執行順序嚴格為：**備份 → 解壓與 CRLF 檢查 → 以本次 `TS` 獨立標籤先建置並驗證新映像（含 `import main` 與前端 `npm test`）→ 冪等套用 `003` → 替換目錄 → 將驗證完畢之映像標記為 `latest` 並以 `--no-build` 啟動（不再重建）**。
+> 若映像建置或容器內自檢失敗，線上的 `backend/`、`frontend/`、`compose.yml`、`:latest` 映像、資料庫與運作中容器都**完全沒動過**。
 
 ### 4.1 產生並執行主部署腳本 `/tmp/deploy_step4.sh`
 
 ```sh
-# 登入 VPS 後先固定同一個 TS（後續每段均沿用此 TS）
+# 登入 VPS 後先固定同一個 TS（後續每段與回滾均沿用此 TS）
 export TS=$(date +%Y%m%d-%H%M%S)
 echo "${TS}" > /tmp/step4-deploy.ts
 echo "TS=${TS}"
@@ -99,15 +103,18 @@ tar --exclude='frontend/node_modules' --exclude='frontend/.next' --exclude='back
   -czf "/opt/apps/golf-tracker/backups/src/app-src-pre-step4-${TS}.tar.gz" \
   -C /opt/apps/golf-tracker compose.yml backend frontend
 test -s "/opt/apps/golf-tracker/backups/src/app-src-pre-step4-${TS}.tar.gz"
+echo "[step4] BACKUP_DONE TS=${TS}"
 
 # ------------------------------------------------------------------
-# 階段 B：解壓驗證全部文字檔無 CRLF 並替換目錄（使用同一個 TS）
+# 階段 B：解壓檢查、零 CRLF 驗證，先建置獨立 TS 標籤新映像並完成容器自檢
+# （本階段完全不動線上 backend/、frontend/、compose.yml、:latest、資料庫與運作中容器）
 # ------------------------------------------------------------------
 rm -rf release.new
 mkdir -p release.new
 tar -xzf /tmp/step4-release.tar.gz -C release.new
 test -f release.new/backend/migrations/003_event_adjustments.sql
 test -f release.new/backend/map_store.py
+test -f release.new/backend/.dockerignore
 test -f release.new/frontend/app/map/page.tsx
 test -f release.new/frontend/components/MapWorkspace.tsx
 test -f release.new/frontend/components/MapCanvas.tsx
@@ -115,29 +122,29 @@ test -f release.new/frontend/lib/map-tiles.mjs
 test -f release.new/frontend/lib/map-geometry.mjs
 test -f release.new/docker-compose.yml
 
-# 明確檢查 backend、frontend 與 docker-compose.yml 全部文字檔皆不含 CR（避免 set -e 下 ! grep 失效）
+# 明確檢查 backend、frontend 與 docker-compose.yml 全部文字檔皆不含 CR
 if grep -rnI $'\r' release.new/backend release.new/frontend release.new/docker-compose.yml; then
   echo "[step4] ERROR: CRLF detected in release text files (TS=${TS})" >&2
   exit 1
 fi
+echo "[step4] CRLF_CHECK=PASS"
 
-rm -rf backend.prev frontend.prev
-mv backend backend.prev
-mv frontend frontend.prev
-cp -p compose.yml compose.yml.prev
-mv release.new/backend backend
-mv release.new/frontend frontend
-mv release.new/docker-compose.yml compose.yml
-rm -rf release.new /tmp/step4-release.tar.gz
-test "$(stat -c%a /opt/apps/golf-tracker/.env)" = "600"
+# 使用本次 TS 獨立標籤建置，絕不先覆蓋 latest
+docker build -t "golf-tracker-backend:release-${TS}" release.new/backend
+docker run --rm --network none "golf-tracker-backend:release-${TS}" python -c "import main"
+echo "[step4] BACKEND_IMAGE_READY tag=golf-tracker-backend:release-${TS}"
+
+docker build -t "golf-tracker-frontend:release-${TS}" release.new/frontend
+docker run --rm --network none "golf-tracker-frontend:release-${TS}" npm test
+echo "[step4] FRONTEND_IMAGE_READY tag=golf-tracker-frontend:release-${TS}"
 
 # ------------------------------------------------------------------
-# 階段 C：只套用 003_event_adjustments.sql 並更新前後端容器（使用同一個 TS）
+# 階段 C：冪等套用 003_event_adjustments.sql（不得 DROP、不得重跑 001/002）
+# 註：003 已於 TS=20261222-065201 套用且 event_adjustments 為空表，重跑本檔安全
 # ------------------------------------------------------------------
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d golf \
-  < /opt/apps/golf-tracker/backend/migrations/003_event_adjustments.sql
+  < /opt/apps/golf-tracker/release.new/backend/migrations/003_event_adjustments.sql
 
-# 僅查詢系統目錄確認 event_adjustments 存在、golf_app 僅有 INSERT,SELECT、三個阻擋觸發器都在
 test "$(docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d golf -Atc \
   "SELECT to_regclass('public.event_adjustments');")" = "event_adjustments"
 
@@ -148,10 +155,27 @@ test "$(docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d g
 
 test "$(docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d golf -Atc \
   "SELECT COUNT(*) FROM pg_trigger WHERE tgrelid = 'public.event_adjustments'::regclass AND NOT tgisinternal;")" -eq 3
+echo "[step4] MIGRATION_003_VERIFIED TS=${TS}"
+
+# ------------------------------------------------------------------
+# 階段 D：替換目錄並直接以已建好之獨立標籤映像啟動（不再重建）
+# （不動主機既有的 backend.failed / frontend.failed）
+# ------------------------------------------------------------------
+rm -rf backend.prev frontend.prev
+mv backend backend.prev
+mv frontend frontend.prev
+cp -p compose.yml compose.yml.prev
+mv release.new/backend backend
+mv release.new/frontend frontend
+mv release.new/docker-compose.yml compose.yml
+rm -rf release.new /tmp/step4-release.tar.gz
+test "$(stat -c%a /opt/apps/golf-tracker/.env)" = "600"
+echo "[step4] DIR_SWAPPED TS=${TS}"
 
 docker compose config --quiet
-docker compose build backend frontend
-docker compose up -d --no-deps backend frontend
+docker tag "golf-tracker-backend:release-${TS}" golf-tracker-backend:latest
+docker tag "golf-tracker-frontend:release-${TS}" golf-tracker-frontend:latest
+docker compose up -d --no-build --no-deps backend frontend
 
 # 容器更新後等待 40 秒讓前後端完整就緒再進行驗證
 echo "[step4] Waiting 40s for backend and frontend warmup (TS=${TS})..."
@@ -163,7 +187,7 @@ echo "[step4] DONE TS=${TS}"
 EOF
 
 chmod 700 /tmp/deploy_step4.sh
-nohup env TS="${TS}" bash /tmp/deploy_step4.sh > "/tmp/deploy-step4-${TS}.log" 2>&1 &
+nohup env TS="${TS}" bash /tmp/deploy_step4.sh > "/tmp/deploy-step4-${TS}.log" 2>&1 < /dev/null &
 echo "PID=$! LOG=/tmp/deploy-step4-${TS}.log"
 ```
 
@@ -184,11 +208,11 @@ tail -n 50 "/tmp/deploy-step4-${TS}.log"
 | `GET https://golf.fatelie.com/health`、`/docs`、`/redoc`、`/openapi.json` | 皆回 `404` |
 | `GET https://golf.fatelie.com/api/v1/map/days`（未帶 Cookie 或帶假 `X-API-Key`） | `401` 且含 `Cache-Control: no-store` |
 | `GET https://golf.fatelie.com/api/v1/map/days/2026-12-21`（未帶 Cookie 或帶假 `X-API-Key`） | `401` 且含 `Cache-Control: no-store` |
-| `GET https://golf.fatelie.com/api/v1/map/days/0001-01-01` 與 `9999-12-31`（已登入） | 皆回 `400`（不得回 `500`） |
+| `GET https://golf.fatelie.com/api/v1/map/days/0001-01-01` 與 `9999-12-31`（已登入） | 由 GitHub 測試涵蓋回 `400`（不得回 `500`），線上不以密碼實測 |
 | `POST https://golf.fatelie.com/api/v1/events/1/adjustments`（未帶 Cookie／錯誤 Origin／硬體金鑰） | 依序回 `403`／`401` 且含 `Cache-Control: no-store` |
 | `ss -tln` | 對外監聽僅 `22`、`80`、`443`；無 `3000`、`8000`、`5432` |
 | `docker compose exec -T frontend npm test` | 0 failed（含首頁未載入 `maplibre-gl` 與 SW v5 檢查） |
-| 暫時庫還原實測（`golf_restore_test`） | 比對 `raw_events`、`tag_bindings`、`event_adjustments` 筆數及各 3 個阻擋觸發器，驗畢刪除 `golf_restore_test` |
+| 暫時庫還原實測（`golf_restore_test`） | 執行 `backup_db.sh` 後還原比對 `raw_events`、`tag_bindings`、`event_adjustments` 筆數及各 3 個阻擋觸發器，驗畢刪除 `golf_restore_test` 並確認已刪 |
 
 ---
 
@@ -211,7 +235,21 @@ tail -n 50 "/tmp/deploy-step4-${TS}.log"
 
 ---
 
-## 7. 復原與回滾方式（零重建還原前後端，全程使用同一個 `TS`，嚴禁刪除任何歷史表）
+## 7. 復原與回滾方式（分「目錄尚未替換」與「已替換」兩種情況，嚴禁刪除任何歷史表）
+
+### 情況一：目錄尚未替換（階段 A 備份、階段 B 解壓／CRLF／建置新映像、或階段 C 套用 `003` 前失敗）
+
+此階段線上 `backend/`、`frontend/`、`compose.yml`、`:latest` 映像與運作中容器皆**完全未被改動**，**不需要重建或重啟任何容器**，也不得重複執行部署腳本。確認日誌失敗點後，僅清理本次未啟用的暫存物並回報：
+
+```sh
+TS="$(cat /tmp/step4-deploy.ts)"
+rm -rf /opt/apps/golf-tracker/release.new /tmp/step4-release.tar.gz
+docker image rm -f "golf-tracker-backend:release-${TS}" "golf-tracker-frontend:release-${TS}" || true
+```
+
+### 情況二：目錄已替換後才失敗（階段 D 啟動或驗證失敗）
+
+僅在確認 `backend.prev` 與 `frontend.prev` 皆由**本次 `TS`** 所產生時，以 `nohup` 執行零重建回滾（全程沿用同一個 `TS`，不覆蓋既有 `backend.failed`／`frontend.failed`，並保留 `event_adjustments`）：
 
 ```sh
 # 登入 VPS 後讀取同一個 TS 並以 nohup 執行回滾腳本
@@ -231,10 +269,12 @@ docker tag "golf-tracker-backend:backup-step4-${TS}" golf-tracker-backend:latest
 cp -p compose.yml.prev compose.yml
 docker compose up -d --no-build --no-deps --force-recreate backend frontend
 
-# 2. 還原原始檔目錄（不動 .env 與 data/postgres）
-rm -rf backend.failed frontend.failed
-mv backend backend.failed && mv backend.prev backend
-mv frontend frontend.failed && mv frontend.prev frontend
+# 2. 還原原始檔目錄（保留既有 backend.failed / frontend.failed，本次失敗目錄以 TS 區隔）
+rm -rf "backend.failed-${TS}" "frontend.failed-${TS}"
+mv backend "backend.failed-${TS}"
+mv backend.prev backend
+mv frontend "frontend.failed-${TS}"
+mv frontend.prev frontend
 
 echo "[rollback-step4] Waiting 40s for warmup (TS=${TS})..."
 sleep 40
@@ -244,11 +284,12 @@ echo "[rollback-step4] DONE TS=${TS}"
 EOF
 
 chmod 700 /tmp/rollback_step4.sh
-nohup env TS="${TS}" bash /tmp/rollback_step4.sh > "/tmp/rollback-step4-${TS}.log" 2>&1 &
+nohup env TS="${TS}" bash /tmp/rollback_step4.sh > "/tmp/rollback-step4-${TS}.log" 2>&1 < /dev/null &
 echo "PID=$! LOG=/tmp/rollback-step4-${TS}.log"
 ```
 
-- **資料與離線相容性保護**：
+- **資料、離線相容性與失敗目錄清理規範**：
   - 回滾後 `event_adjustments` 保留於資料庫中完全不影響第 3 步舊版後端運作（舊版不會查詢或修改該表）。
   - 第 4 步未改動任何 IndexedDB 資料庫結構（`golf-tracker-local-v1` 維持版本 2、`golf-tracker-tags-v1` 維持版本 1），退回舊版前端後手機刷卡與補傳 100% 相容。
   - 回滾全程嚴禁刪除、清空或改寫 `raw_events`、`tag_bindings` 與 `event_adjustments`，嚴禁執行 `docker compose down -v`，嚴禁動到 `data/postgres`、`.env`、Nginx 或 DNS。
+  - 主機上既有之 `backend.failed`、`frontend.failed`（以及若本次產生之 `backend.failed-${TS}`、`frontend.failed-${TS}`），須待後續第 4 步成功部署並通過對外驗證、`golf_restore_test` 還原驗證及審核者唯讀複核後，再手動清除。
