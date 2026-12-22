@@ -21,6 +21,21 @@ from map_store import (
     parse_adjustment_payload,
     parse_map_date,
 )
+from scorecard_store import (
+    MAX_SCORECARD_REQUEST_BYTES,
+    ScorecardConflictError,
+    ScorecardNotFoundError,
+    ScorecardValidationError,
+    create_hole_override_in_tx,
+    get_round_scorecard_in_tx,
+    list_rounds_in_tx,
+    parse_hole_override_payload,
+    parse_hole_strokes_payload,
+    parse_round_id,
+    parse_suggestion_resolve_payload,
+    resolve_suggestion_in_tx,
+    set_round_hole_strokes_in_tx,
+)
 from tags_store import (
     MAX_TAG_REQUEST_BYTES,
     TagBindingConflictError,
@@ -462,6 +477,177 @@ async def post_event_adjustment(event_id: str, request: Request):
     except EventNotFoundError:
         return JSONResponse({"detail": "event not found"}, status_code=404)
     except EventAdjustmentConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
+
+
+def _has_hardware_auth_headers(request: Request) -> bool:
+    return (
+        request.headers.get("authorization") is not None
+        or request.headers.get("x-api-key") is not None
+    )
+
+
+@app.get("/api/v1/rounds")
+def get_rounds(request: Request):
+    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = list_rounds_in_tx(conn)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.get("/api/v1/rounds/{round_id}")
+def get_round_detail(round_id: str, request: Request):
+    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    try:
+        round_event_id = parse_round_id(round_id)
+    except ScorecardValidationError:
+        return JSONResponse({"detail": "invalid round_id"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = get_round_scorecard_in_tx(conn, round_event_id)
+    except ScorecardNotFoundError:
+        return JSONResponse({"detail": "round not found"}, status_code=404)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.post("/api/v1/events/{event_id}/hole-override")
+async def post_event_hole_override(event_id: str, request: Request):
+    if _has_hardware_auth_headers(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    raw_body = await request.body()
+    if len(raw_body) > MAX_SCORECARD_REQUEST_BYTES:
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+    try:
+        payload = json.loads(
+            raw_body.decode("utf-8"),
+            parse_constant=_reject_non_finite_json_constant,
+        )
+        parsed = parse_hole_override_payload(event_id, payload)
+    except (UnicodeDecodeError, json.JSONDecodeError, ScorecardValidationError, ValueError):
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = create_hole_override_in_tx(conn, parsed)
+            conn.commit()
+    except ScorecardNotFoundError:
+        return JSONResponse({"detail": "event not found"}, status_code=404)
+    except ScorecardConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
+
+
+@app.post("/api/v1/rounds/{round_id}/holes/{hole_number}/strokes")
+async def post_round_hole_strokes(round_id: str, hole_number: str, request: Request):
+    if _has_hardware_auth_headers(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    raw_body = await request.body()
+    if len(raw_body) > MAX_SCORECARD_REQUEST_BYTES:
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+    try:
+        payload = json.loads(
+            raw_body.decode("utf-8"),
+            parse_constant=_reject_non_finite_json_constant,
+        )
+        parsed = parse_hole_strokes_payload(round_id, hole_number, payload)
+    except (UnicodeDecodeError, json.JSONDecodeError, ScorecardValidationError, ValueError):
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = set_round_hole_strokes_in_tx(conn, parsed)
+            conn.commit()
+    except ScorecardNotFoundError:
+        return JSONResponse({"detail": "round not found"}, status_code=404)
+    except ScorecardConflictError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except (SQLAlchemyError, ValueError, RuntimeError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(result, status_code=200)
+
+
+@app.post("/api/v1/suggestions/resolve")
+async def post_suggestion_resolve(request: Request):
+    if _has_hardware_auth_headers(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    if not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    raw_body = await request.body()
+    if len(raw_body) > MAX_SCORECARD_REQUEST_BYTES:
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+    try:
+        payload = json.loads(
+            raw_body.decode("utf-8"),
+            parse_constant=_reject_non_finite_json_constant,
+        )
+        parsed = parse_suggestion_resolve_payload(payload)
+    except (UnicodeDecodeError, json.JSONDecodeError, ScorecardValidationError, ValueError):
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_write(url) as conn:
+            result = resolve_suggestion_in_tx(conn, parsed)
+            conn.commit()
+    except ScorecardNotFoundError:
+        return JSONResponse({"detail": "event not found"}, status_code=404)
+    except ScorecardConflictError as exc:
         return JSONResponse({"detail": str(exc)}, status_code=409)
     except (SQLAlchemyError, ValueError, RuntimeError):
         return JSONResponse({"detail": "database unavailable"}, status_code=503)

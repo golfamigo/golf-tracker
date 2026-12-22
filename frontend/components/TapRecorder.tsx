@@ -281,6 +281,12 @@ export default function TapRecorder() {
 
             <div className="flex flex-wrap items-center gap-4">
               <Link
+                href="/scorecard"
+                className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
+              >
+                成績
+              </Link>
+              <Link
                 href="/map"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >

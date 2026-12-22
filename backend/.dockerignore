@@ -6,8 +6,11 @@
 !tags_store.py
 !map_store.py
 !hole_assigner.py
+!scorecard_store.py
+!import_courses.py
 !set_web_auth.py
 !club_catalog.json
+!course_schema.json
 !requirements.txt
 !migrations/
 !migrations/*.sql

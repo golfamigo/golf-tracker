@@ -683,6 +683,12 @@ export default function MapWorkspace() {
                 刷標籤
               </Link>
               <Link
+                href="/scorecard"
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
+              >
+                成績
+              </Link>
+              <Link
                 href="/clubs"
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >

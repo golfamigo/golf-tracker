@@ -42,7 +42,7 @@ jobs:
                   raise SystemExit("Private file in change set")
           for path in Path("shared").rglob("*.json"):
               json.loads(path.read_text(encoding="utf8"))
-          for name in ("event_schema", "api_contract", "web_api_contract", "club_catalog", "health_schema", "hardware_pins", "enclosure_dims"):
+          for name in ("event_schema", "api_contract", "web_api_contract", "club_catalog", "course_schema", "demo_course", "health_schema", "hardware_pins", "enclosure_dims"):
               assert isinstance(json.loads(Path("shared", name + ".json").read_text()), dict)
           PY
       - name: Check shell syntax and Compose configuration
@@ -52,7 +52,7 @@ jobs:
       - name: Build and verify backend and frontend Docker images
         run: |
           docker build -t golf-ci-backend:local ./backend
-          docker run --rm --network none golf-ci-backend:local python -c "import main, hole_assigner"
+          docker run --rm --network none golf-ci-backend:local python -c "import main, hole_assigner, scorecard_store, import_courses"
           docker build -t golf-ci-frontend:local ./frontend
           docker run --rm --network none golf-ci-frontend:local npm test
       - name: Run backend tests with temporary PostGIS
@@ -71,6 +71,7 @@ jobs:
           m001 = Path("backend/migrations/001_raw_events.sql").read_text(encoding="utf-8")
           m002 = Path("backend/migrations/002_tag_bindings.sql").read_text(encoding="utf-8")
           m003 = Path("backend/migrations/003_event_adjustments.sql").read_text(encoding="utf-8")
+          m004 = Path("backend/migrations/004_scorecard.sql").read_text(encoding="utf-8")
           with psycopg.connect(admin_url, autocommit=True) as conn:
               conn.execute(
                   "DO $$ BEGIN "
@@ -80,11 +81,60 @@ jobs:
               )
               conn.execute("GRANT CONNECT ON DATABASE golf_ci_test TO golf_app;")
               conn.execute("GRANT USAGE ON SCHEMA public TO golf_app;")
+              # 測試 1：從空庫依序套用 001–004
               conn.execute(m001)
               conn.execute(m002)
               conn.execute(m003)
+              conn.execute(m004)
+
+              # 測試 2：已有 001–003 與既有資料再套用 004，既有資料不得異動
+              conn.execute("DROP DATABASE IF EXISTS golf_ci_upgrade_test;")
+              conn.execute("CREATE DATABASE golf_ci_upgrade_test;")
+              conn.execute("GRANT CONNECT ON DATABASE golf_ci_upgrade_test TO golf_app;")
+          upgrade_url = "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/golf_ci_upgrade_test"
+          with psycopg.connect(upgrade_url, autocommit=True) as uconn:
+              uconn.execute("GRANT USAGE ON SCHEMA public TO golf_app;")
+              uconn.execute(m001)
+              uconn.execute(m002)
+              uconn.execute(m003)
+              uconn.execute(
+                  "INSERT INTO raw_events (device_id, boot_id, seq, utc_time, tag_uid, lat, lon, accuracy_m) "
+                  "VALUES ('phone-11111111-2222-4333-8444-555555555555', 0, 1, '2026-12-21T01:00:00Z', '04AA01', 0.0001, -0.0004, 5.0);"
+              )
+              uconn.execute(
+                  "INSERT INTO tag_bindings (tag_uid, action, tag_kind, club_code, display_name, club_category) "
+                  "VALUES ('04AA01', 'bind', 'club', '1W', '1號木桿', 'wood');"
+              )
+              uconn.execute(
+                  "INSERT INTO event_adjustments (event_id, action, lat, lon) "
+                  "VALUES (1, 'move', 0.0002, -0.0004);"
+              )
+              before_raw = uconn.execute("SELECT id, device_id, boot_id, seq, tag_uid, lat, lon FROM raw_events ORDER BY id").fetchall()
+              before_tag = uconn.execute("SELECT id, tag_uid, action, display_name FROM tag_bindings ORDER BY id").fetchall()
+              before_adj = uconn.execute("SELECT id, event_id, action, lat, lon FROM event_adjustments ORDER BY id").fetchall()
+              # 套用 004（含重跑一次驗證冪等性）
+              uconn.execute(m004)
+              uconn.execute(m004)
+              assert uconn.execute("SELECT id, device_id, boot_id, seq, tag_uid, lat, lon FROM raw_events ORDER BY id").fetchall() == before_raw
+              assert uconn.execute("SELECT id, tag_uid, action, display_name FROM tag_bindings ORDER BY id").fetchall() == before_tag
+              assert uconn.execute("SELECT id, event_id, action, lat, lon FROM event_adjustments ORDER BY id").fetchall() == before_adj
+              for tbl in ("course_revisions", "event_hole_overrides", "hole_stroke_adjustments", "suggestion_resolutions"):
+                  grants = uconn.execute(
+                      "SELECT string_agg(privilege_type, ',' ORDER BY privilege_type) "
+                      "FROM information_schema.role_table_grants "
+                      "WHERE table_schema = 'public' AND table_name = %s AND grantee = 'golf_app'",
+                      (tbl,),
+                  ).fetchone()[0]
+                  assert grants == "INSERT,SELECT", (tbl, grants)
+                  trg_cnt = uconn.execute(
+                      "SELECT COUNT(*) FROM pg_trigger WHERE tgrelid = %s::regclass AND NOT tgisinternal",
+                      (f"public.{tbl}",),
+                  ).fetchone()[0]
+                  assert trg_cnt == 3, (tbl, trg_cnt)
+          with psycopg.connect(admin_url, autocommit=True) as conn:
+              conn.execute("DROP DATABASE IF EXISTS golf_ci_upgrade_test;")
           PY
-          .ci-backend-venv/bin/python -m pytest -v -rs backend
+          .ci-backend-venv/bin/python -m pytest -v -rs -s backend
       - name: Build and test frontend
         run: |
           npm --prefix frontend ci
