@@ -251,26 +251,27 @@ export function computeHoleSvgProjection(hole, holeEvents, width = 320, height =
       }))
     : [];
 
-  const baseShots = (holeEvents ?? [])
-    .filter(
-      (ev) =>
-        ev.has_location &&
-        typeof ev.current_lat === "number" &&
-        typeof ev.current_lon === "number",
-    )
-    .map((ev, index) => {
+  // 沿用下方清單的 1-based 桿次編號，沒有定位的桿次在圖上跳號而不重編
+  const baseShots = [];
+  (holeEvents ?? []).forEach((ev, listIndex) => {
+    if (
+      ev.has_location &&
+      typeof ev.current_lat === "number" &&
+      typeof ev.current_lon === "number"
+    ) {
       const p = project(ev.current_lat, ev.current_lon);
-      return {
+      baseShots.push({
         event: ev,
-        order: index + 1,
+        order: listIndex + 1,
         rawX: p.x,
         rawY: p.y,
         x: p.x,
         y: p.y,
         isOffset: false,
         clusterIndex: -1,
-      };
-    });
+      });
+    }
+  });
 
   // 將距離小於 OVERLAP_THRESHOLD_PX 的相鄰標記分群並錯開，避免互相遮擋
   const OVERLAP_THRESHOLD_PX = 24;

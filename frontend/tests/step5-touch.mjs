@@ -514,7 +514,100 @@ async function main() {
       await context.close();
     }
 
-    console.log("\n[ALL PASS] All 6 real-touch behavioral checks & 3 new 360px screenshots passed!");
+    // =========================================================================
+    // 測試 7（複審必修）：單洞中間一桿（第 4 洞 #2）沒有定位時，圖上跳號沿用清單編號
+    //                     （#1、#3、#4、#5、#6），且無定位桿顯示「沒有定位，圖上無法標出」
+    // =========================================================================
+    {
+      const demo = createDemoScorecardStore();
+      const sc1 = demo.getScorecard("e1001");
+      const h4Evs = sc1.events.filter((e) => !e.is_hidden && e.effective_hole === 4);
+      const noLocShotId = h4Evs[1].id; // 第 2 筆改為沒有定位
+      const patchedScorecard = {
+        ...sc1,
+        events: sc1.events.map((ev) =>
+          ev.id === noLocShotId
+            ? {
+                ...ev,
+                has_location: false,
+                original_lat: null,
+                original_lon: null,
+                current_lat: null,
+                current_lon: null,
+                inferred_without_location: true,
+              }
+            : ev,
+        ),
+      };
+
+      const { context, page } = await newMobilePage(browser);
+      await page.route("**/api/v1/**", async (route) => {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (url.pathname === "/api/v1/rounds" && req.method() === "GET") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(demo.getRoundsList()),
+          });
+        }
+        if (url.pathname === "/api/v1/rounds/e1001" && req.method() === "GET") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(patchedScorecard),
+          });
+        }
+        return route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+      });
+
+      await page.goto(`${BASE_URL}/scorecard`, { waitUntil: "networkidle" });
+      await page.getByTestId("round-card-e1001").tap();
+      await page.getByTestId("scorecard-detail-view").waitFor({ state: "visible" });
+      await page.getByTestId("hole-row-4").locator("button").tap();
+      await page.getByTestId("hole-map-panel").waitFor({ state: "visible" });
+
+      // 圖上應僅有 5 個標記且編號為 1, 3, 4, 5, 6（跳過無定位的 #2）
+      const mapOrders = await page.locator('[data-testid^="hole-map-shot-"]').evaluateAll((els) =>
+        els
+          .map((el) => Number(el.getAttribute("data-order")))
+          .sort((a, b) => a - b),
+      );
+      assert.deepEqual(mapOrders, [1, 3, 4, 5, 6]);
+      assert.equal(await page.getByTestId(`hole-map-shot-${noLocShotId}`).count(), 0);
+      assert.match(await page.getByTestId("hole-map-cluster-note").textContent(), /#3–4、#5–6/);
+      assert.match(
+        (await page.getByTestId(`hole-map-shot-${h4Evs[2].id}`).getAttribute("aria-label")) ?? "",
+        /^第 3 筆：/,
+      );
+      assert.match(
+        (await page.getByTestId(`hole-map-shot-${h4Evs[5].id}`).getAttribute("aria-label")) ?? "",
+        /^第 6 筆：/,
+      );
+
+      // 觸控清單 #3 → 圖上顯示「已選：#3 罰桿貼紙」
+      await page.getByTestId(`shot-select-btn-${h4Evs[2].id}`).tap();
+      assert.match(await page.getByTestId("hole-map-selected-badge").textContent(), /已選：#3 罰桿貼紙/);
+      assert.equal(await page.getByTestId(`hole-map-shot-${h4Evs[2].id}`).getAttribute("data-selected"), "true");
+
+      // 觸控清單 #6 → 圖上顯示「已選：#6 推桿」
+      await page.getByTestId(`shot-select-btn-${h4Evs[5].id}`).tap();
+      assert.match(await page.getByTestId("hole-map-selected-badge").textContent(), /已選：#6 推桿/);
+      assert.equal(await page.getByTestId(`hole-map-shot-${h4Evs[5].id}`).getAttribute("data-selected"), "true");
+
+      // 觸控沒有定位的清單 #2 → 清單顯示「沒有定位，圖上無法標出」，不得顯示「圖上已標出」，圖上無已選徽章
+      await page.getByTestId(`shot-select-btn-${noLocShotId}`).tap();
+      const noLocItemText = (await page.getByTestId(`shot-item-${noLocShotId}`).textContent()) ?? "";
+      assert.match(noLocItemText, /沒有定位，圖上無法標出/);
+      assert.doesNotMatch(noLocItemText, /圖上已標出/);
+      assert.equal(await page.getByTestId("hole-map-selected-badge").count(), 0);
+      await assertNoHorizontalOverflowAndMin44(page, "Item 7 (no-location mid shot)");
+
+      console.log("[PASS Item 7] mid-hole no-location shot skipped cleanly on map (#1,#3,#4,#5,#6) and labeled in list");
+      await context.close();
+    }
+
+    console.log("\n[ALL PASS] All 7 real-touch behavioral checks & 3 new 360px screenshots passed!");
   } finally {
     if (browser) {
       await browser.close();

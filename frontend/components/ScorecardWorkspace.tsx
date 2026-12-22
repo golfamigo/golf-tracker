@@ -1711,6 +1711,10 @@ export default function ScorecardWorkspace() {
                 <ul className="space-y-2.5">
                   {activeHoleEvents.map((ev, idx) => {
                     const isSelected = selectedEventId === ev.id;
+                    const hasPlottableCoord =
+                      ev.has_location &&
+                      typeof ev.current_lat === "number" &&
+                      typeof ev.current_lon === "number";
                     const showInlineBanner =
                       actionBanner?.placement.area === "hole_shot" &&
                       actionBanner.placement.eventId === ev.id;
@@ -1734,7 +1738,7 @@ export default function ScorecardWorkspace() {
                             onClick={() => setSelectedEventId(ev.id)}
                             className="w-full min-h-[44px] text-left flex items-start justify-between gap-2 cursor-pointer"
                           >
-                            <div>
+                            <div className="min-w-0">
                               <p className="text-sm font-extrabold text-stone-950">
                                 #{idx + 1} · {getShotDisplayName(ev)}
                               </p>
@@ -1747,9 +1751,17 @@ export default function ScorecardWorkspace() {
                                     : "自動分洞"}
                                 {!ev.counts_as_stroke && " · 目前不計桿"}
                               </p>
+                              {!hasPlottableCoord && (
+                                <p
+                                  data-testid={`shot-no-location-notice-${ev.id}`}
+                                  className="inline-block mt-1 px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 text-xs font-bold"
+                                >
+                                  沒有定位，圖上無法標出
+                                </p>
+                              )}
                             </div>
                             <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
-                              {isSelected && (
+                              {isSelected && hasPlottableCoord && (
                                 <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold">
                                   圖上已標出
                                 </span>

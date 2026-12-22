@@ -231,4 +231,32 @@ test("Step 5: scorecard-logic formatting, stroke target delta guard, plain-langu
       );
     }
   }
+
+  // 中間第 2 桿沒有定位時：圖上標記與錯開群組必須沿用清單編號並跳過 #2（1, 3, 4, 5, 6）
+  const h4WithNoLoc2 = h4Evs.map((ev, idx) =>
+    idx === 1
+      ? {
+          ...ev,
+          has_location: false,
+          original_lat: null,
+          original_lon: null,
+          current_lat: null,
+          current_lon: null,
+          inferred_without_location: true,
+        }
+      : ev,
+  );
+  const proj4NoLoc = computeHoleSvgProjection(h4, h4WithNoLoc2, 320, 220, 28);
+  assert.ok(proj4NoLoc);
+  assert.deepEqual(
+    proj4NoLoc.shotPoints.map((pt) => pt.order),
+    [1, 3, 4, 5, 6],
+  );
+  assert.deepEqual(
+    proj4NoLoc.clusters.map((c) => c.orders),
+    [
+      [3, 4],
+      [5, 6],
+    ],
+  );
 });
