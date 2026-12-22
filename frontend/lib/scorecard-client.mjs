@@ -342,3 +342,95 @@ export async function postSuggestionResolve({
     return classifyNetworkFailure(error);
   }
 }
+
+/**
+ * 取得有球道圖的球場清單（GET /api/v1/courses/maps）。
+ */
+export async function fetchCourseMapsList({
+  fetchImpl = fetch,
+  timeoutMs = SCORECARD_FETCH_TIMEOUT_MS,
+  controller = null,
+} = {}) {
+  if (isBrowserOffline()) {
+    return {
+      kind: "offline",
+      status: 0,
+      message: "目前沒有網路連線，無法讀取球場圖清單，請恢復網路後再試。",
+    };
+  }
+  try {
+    const response = await fetchWithTimeout(
+      fetchImpl,
+      "/api/v1/courses/maps",
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      },
+      { timeoutMs, controller },
+    );
+    const body = await readJsonSafe(response);
+    if (!response.ok || !body || !Array.isArray(body.courses)) {
+      return classifyHttpError(response.status, body?.detail);
+    }
+    return {
+      kind: "ok",
+      data: body,
+    };
+  } catch (error) {
+    if (controller?.signal?.aborted) {
+      return { kind: "aborted", status: 0, message: "" };
+    }
+    return classifyNetworkFailure(error);
+  }
+}
+
+/**
+ * 取得單座球場的路線、果嶺與外框（GET /api/v1/courses/{course_id}/map）。
+ */
+export async function fetchCourseMapDetail({
+  courseId,
+  fetchImpl = fetch,
+  timeoutMs = SCORECARD_FETCH_TIMEOUT_MS,
+  controller = null,
+}) {
+  if (isBrowserOffline()) {
+    return {
+      kind: "offline",
+      status: 0,
+      message: "目前沒有網路連線，無法讀取球場球道圖。",
+    };
+  }
+  const safeId = encodeURIComponent(String(courseId));
+  try {
+    const response = await fetchWithTimeout(
+      fetchImpl,
+      `/api/v1/courses/${safeId}/map`,
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      },
+      { timeoutMs, controller },
+    );
+    const body = await readJsonSafe(response);
+    if (
+      !response.ok ||
+      !body ||
+      typeof body.course_id !== "string" ||
+      !Array.isArray(body.holes) ||
+      !Array.isArray(body.outlines)
+    ) {
+      return classifyHttpError(response.status, body?.detail);
+    }
+    return {
+      kind: "ok",
+      courseMap: body,
+    };
+  } catch (error) {
+    if (controller?.signal?.aborted) {
+      return { kind: "aborted", status: 0, message: "" };
+    }
+    return classifyNetworkFailure(error);
+  }
+}

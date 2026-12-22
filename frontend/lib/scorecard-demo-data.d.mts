@@ -1,4 +1,6 @@
 import type {
+  CourseMapDetail,
+  CourseMapsListResponse,
   HoleOverridePayload,
   HoleStrokesPayload,
   RoundScorecard,
@@ -11,6 +13,8 @@ export const DEMO_SCORECARD_BADGE: string;
 export interface DemoScorecardStore {
   getRoundsList(): RoundsListResponse;
   getScorecard(roundId: string): RoundScorecard | null;
+  getCourseMapsList(): CourseMapsListResponse;
+  getCourseMap(courseId: string): CourseMapDetail | null;
   applyHoleOverride(
     roundId: string,
     eventId: number,

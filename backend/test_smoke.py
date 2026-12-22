@@ -274,7 +274,7 @@ def test_club_catalog_contract_and_backend_copy():
 
 def test_web_api_contract():
     web = _load_shared_json("web_api_contract.json")
-    assert web["version"] == "1.3"
+    assert web["version"] == "1.4"
     assert web["cache_control"] == "no-store"
     assert web["cookie"]["ttl_days"] == 90
     assert web["cookie"]["max_age_seconds"] == 7776000
@@ -320,6 +320,8 @@ def test_web_api_contract():
         endpoints["map_day_detail"]["response_200"],
         endpoints["event_adjustment_create"]["request"],
         endpoints["event_adjustment_create"]["response_200"],
+        endpoints["course_maps_list"]["response_200"],
+        endpoints["course_map_detail"]["response_200"],
     ):
         Validator.check_schema(schema)
 
