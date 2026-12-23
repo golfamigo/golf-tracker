@@ -42,6 +42,225 @@ const DEMO_COURSE_18 = {
   ],
 };
 
+const DEMO_COURSE_18_NO_OUTLINE_HOLES = new Set([6, 12, 18]);
+
+/**
+ * 依虛構 18 洞球場的路線與果嶺，在 Null Island (0°, 0°) 合成虛構球道圖外框（outlines）。
+ * - 涵蓋長洞（第 2、7、11、16 洞 Par 5）、短洞（第 3、15 洞 Par 3）、轉彎洞（第 4、7、13、16 洞）
+ * - 保留第 6、12、18 洞沒有球道圖，用來驗證「無圖時回退示意圖且成績照常可用」
+ * - 涵蓋 grass（樹林間草地）、fairway、green、green2（certain=false 推測第二果嶺）、
+ *   bunker、water、tee、trees、path、unsure（虛線邊界）
+ */
+function buildDemoCourse18Outlines() {
+  const M_PER_DEG = 111_320.0;
+  const shapes = [];
+
+  for (const h of DEMO_COURSE_18.holes) {
+    if (DEMO_COURSE_18_NO_OUTLINE_HOLES.has(h.hole)) {
+      continue;
+    }
+
+    const route = h.route;
+    const [lat0, lon0] = route[0];
+    const [latEnd, lonEnd] = route[route.length - 1];
+    const cosLat = Math.cos((lat0 * Math.PI) / 180);
+
+    const toM = (lat, lon) => [(lon - lon0) * cosLat * M_PER_DEG, (lat - lat0) * M_PER_DEG];
+    const [tx, ty] = toM(latEnd, lonEnd);
+    const L = Math.hypot(tx, ty) || 1;
+    const vx = tx / L;
+    const vy = ty / L;
+    const ux = vy;
+    const uy = -vx;
+
+    const uvToLatLon = (u, v) => {
+      const mx = u * ux + v * vx;
+      const my = u * uy + v * vy;
+      return [
+        Math.round((lat0 + my / M_PER_DEG) * 1e6) / 1e6,
+        Math.round((lon0 + mx / (cosLat * M_PER_DEG)) * 1e6) / 1e6,
+      ];
+    };
+    const toUV = (lat, lon) => {
+      const [mx, my] = toM(lat, lon);
+      return [mx * ux + my * uy, mx * vx + my * vy];
+    };
+
+    const routeUV = route.map(([lat, lon]) => toUV(lat, lon));
+    const midU = routeUV.length >= 3 ? routeUV[1][0] : 0;
+    const midV = routeUV.length >= 3 ? routeUV[1][1] : L * 0.5;
+    const isShort = h.par === 3;
+    const isLong = h.par === 5;
+    const halfW = isShort ? 20 : isLong ? 28 : 24;
+
+    const rectPoly = (cx, cy, hw, hh) => [
+      uvToLatLon(cx - hw, cy - hh),
+      uvToLatLon(cx + hw, cy - hh),
+      uvToLatLon(cx + hw, cy + hh),
+      uvToLatLon(cx - hw, cy + hh),
+    ];
+
+    const ellipsePoly = (cx, cy, rx, ry, steps = 10) => {
+      const pts = [];
+      for (let i = 0; i < steps; i += 1) {
+        const a = (2 * Math.PI * i) / steps;
+        pts.push(uvToLatLon(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry));
+      }
+      return pts;
+    };
+
+    // 樹林間草地（沿路線彎曲包覆發球台到果嶺）
+    const leftSide = [
+      uvToLatLon(-halfW * 0.72, -10),
+      uvToLatLon(midU - halfW, midV * 0.52),
+      uvToLatLon(midU - halfW * 1.05, midV),
+      uvToLatLon(midU * 0.55 - halfW, (midV + L) * 0.52),
+      uvToLatLon(-halfW * 0.92, L + 16),
+    ];
+    const rightSide = [
+      uvToLatLon(halfW * 0.92, L + 16),
+      uvToLatLon(midU * 0.55 + halfW, (midV + L) * 0.52),
+      uvToLatLon(midU + halfW * 1.05, midV),
+      uvToLatLon(midU + halfW, midV * 0.52),
+      uvToLatLon(halfW * 0.72, -10),
+    ];
+    shapes.push({
+      hole: h.hole,
+      kind: "grass",
+      certain: true,
+      est_error_m: 3.0,
+      points: [...leftSide, ...rightSide],
+    });
+
+    // 長洞加一段內部球道區（fairway）
+    if (isLong) {
+      const fwHalf = 14;
+      shapes.push({
+        hole: h.hole,
+        kind: "fairway",
+        certain: true,
+        est_error_m: 2.0,
+        points: [
+          uvToLatLon(-fwHalf * 0.7, 36),
+          uvToLatLon(midU - fwHalf, midV),
+          uvToLatLon(-fwHalf * 0.8, L - 28),
+          uvToLatLon(fwHalf * 0.8, L - 28),
+          uvToLatLon(midU + fwHalf, midV),
+          uvToLatLon(fwHalf * 0.7, 36),
+        ],
+      });
+    }
+
+    // 發球台（主發球台＋部分洞附不確定前發球台）
+    shapes.push({
+      hole: h.hole,
+      kind: "tee",
+      certain: true,
+      est_error_m: 1.5,
+      points: rectPoly(0, 0, 6, 4.5),
+    });
+    if (h.hole === 1 || h.hole === 4) {
+      shapes.push({
+        hole: h.hole,
+        kind: "tee",
+        certain: false,
+        est_error_m: 4.0,
+        points: rectPoly(0, 14, 5, 3.5),
+      });
+    }
+
+    // 車道（線）
+    shapes.push({
+      hole: h.hole,
+      kind: "path",
+      certain: true,
+      width: 2.5,
+      est_error_m: 1.5,
+      points: [
+        uvToLatLon(-halfW - 4, -6),
+        uvToLatLon(midU - halfW - 3, midV),
+        uvToLatLon(-halfW - 4, L + 12),
+      ],
+    });
+
+    // 水池（短洞、長洞與部分洞）
+    if (isShort || isLong || h.hole === 8 || h.hole === 17) {
+      const waterU = isShort ? halfW * 0.68 : midU + halfW * 0.65;
+      const waterV = isShort ? L * 0.56 : midV + 14;
+      shapes.push({
+        hole: h.hole,
+        kind: "water",
+        certain: true,
+        est_error_m: 2.0,
+        points: ellipsePoly(waterU, waterV, 11, 15, 8),
+      });
+    }
+
+    // 草地上的樹叢（轉彎洞與長洞內側）
+    if (Math.abs(midU) > 10 || isLong) {
+      const treeU = midU >= 0 ? midU - halfW * 0.55 : midU + halfW * 0.55;
+      shapes.push({
+        hole: h.hole,
+        kind: "trees",
+        certain: true,
+        est_error_m: 3.0,
+        points: ellipsePoly(treeU, midV, 6.5, 8.5, 8),
+      });
+    }
+
+    // 沙坑（果嶺前側）
+    shapes.push({
+      hole: h.hole,
+      kind: "bunker",
+      certain: true,
+      est_error_m: 1.5,
+      points: ellipsePoly(-11, L - 16, 6.5, 4.5, 8),
+    });
+    if (!isShort) {
+      shapes.push({
+        hole: h.hole,
+        kind: "bunker",
+        certain: true,
+        est_error_m: 1.5,
+        points: ellipsePoly(midU + 12, midV - 10, 5.5, 8.0, 8),
+      });
+    }
+
+    // 果嶺：第 1 個為主果嶺 green；若有第 2 個果嶺則標為推測第二果嶺 green2（certain=false）
+    h.greens.forEach((g, idx) => {
+      const [gu, gv] = toUV(g.lat, g.lon);
+      const isSecond = idx === 1;
+      shapes.push({
+        hole: h.hole,
+        kind: isSecond ? "green2" : "green",
+        certain: !isSecond,
+        est_error_m: isSecond ? 5.0 : 1.5,
+        points: ellipsePoly(gu, gv, isSecond ? 9 : 11, isSecond ? 8 : 10, 10),
+      });
+    });
+
+    // 不確定的樹林草地邊界線（unsure）
+    if (h.hole === 1 || h.hole === 2 || h.hole === 4 || h.hole === 7 || h.hole === 10) {
+      shapes.push({
+        hole: h.hole,
+        kind: "unsure",
+        certain: false,
+        est_error_m: 6.0,
+        points: [
+          uvToLatLon(midU + halfW, midV - 24),
+          uvToLatLon(midU + halfW * 1.05, midV),
+          uvToLatLon(midU * 0.55 + halfW, midV + 26),
+        ],
+      });
+    }
+  }
+
+  return shapes;
+}
+
+const DEMO_COURSE_18_OUTLINES = buildDemoCourse18Outlines();
+const DEMO_COURSE_18_OUTLINE_HOLES = new Set(DEMO_COURSE_18_OUTLINES.map((o) => o.hole));
+
 const DEMO_COURSE_9 = {
   course_id: "demo-fictional-9",
   name: "示範虛構 9 洞球場（兩圈示範）",
@@ -809,9 +1028,70 @@ export function createDemoScorecardStore() {
     return { ok: true, scorecard: computeDemoScorecard(st) };
   }
 
+  function getCourseMapsList() {
+    return {
+      courses: [
+        {
+          course_id: DEMO_COURSE_18.course_id,
+          name: DEMO_COURSE_18.name,
+          hole_count: DEMO_COURSE_18.hole_count,
+          outline_hole_count: DEMO_COURSE_18_OUTLINE_HOLES.size,
+          source: DEMO_COURSE_18.source,
+          attribution: "© OpenStreetMap 貢獻者；內政部國土測繪中心 PHOTO2（示範虛構資料）",
+          confidence: DEMO_COURSE_18.confidence,
+        },
+      ],
+    };
+  }
+
+  function getCourseMap(courseId) {
+    if (courseId === DEMO_COURSE_18.course_id) {
+      return {
+        course_id: DEMO_COURSE_18.course_id,
+        name: DEMO_COURSE_18.name,
+        hole_count: DEMO_COURSE_18.hole_count,
+        source: DEMO_COURSE_18.source,
+        attribution: "© OpenStreetMap 貢獻者；內政部國土測繪中心 PHOTO2（示範虛構資料）",
+        confidence: DEMO_COURSE_18.confidence,
+        has_outlines: true,
+        holes: DEMO_COURSE_18.holes.map((h) => ({
+          hole: h.hole,
+          par: h.par,
+          route: h.route.map((pt) => [pt[0], pt[1]]),
+          greens: h.greens.map((g) => ({ label: g.label, lat: g.lat, lon: g.lon })),
+        })),
+        outlines: DEMO_COURSE_18_OUTLINES.map((o) => ({
+          ...o,
+          points: o.points.map((pt) => [pt[0], pt[1]]),
+        })),
+      };
+    }
+    if (courseId === DEMO_COURSE_9.course_id) {
+      return {
+        course_id: DEMO_COURSE_9.course_id,
+        name: DEMO_COURSE_9.name,
+        hole_count: DEMO_COURSE_9.hole_count,
+        source: DEMO_COURSE_9.source,
+        attribution: DEMO_COURSE_9.attribution,
+        confidence: DEMO_COURSE_9.confidence,
+        has_outlines: false,
+        holes: DEMO_COURSE_9.holes.map((h) => ({
+          hole: h.hole,
+          par: h.par,
+          route: h.route.map((pt) => [pt[0], pt[1]]),
+          greens: h.greens.map((g) => ({ label: g.label, lat: g.lat, lon: g.lon })),
+        })),
+        outlines: [],
+      };
+    }
+    return null;
+  }
+
   return {
     getRoundsList,
     getScorecard,
+    getCourseMapsList,
+    getCourseMap,
     applyHoleOverride,
     applyHoleStrokes,
     applySuggestionResolve,

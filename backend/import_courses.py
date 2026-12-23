@@ -23,10 +23,34 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Connection, make_url
 
 from hole_assigner import parse_course_geometry
+from map_store import spherical_distance_meters
 
 _COURSE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_VALID_SCHEMA_VERSIONS = frozenset({"1.0", "1.1"})
 _VALID_CONFIDENCES = frozenset({"high", "medium", "low"})
 _VALID_GREEN_LABELS = frozenset({"single", "left", "right"})
+
+VALID_OUTLINE_KINDS = frozenset(
+    {
+        "grass",
+        "fairway",
+        "green",
+        "green2",
+        "bunker",
+        "water",
+        "tee",
+        "trees",
+        "path",
+        "patharea",
+        "unsure",
+    }
+)
+LINE_OUTLINE_KINDS = frozenset({"path", "unsure"})
+MAX_OUTLINES_PER_COURSE = 1500
+MAX_OUTLINES_PER_HOLE = 100
+MAX_OUTLINE_POINTS = 1000
+MAX_OUTLINE_DISTANCE_FROM_ROUTE_M = 500.0
+_METERS_PER_DEG_LAT = 111_320.0
 
 _SCHEMA_CACHE: dict[str, Any] | None = None
 
@@ -75,8 +99,63 @@ def _sanitize_schema_error(err: Any) -> str:
     return f"schema violation at {loc} (rule={validator})"
 
 
+def _point_to_route_distance_m(lat: float, lon: float, route: list[list[float]]) -> float:
+    """計算一點到球洞路線折線的最短距離（公尺）。先以球面距離快篩，近距離改用平面線段投影。"""
+    min_vertex_d = min(
+        spherical_distance_meters(lat, lon, float(pt[0]), float(pt[1])) for pt in route
+    )
+    if min_vertex_d > 5000.0:
+        return min_vertex_d
+
+    cos_lat = max(0.01, math.cos(math.radians(lat)))
+    best = min_vertex_d
+    for a, b in zip(route, route[1:]):
+        ax = (float(a[1]) - lon) * cos_lat * _METERS_PER_DEG_LAT
+        ay = (float(a[0]) - lat) * _METERS_PER_DEG_LAT
+        bx = (float(b[1]) - lon) * cos_lat * _METERS_PER_DEG_LAT
+        by = (float(b[0]) - lat) * _METERS_PER_DEG_LAT
+        dx = bx - ax
+        dy = by - ay
+        seg_len_sq = dx * dx + dy * dy
+        if seg_len_sq <= 1e-12:
+            d = math.hypot(ax, ay)
+        else:
+            t = max(0.0, min(1.0, -(ax * dx + ay * dy) / seg_len_sq))
+            px = ax + t * dx
+            py = ay + t * dy
+            d = math.hypot(px, py)
+        if d < best:
+            best = d
+    return best
+
+
+def _canonicalize_outline(raw: dict[str, Any]) -> dict[str, Any]:
+    item: dict[str, Any] = {
+        "hole": int(raw["hole"]),
+        "kind": str(raw["kind"]),
+        "certain": bool(raw["certain"]),
+        "points": [[float(pt[0]), float(pt[1])] for pt in raw["points"]],
+    }
+    if "est_error_m" in raw and raw["est_error_m"] is not None:
+        item["est_error_m"] = float(raw["est_error_m"])
+    if "width" in raw and raw["width"] is not None:
+        item["width"] = float(raw["width"])
+    return item
+
+
+def _outline_sort_key(item: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        int(item["hole"]),
+        str(item["kind"]),
+        bool(item["certain"]),
+        float(item["est_error_m"]) if "est_error_m" in item else -1.0,
+        float(item["width"]) if "width" in item else -1.0,
+        tuple((float(p[0]), float(p[1])) for p in item["points"]),
+    )
+
+
 def _canonicalize_course(course: dict[str, Any]) -> dict[str, Any]:
-    """正規化單座球場結構（洞號升冪、果嶺排序固定），供比對是否與資料庫現行版相同。"""
+    """正規化單座球場結構（洞號升冪、果嶺與外框排序固定），供比對是否與資料庫現行版相同。"""
     holes_out: list[dict[str, Any]] = []
     for raw_hole in sorted(course["holes"], key=lambda h: int(h["hole"])):
         greens_sorted = sorted(
@@ -120,6 +199,10 @@ def _canonicalize_course(course: dict[str, Any]) -> dict[str, Any]:
     }
     if "notes" in course and course["notes"] is not None:
         result["notes"] = str(course["notes"])
+    if "outlines" in course and course["outlines"] is not None:
+        canonical_outlines = [_canonicalize_outline(o) for o in course["outlines"]]
+        canonical_outlines.sort(key=_outline_sort_key)
+        result["outlines"] = canonical_outlines
     return result
 
 
@@ -135,6 +218,10 @@ def validate_course_bundle(bundle: Any) -> list[dict[str, Any]]:
         summary = "; ".join(_sanitize_schema_error(e) for e in errors[:5])
         raise CourseImportError(summary)
 
+    schema_version = str(bundle.get("schema_version", ""))
+    if schema_version not in _VALID_SCHEMA_VERSIONS:
+        raise CourseImportError("unsupported schema_version")
+
     seen_course_ids: set[str] = set()
     normalized_courses: list[dict[str, Any]] = []
 
@@ -145,6 +232,9 @@ def validate_course_bundle(bundle: Any) -> list[dict[str, Any]]:
         if cid in seen_course_ids:
             raise CourseImportError(f"duplicate course_id '{cid}' in bundle")
         seen_course_ids.add(cid)
+
+        if schema_version == "1.0" and "outlines" in raw_course:
+            raise CourseImportError(f"course '{cid}' schema_version 1.0 must not include outlines")
 
         for field, max_len in (("name", 80), ("source", 200), ("attribution", 200)):
             val = str(raw_course[field]).strip()
@@ -222,6 +312,84 @@ def validate_course_bundle(bundle: Any) -> list[dict[str, Any]]:
             raise CourseImportError(
                 f"course '{cid}' hole numbers must be contiguous 1..9, 10..18, or 1..18"
             )
+
+        routes_by_hole = {int(h["hole"]): h["route"] for h in raw_holes}
+        if "outlines" in raw_course and raw_course["outlines"] is not None:
+            raw_outlines = raw_course["outlines"]
+            if not isinstance(raw_outlines, list) or len(raw_outlines) < 1:
+                raise CourseImportError(f"course '{cid}' outlines must be a non-empty array")
+            if len(raw_outlines) > MAX_OUTLINES_PER_COURSE:
+                raise CourseImportError(
+                    f"course '{cid}' outlines count ({len(raw_outlines)}) exceeds max {MAX_OUTLINES_PER_COURSE}"
+                )
+            per_hole_counts: dict[int, int] = {}
+            for o_idx, shape in enumerate(raw_outlines):
+                o_hole = int(shape["hole"])
+                if o_hole not in seen_holes:
+                    raise CourseImportError(
+                        f"course '{cid}' outlines[{o_idx}] references non-existent hole {o_hole}"
+                    )
+                per_hole_counts[o_hole] = per_hole_counts.get(o_hole, 0) + 1
+                if per_hole_counts[o_hole] > MAX_OUTLINES_PER_HOLE:
+                    raise CourseImportError(
+                        f"course '{cid}' hole {o_hole} outlines exceed max {MAX_OUTLINES_PER_HOLE}"
+                    )
+
+                o_kind = str(shape["kind"])
+                if o_kind not in VALID_OUTLINE_KINDS:
+                    raise CourseImportError(
+                        f"course '{cid}' outlines[{o_idx}] has invalid kind"
+                    )
+                if not isinstance(shape["certain"], bool):
+                    raise CourseImportError(
+                        f"course '{cid}' outlines[{o_idx}] certain must be boolean"
+                    )
+
+                pts = shape["points"]
+                min_pts = 2 if o_kind in LINE_OUTLINE_KINDS else 3
+                if len(pts) < min_pts or len(pts) > MAX_OUTLINE_POINTS:
+                    raise CourseImportError(
+                        f"course '{cid}' hole {o_hole} outlines[{o_idx}] ({o_kind}) points count out of range"
+                    )
+
+                if "est_error_m" in shape and shape["est_error_m"] is not None:
+                    ev = shape["est_error_m"]
+                    if isinstance(ev, bool) or not math.isfinite(float(ev)) or not (0.0 <= float(ev) <= 500.0):
+                        raise CourseImportError(
+                            f"course '{cid}' hole {o_hole} outlines[{o_idx}] est_error_m out of range"
+                        )
+                if "width" in shape and shape["width"] is not None:
+                    wv = shape["width"]
+                    if isinstance(wv, bool) or not math.isfinite(float(wv)) or not (0.0 < float(wv) <= 50.0):
+                        raise CourseImportError(
+                            f"course '{cid}' hole {o_hole} outlines[{o_idx}] width out of range"
+                        )
+
+                hole_route = routes_by_hole[o_hole]
+                distinct_pts: set[tuple[float, float]] = set()
+                for pt_idx, pt in enumerate(pts):
+                    lat_v, lon_v = float(pt[0]), float(pt[1])
+                    if not (math.isfinite(lat_v) and math.isfinite(lon_v)):
+                        raise CourseImportError(
+                            f"course '{cid}' hole {o_hole} outlines[{o_idx}].points[{pt_idx}] non-finite"
+                        )
+                    if not (-90.0 <= lat_v <= 90.0 and -180.0 <= lon_v <= 180.0):
+                        raise CourseImportError(
+                            f"course '{cid}' hole {o_hole} outlines[{o_idx}].points[{pt_idx}] out of WGS84 range"
+                        )
+                    distinct_pts.add((lat_v, lon_v))
+                    dist_m = _point_to_route_distance_m(lat_v, lon_v, hole_route)
+                    if dist_m > MAX_OUTLINE_DISTANCE_FROM_ROUTE_M:
+                        raise CourseImportError(
+                            f"course '{cid}' hole {o_hole} outlines[{o_idx}] ({o_kind}) "
+                            f"exceeds maximum allowed distance from hole route"
+                        )
+
+                if o_kind not in LINE_OUTLINE_KINDS and len(distinct_pts) < 3:
+                    raise CourseImportError(
+                        f"course '{cid}' hole {o_hole} outlines[{o_idx}] ({o_kind}) "
+                        f"polygon requires at least 3 distinct vertices"
+                    )
 
         canonical = _canonicalize_course(raw_course)
         try:
@@ -382,9 +550,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_only:
         for c in courses:
             par_total = sum(int(h["par"]) for h in c["holes"])
+            outline_suffix = f" outlines={len(c['outlines'])}" if "outlines" in c else ""
             print(
                 f"CHECK_OK course_id={c['course_id']} holes={c['hole_count']} "
-                f"par_total={par_total} confidence={c['confidence']}"
+                f"par_total={par_total} confidence={c['confidence']}{outline_suffix}"
             )
         return 0
 

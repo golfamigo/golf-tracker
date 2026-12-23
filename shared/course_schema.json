@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Golf Tracker Course Import Bundle Schema",
-  "version": "1.0",
-  "description": "多座球場匯入 JSON 唯一來源（SSOT）。支援 9 洞或 18 洞、每洞 1 至 2 個果嶺、資料來源與確定程度。真實球場資料由 CLI 匯入資料庫，嚴禁進入公開版本庫；版本庫僅存放一座虛構球場供測試與示範。",
+  "version": "1.1",
+  "description": "多座球場匯入 JSON 唯一來源（SSOT）。v1.1 向下相容 v1.0，支援 9 洞或 18 洞、每洞 1 至 2 個果嶺、資料來源與確定程度，以及選填的球道圖外框（outlines，僅限 1.1）。真實球場資料由 CLI 匯入資料庫，嚴禁進入公開版本庫；版本庫僅存放虛構球場供測試與示範。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,11 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
     },
     "courses": {
       "type": "array",
@@ -22,6 +26,30 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "courses": {
+            "items": {
+              "not": {
+                "required": [
+                  "outlines"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "lat_lon_pair": {
       "type": "array",
@@ -139,6 +167,88 @@
         }
       }
     },
+    "outline_shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hole",
+        "kind",
+        "certain",
+        "points"
+      ],
+      "properties": {
+        "hole": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 18
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "grass",
+            "fairway",
+            "green",
+            "green2",
+            "bunker",
+            "water",
+            "tee",
+            "trees",
+            "path",
+            "patharea",
+            "unsure"
+          ]
+        },
+        "certain": {
+          "type": "boolean"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/lat_lon_pair"
+          }
+        },
+        "est_error_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 50
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "path",
+                  "unsure"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "points": {
+                "minItems": 2
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "points": {
+                "minItems": 3
+              }
+            }
+          }
+        }
+      ]
+    },
     "course": {
       "type": "object",
       "additionalProperties": false,
@@ -196,6 +306,14 @@
           "maxItems": 18,
           "items": {
             "$ref": "#/$defs/hole"
+          }
+        },
+        "outlines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1500,
+          "items": {
+            "$ref": "#/$defs/outline_shape"
           }
         }
       },

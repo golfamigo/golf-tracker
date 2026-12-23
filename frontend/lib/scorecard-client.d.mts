@@ -230,9 +230,77 @@ export function postRoundHoleStrokes(params: {
   controller?: AbortController | null;
 }): Promise<{ kind: "ok"; result: Record<string, unknown> } | ScorecardApiError>;
 
+export type CourseOutlineKind =
+  | "grass"
+  | "fairway"
+  | "green"
+  | "green2"
+  | "bunker"
+  | "water"
+  | "tee"
+  | "trees"
+  | "path"
+  | "patharea"
+  | "unsure";
+
+export interface CourseOutlineShape {
+  hole: number;
+  kind: CourseOutlineKind;
+  certain: boolean;
+  points: [number, number][];
+  est_error_m?: number;
+  width?: number;
+}
+
+export interface CourseMapSummary {
+  course_id: string;
+  name: string;
+  hole_count: 9 | 18;
+  outline_hole_count: number;
+  source: string;
+  attribution: string;
+  confidence: "high" | "medium" | "low";
+}
+
+export interface CourseMapsListResponse {
+  courses: CourseMapSummary[];
+}
+
+export interface CourseMapHole {
+  hole: number;
+  par: number;
+  route: [number, number][];
+  greens: HoleGreenPoint[];
+}
+
+export interface CourseMapDetail {
+  course_id: string;
+  name: string;
+  hole_count: 9 | 18;
+  source: string;
+  attribution: string;
+  confidence: "high" | "medium" | "low";
+  has_outlines: boolean;
+  holes: CourseMapHole[];
+  outlines: CourseOutlineShape[];
+}
+
 export function postSuggestionResolve(params: {
   payload: SuggestionResolvePayload;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   controller?: AbortController | null;
 }): Promise<{ kind: "ok"; result: Record<string, unknown> } | ScorecardApiError>;
+
+export function fetchCourseMapsList(params?: {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  controller?: AbortController | null;
+}): Promise<{ kind: "ok"; data: CourseMapsListResponse } | ScorecardApiError>;
+
+export function fetchCourseMapDetail(params: {
+  courseId: string;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  controller?: AbortController | null;
+}): Promise<{ kind: "ok"; courseMap: CourseMapDetail } | ScorecardApiError>;

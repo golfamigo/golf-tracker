@@ -3,6 +3,39 @@
  */
 
 export const OSM_ATTRIBUTION = "© OpenStreetMap 貢獻者";
+export const PHOTO2_ATTRIBUTION = "內政部國土測繪中心 PHOTO2";
+
+export const OUTLINE_DRAW_ORDER = [
+  "grass",
+  "fairway",
+  "water",
+  "patharea",
+  "path",
+  "trees",
+  "tee",
+  "bunker",
+  "green2",
+  "green",
+  "unsure",
+];
+
+export const OUTLINE_LINE_KINDS = new Set(["path", "unsure"]);
+
+export const OUTLINE_LEGEND_META = {
+  grass: { label: "樹林間草地", fill: "#8fc265", stroke: "#73a84c", isLine: false },
+  fairway: { label: "球道", fill: "#a9d67a", stroke: "#83b654", isLine: false },
+  green: { label: "主果嶺", fill: "#e4f7b4", stroke: "#5d8f3a", isLine: false },
+  green2: { label: "推測的第二果嶺", fill: "#cddf9a", stroke: "#6e9946", isLine: false },
+  bunker: { label: "沙坑", fill: "#f4e2b0", stroke: "#cdb67a", isLine: false },
+  water: { label: "水池", fill: "#4aa3d8", stroke: "#2f7fb0", isLine: false },
+  tee: { label: "發球台", fill: "#cfe8a0", stroke: "#6f9946", isLine: false },
+  trees: { label: "樹林", fill: "#2f6240", stroke: "#234c31", isLine: false },
+  path: { label: "車道", fill: "#d9d6cc", stroke: "#b8b4a8", isLine: true },
+  patharea: { label: "車道", fill: "#d9d6cc", stroke: "#b8b4a8", isLine: false },
+  unsure: { label: "不確定（虛線）", fill: "none", stroke: "#ff5a4d", isLine: true, dashed: true },
+};
+
+const METERS_PER_DEG_LAT = 111_320.0;
 
 export function formatScoreCell(value) {
   if (value === null || value === undefined) {
@@ -273,7 +306,22 @@ export function computeHoleSvgProjection(hole, holeEvents, width = 320, height =
     }
   });
 
-  // 將距離小於 OVERLAP_THRESHOLD_PX 的相鄰標記分群並錯開，避免互相遮擋
+  const clusters = clusterAndOffsetShotPoints(baseShots, width, height);
+
+  return {
+    width,
+    height,
+    routePoints,
+    greenPoints,
+    shotPoints: baseShots,
+    clusters,
+  };
+}
+
+/**
+ * 共用的近距離桿次自動錯開演算法（維持 PR #21 核准的編號與無定位跳號規則）。
+ */
+function clusterAndOffsetShotPoints(baseShots, width, height) {
   const OVERLAP_THRESHOLD_PX = 24;
   const MARGIN_PX = 16;
   const visited = new Array(baseShots.length).fill(false);
@@ -318,8 +366,10 @@ export function computeHoleSvgProjection(hole, holeEvents, width = 320, height =
       const angle = startAngle + (2 * Math.PI * pos) / k;
       const nx = safeCx + Math.cos(angle) * radius;
       const ny = safeCy + Math.sin(angle) * radius;
-      baseShots[memberIdx].x = Math.round(Math.min(width - MARGIN_PX, Math.max(MARGIN_PX, nx)) * 10) / 10;
-      baseShots[memberIdx].y = Math.round(Math.min(height - MARGIN_PX, Math.max(MARGIN_PX, ny)) * 10) / 10;
+      baseShots[memberIdx].x =
+        Math.round(Math.min(width - MARGIN_PX, Math.max(MARGIN_PX, nx)) * 10) / 10;
+      baseShots[memberIdx].y =
+        Math.round(Math.min(height - MARGIN_PX, Math.max(MARGIN_PX, ny)) * 10) / 10;
       baseShots[memberIdx].isOffset = true;
       baseShots[memberIdx].clusterIndex = clusterIdx;
     });
@@ -331,12 +381,275 @@ export function computeHoleSvgProjection(hole, holeEvents, width = 320, height =
     });
   }
 
+  return clusters;
+}
+
+/**
+ * 依據單洞外框產生白話圖例清單：
+ * - grass 一律顯示「樹林間草地」，不可寫成球道
+ * - green2 註明「推測的第二果嶺」
+ * - 任一圖形 certain === false 或 kind === "unsure" 時顯示「不確定（虛線）」
+ */
+export function buildHoleMapLegendItems(holeOutlines) {
+  if (!Array.isArray(holeOutlines) || holeOutlines.length === 0) {
+    return [];
+  }
+  const present = new Set();
+  let hasUncertain = false;
+  for (const shape of holeOutlines) {
+    if (!shape || typeof shape.kind !== "string") continue;
+    if (shape.kind === "unsure" || shape.certain === false) {
+      hasUncertain = true;
+    }
+    if (shape.kind === "patharea") {
+      present.add("path");
+    } else if (shape.kind !== "unsure") {
+      present.add(shape.kind);
+    }
+  }
+
+  const displayOrder = [
+    "grass",
+    "fairway",
+    "green",
+    "green2",
+    "bunker",
+    "water",
+    "tee",
+    "trees",
+    "path",
+  ];
+  const items = [];
+  for (const kind of displayOrder) {
+    if (!present.has(kind)) continue;
+    const meta = OUTLINE_LEGEND_META[kind];
+    if (meta) {
+      items.push({
+        key: kind,
+        label: meta.label,
+        fill: meta.fill,
+        stroke: meta.stroke,
+        dashed: false,
+      });
+    }
+  }
+  if (hasUncertain) {
+    items.push({
+      key: "unsure",
+      label: "不確定（虛線）",
+      fill: "none",
+      stroke: "#ff5a4d",
+      dashed: true,
+    });
+  }
+  return items;
+}
+
+/**
+ * 將單洞球道外框（outlines）、路線、果嶺與該洞有定位之擊球點，依「發球台在下、果嶺在上」
+ * 建立 1:1 等比例平面投影至 SVG 畫布。
+ * - 落點在圖框外時自動擴張邊界，確保每桿落點皆看得到。
+ * - 沿用清單 1-based 桿次編號、無定位跳號與近距離自動錯開規則。
+ */
+export function computeHoleOutlineProjection(
+  hole,
+  holeOutlines,
+  holeEvents = [],
+  { width = 320, minHeight = 280, maxHeight = 460, pad = 26 } = {},
+) {
+  if (!Array.isArray(holeOutlines) || holeOutlines.length === 0) {
+    return null;
+  }
+
+  const route = Array.isArray(hole?.route) ? hole.route : [];
+  const greens = Array.isArray(hole?.greens) ? hole.greens : [];
+
+  // 決定座標原點（發球台）與朝向（果嶺）
+  let originLat = null;
+  let originLon = null;
+  let targetLat = null;
+  let targetLon = null;
+
+  if (route.length >= 2) {
+    originLat = Number(route[0][0]);
+    originLon = Number(route[0][1]);
+    targetLat = Number(route[route.length - 1][0]);
+    targetLon = Number(route[route.length - 1][1]);
+  } else {
+    const teeShape = holeOutlines.find((o) => o.kind === "tee" && o.points?.length);
+    const greenShape = holeOutlines.find((o) => o.kind === "green" && o.points?.length);
+    const firstPt = holeOutlines[0]?.points?.[0];
+    if (!firstPt) return null;
+    const avgOf = (pts) => [
+      pts.reduce((s, p) => s + Number(p[0]), 0) / pts.length,
+      pts.reduce((s, p) => s + Number(p[1]), 0) / pts.length,
+    ];
+    [originLat, originLon] = teeShape ? avgOf(teeShape.points) : [Number(firstPt[0]), Number(firstPt[1])];
+    if (greens.length > 0) {
+      targetLat = Number(greens[0].lat);
+      targetLon = Number(greens[0].lon);
+    } else if (greenShape) {
+      [targetLat, targetLon] = avgOf(greenShape.points);
+    } else {
+      targetLat = originLat + 0.001;
+      targetLon = originLon;
+    }
+  }
+
+  const cosLat = Math.max(0.1, Math.cos((originLat * Math.PI) / 180));
+  const toLocalMeters = (lat, lon) => [
+    (Number(lon) - originLon) * cosLat * METERS_PER_DEG_LAT,
+    (Number(lat) - originLat) * METERS_PER_DEG_LAT,
+  ];
+
+  const [tx, ty] = toLocalMeters(targetLat, targetLon);
+  const axisLen = Math.hypot(tx, ty);
+  // +v 指向果嶺（圖上方），+u 指向右側（順時針 90 度）
+  const vx = axisLen > 1e-6 ? tx / axisLen : 0;
+  const vy = axisLen > 1e-6 ? ty / axisLen : 1;
+  const ux = vy;
+  const uy = -vx;
+
+  const toUV = (lat, lon) => {
+    const [mx, my] = toLocalMeters(lat, lon);
+    return [mx * ux + my * uy, mx * vx + my * vy];
+  };
+
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+  const extendBounds = (u, v) => {
+    if (u < minU) minU = u;
+    if (u > maxU) maxU = u;
+    if (v < minV) minV = v;
+    if (v > maxV) maxV = v;
+  };
+
+  const transformedShapes = [];
+  for (const shape of holeOutlines) {
+    if (!shape || !Array.isArray(shape.points) || shape.points.length < 2) continue;
+    const uvPoints = shape.points.map(([lat, lon]) => {
+      const [u, v] = toUV(lat, lon);
+      extendBounds(u, v);
+      return [u, v];
+    });
+    transformedShapes.push({
+      kind: shape.kind,
+      certain: Boolean(shape.certain),
+      isLine: OUTLINE_LINE_KINDS.has(shape.kind),
+      widthM: typeof shape.width === "number" && shape.width > 0 ? shape.width : 2.5,
+      uvPoints,
+    });
+  }
+
+  if (transformedShapes.length === 0) {
+    return null;
+  }
+
+  const routeUV = route.map(([lat, lon]) => {
+    const [u, v] = toUV(lat, lon);
+    extendBounds(u, v);
+    return [u, v];
+  });
+
+  const greensUV = greens.map((g) => {
+    const [u, v] = toUV(g.lat, g.lon);
+    extendBounds(u, v);
+    return { label: g.label, u, v };
+  });
+
+  // 納入所有有定位的擊球點，確保落點超出球道圖外框時仍完整可見
+  const plottableEvents = [];
+  (holeEvents ?? []).forEach((ev, listIndex) => {
+    if (
+      ev.has_location &&
+      typeof ev.current_lat === "number" &&
+      typeof ev.current_lon === "number"
+    ) {
+      const [u, v] = toUV(ev.current_lat, ev.current_lon);
+      extendBounds(u, v);
+      plottableEvents.push({ event: ev, order: listIndex + 1, u, v });
+    }
+  });
+
+  // 加上適度公尺留白，避免外框貼邊
+  const marginM = 6;
+  minU -= marginM;
+  maxU += marginM;
+  minV -= marginM;
+  maxV += marginM;
+
+  const spanU = Math.max(maxU - minU, 20);
+  const spanV = Math.max(maxV - minV, 20);
+  const innerW = width - pad * 2;
+  const idealHeight = Math.round(pad * 2 + (spanV / spanU) * innerW);
+  const height = Math.max(minHeight, Math.min(maxHeight, idealHeight));
+  const innerH = height - pad * 2;
+
+  // 長寬嚴格 1:1 等比例縮放
+  const pxPerMeter = Math.min(innerW / spanU, innerH / spanV);
+  const offsetX = pad + (innerW - spanU * pxPerMeter) / 2;
+  const offsetY = pad + (innerH - spanV * pxPerMeter) / 2;
+
+  const projectUV = (u, v) => ({
+    x: Math.round((offsetX + (u - minU) * pxPerMeter) * 10) / 10,
+    y: Math.round((offsetY + (maxV - v) * pxPerMeter) * 10) / 10,
+  });
+
+  const orderIndex = new Map(OUTLINE_DRAW_ORDER.map((k, idx) => [k, idx]));
+  transformedShapes.sort(
+    (a, b) => (orderIndex.get(a.kind) ?? 99) - (orderIndex.get(b.kind) ?? 99),
+  );
+
+  const shapes = transformedShapes.map((s) => {
+    const pts = s.uvPoints.map(([u, v]) => projectUV(u, v));
+    const pathD =
+      pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ") +
+      (s.isLine ? "" : " Z");
+    return {
+      kind: s.kind,
+      certain: s.certain,
+      isLine: s.isLine,
+      strokeWidthPx: Math.max(1.5, Math.round(s.widthM * pxPerMeter * 10) / 10),
+      d: pathD,
+    };
+  });
+
+  const routePoints = routeUV.map(([u, v]) => projectUV(u, v));
+  const greenPoints = greensUV.map((g) => ({
+    label: g.label,
+    ...projectUV(g.u, g.v),
+  }));
+
+  const baseShots = plottableEvents.map(({ event, order, u, v }) => {
+    const p = projectUV(u, v);
+    return {
+      event,
+      order,
+      rawX: p.x,
+      rawY: p.y,
+      x: p.x,
+      y: p.y,
+      isOffset: false,
+      clusterIndex: -1,
+    };
+  });
+
+  const clusters = clusterAndOffsetShotPoints(baseShots, width, height);
+  const legendItems = buildHoleMapLegendItems(holeOutlines);
+  const hasUncertain = legendItems.some((item) => item.dashed);
+
   return {
     width,
     height,
+    pxPerMeter,
+    shapes,
     routePoints,
     greenPoints,
     shotPoints: baseShots,
     clusters,
+    legendItems,
+    hasUncertain,
   };
 }

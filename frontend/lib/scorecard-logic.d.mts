@@ -1,4 +1,7 @@
 import type {
+  CourseMapHole,
+  CourseOutlineKind,
+  CourseOutlineShape,
   HoleStrokesPayload,
   ProvisionalReason,
   RoundScorecard,
@@ -8,6 +11,13 @@ import type {
 } from "./scorecard-client.mjs";
 
 export const OSM_ATTRIBUTION: string;
+export const PHOTO2_ATTRIBUTION: string;
+export const OUTLINE_DRAW_ORDER: CourseOutlineKind[];
+export const OUTLINE_LINE_KINDS: Set<string>;
+export const OUTLINE_LEGEND_META: Record<
+  CourseOutlineKind,
+  { label: string; fill: string; stroke: string; isLine: boolean; dashed?: boolean }
+>;
 
 export function formatScoreCell(value: number | null | undefined): string;
 export function formatToPar(toPar: number | null | undefined): string;
@@ -79,3 +89,37 @@ export function computeHoleSvgProjection(
   height?: number,
   pad?: number,
 ): HoleSvgProjection | null;
+
+export interface HoleMapLegendItem {
+  key: string;
+  label: string;
+  fill: string;
+  stroke: string;
+  dashed: boolean;
+}
+
+export interface HoleOutlineProjectionShape {
+  kind: CourseOutlineKind;
+  certain: boolean;
+  isLine: boolean;
+  strokeWidthPx: number;
+  d: string;
+}
+
+export interface HoleOutlineProjection extends HoleSvgProjection {
+  pxPerMeter: number;
+  shapes: HoleOutlineProjectionShape[];
+  legendItems: HoleMapLegendItem[];
+  hasUncertain: boolean;
+}
+
+export function buildHoleMapLegendItems(
+  holeOutlines: CourseOutlineShape[] | null | undefined,
+): HoleMapLegendItem[];
+
+export function computeHoleOutlineProjection(
+  hole: ScorecardHole | CourseMapHole | null | undefined,
+  holeOutlines: CourseOutlineShape[] | null | undefined,
+  holeEvents?: ScorecardEventItem[],
+  options?: { width?: number; minHeight?: number; maxHeight?: number; pad?: number },
+): HoleOutlineProjection | null;

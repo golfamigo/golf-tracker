@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
+  fetchCourseMapDetail,
+  fetchCourseMapsList,
   fetchRoundScorecard,
   fetchRoundsList,
   postEventHoleOverride,
@@ -9,6 +11,8 @@ import {
   postSuggestionResolve,
 } from "../lib/scorecard-client.mjs";
 import {
+  buildHoleMapLegendItems,
+  computeHoleOutlineProjection,
   computeHoleSvgProjection,
   computeNextStrokeAdjustmentPayload,
   describeProvisionalReason,
@@ -18,6 +22,7 @@ import {
   getUnaccountedEvents,
   hasRepeatedHolesWarning,
   OSM_ATTRIBUTION,
+  PHOTO2_ATTRIBUTION,
 } from "../lib/scorecard-logic.mjs";
 import {
   createDemoScorecardStore,
@@ -33,6 +38,8 @@ test("Step 5: Service Worker never caches any scorecard API endpoints", async ()
     ["https://golf.fatelie.com/api/v1/events/1001/hole-override", "POST"],
     ["https://golf.fatelie.com/api/v1/rounds/e1001/holes/1/strokes", "POST"],
     ["https://golf.fatelie.com/api/v1/suggestions/resolve", "POST"],
+    ["https://golf.fatelie.com/api/v1/courses/maps", "GET"],
+    ["https://golf.fatelie.com/api/v1/courses/huihuang-18/map", "GET"],
   ];
   for (const [url, method] of scorecardApiCases) {
     assert.equal(
@@ -259,4 +266,101 @@ test("Step 5: scorecard-logic formatting, stroke target delta guard, plain-langu
       [5, 6],
     ],
   );
+});
+
+test("Hole Map: client errors, tee-bottom/green-top equal-aspect projection, out-of-frame shots, legend, and demo outlines", async () => {
+  assert.equal(PHOTO2_ATTRIBUTION, "內政部國土測繪中心 PHOTO2");
+
+  const makeResp = (status, body) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  });
+
+  // 1. 球場圖 API 客戶端分類 401 / 503 / 網路錯誤
+  const m401 = await fetchCourseMapsList({
+    fetchImpl: async () => makeResp(401, { detail: "unauthenticated" }),
+  });
+  assert.equal(m401.kind, "unauthenticated");
+
+  const d503 = await fetchCourseMapDetail({
+    courseId: "demo-fictional-18",
+    fetchImpl: async () => makeResp(503, { detail: "database unavailable" }),
+  });
+  assert.equal(d503.kind, "server");
+
+  const dNet = await fetchCourseMapDetail({
+    courseId: "demo-fictional-18",
+    fetchImpl: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  assert.equal(dNet.kind, "network");
+
+  // 2. 示範模式虛構 18 洞球場圖：只列出有圖的 18 洞球場、含長/短/轉彎洞、保留無圖洞、全部在 Null Island
+  const store = createDemoScorecardStore();
+  const mapsList = store.getCourseMapsList();
+  assert.deepEqual(
+    mapsList.courses.map((c) => c.course_id),
+    ["demo-fictional-18"],
+  );
+  const demoMap = store.getCourseMap("demo-fictional-18");
+  assert.ok(demoMap && demoMap.has_outlines);
+  assert.equal(store.getCourseMap("demo-fictional-9")?.has_outlines, false);
+
+  const outlineHoles = new Set(demoMap.outlines.map((o) => o.hole));
+  assert.ok(outlineHoles.has(2), "Par 5 long hole 2 must have outlines");
+  assert.ok(outlineHoles.has(3), "Par 3 short hole 3 must have outlines");
+  assert.ok(outlineHoles.has(4), "Par 4 dogleg hole 4 must have outlines");
+  assert.ok(!outlineHoles.has(6) && !outlineHoles.has(18), "must keep holes without outlines for fallback verification");
+  for (const shape of demoMap.outlines) {
+    for (const [lat, lon] of shape.points) {
+      assert.ok(Math.abs(lat) < 0.02 && Math.abs(lon) < 0.02, "demo outline must stay at Null Island");
+    }
+  }
+
+  // 3. 球道圖投影：發球台在下、果嶺在上、1:1 等比例、落點超出圖框仍看得到、維持無定位跳號
+  const sc1 = store.getScorecard("e1001");
+  const h4 = sc1.holes.find((h) => h.hole_number === 4);
+  const h4Evs = sc1.events.filter((e) => !e.is_hidden && e.effective_hole === 4);
+  const h4Outlines = demoMap.outlines.filter((o) => o.hole === 4);
+
+  // 加入一顆明顯超出球道圖外框的落點（偏移 ~80 公尺），以及把第 2 筆改無定位測跳號
+  const modifiedH4Evs = h4Evs.map((ev, idx) => {
+    if (idx === 1) {
+      return { ...ev, has_location: false, original_lat: null, original_lon: null, current_lat: null, current_lon: null };
+    }
+    if (idx === 0) {
+      return { ...ev, current_lat: ev.current_lat - 0.0008, current_lon: ev.current_lon - 0.0008 };
+    }
+    return ev;
+  });
+
+  const proj = computeHoleOutlineProjection(h4, h4Outlines, modifiedH4Evs);
+  assert.ok(proj);
+  // 發球台（route[0]）在下（y 較大），果嶺（route[last] / greenPoints[0]）在上（y 較小）
+  assert.ok(
+    proj.routePoints[0].y > proj.greenPoints[0].y,
+    `tee must be below green (teeY=${proj.routePoints[0].y}, greenY=${proj.greenPoints[0].y})`,
+  );
+  // 落點在圖框外仍須落在可視畫布內
+  for (const pt of proj.shotPoints) {
+    assert.ok(pt.x >= 0 && pt.x <= proj.width && pt.y >= 0 && pt.y <= proj.height, `shot #${pt.order} clipped`);
+  }
+  // 維持 PR #21 無定位跳號規則（跳過 #2）
+  assert.deepEqual(
+    proj.shotPoints.map((pt) => pt.order),
+    [1, 3, 4, 5, 6],
+  );
+
+  // 4. 白話圖例：grass 一律顯示「樹林間草地」不可寫成球道；green2 註明「推測的第二果嶺」；certain=false/unsure 標「不確定」
+  const h1Outlines = demoMap.outlines.filter((o) => o.hole === 1);
+  const legend1 = buildHoleMapLegendItems(h1Outlines);
+  const grassItem = legend1.find((i) => i.key === "grass");
+  assert.equal(grassItem?.label, "樹林間草地");
+  assert.ok(!legend1.some((i) => i.key === "grass" && i.label === "球道"));
+  const green2Item = legend1.find((i) => i.key === "green2");
+  assert.equal(green2Item?.label, "推測的第二果嶺");
+  const unsureItem = legend1.find((i) => i.key === "unsure");
+  assert.ok(unsureItem && unsureItem.dashed && unsureItem.label.includes("不確定"));
 });

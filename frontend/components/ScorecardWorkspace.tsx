@@ -7,6 +7,8 @@ import HoleMapPanel from "./HoleMapPanel";
 import { MAP_ADJUST_TIMEOUT_MS, postEventAdjustment } from "../lib/map-client.mjs";
 import { formatTaipeiTime } from "../lib/map-geometry.mjs";
 import {
+  fetchCourseMapDetail,
+  fetchCourseMapsList,
   fetchRoundScorecard,
   fetchRoundsList,
   postEventHoleOverride,
@@ -14,6 +16,8 @@ import {
   postSuggestionResolve,
   SCORECARD_FETCH_TIMEOUT_MS,
   SCORECARD_WRITE_TIMEOUT_MS,
+  type CourseMapDetail,
+  type CourseMapSummary,
   type HoleOverridePayload,
   type HoleStrokesPayload,
   type RoundScorecard,
@@ -39,11 +43,17 @@ import {
   getUnaccountedEvents,
   hasRepeatedHolesWarning,
   OSM_ATTRIBUTION,
+  PHOTO2_ATTRIBUTION,
 } from "../lib/scorecard-logic.mjs";
 import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 
 type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
-type ActiveView = "list" | "scorecard" | "hole" | "unaccounted";
+type ActiveView = "list" | "scorecard" | "hole" | "unaccounted" | "course_maps";
+
+type CourseMapCacheEntry =
+  | { status: "loading" }
+  | { status: "ready"; data: CourseMapDetail }
+  | { status: "error"; kind: string; message: string };
 
 type BannerPlacement =
   | { area: "top" }
@@ -95,6 +105,36 @@ export default function ScorecardWorkspace() {
   const [actionBanner, setActionBanner] = useState<ActionBanner | null>(null);
   const [isOffline, setIsOffline] = useState(false);
 
+  // 球道圖記憶體快取（僅放記憶體，不寫入 localStorage／IndexedDB／SW；登出或 401 即清空）
+  const courseMapCacheRef = useRef<Map<string, CourseMapCacheEntry>>(new Map());
+  const courseMapFetchControllersRef = useRef<Map<string, AbortController>>(new Map());
+  const courseMapsListFetchRef = useRef<AbortController | null>(null);
+  const [courseMapTick, setCourseMapTick] = useState(0);
+  const [courseMapsList, setCourseMapsList] = useState<CourseMapSummary[] | null>(null);
+  const [courseMapsListLoading, setCourseMapsListLoading] = useState(false);
+  const [courseMapsListError, setCourseMapsListError] = useState<{
+    kind: string;
+    message: string;
+  } | null>(null);
+  const [selectedCourseMapId, setSelectedCourseMapId] = useState<string | null>(null);
+  const [browseHoleNumber, setBrowseHoleNumber] = useState<number>(1);
+
+  const clearCourseMapMemoryCache = useCallback(() => {
+    courseMapsListFetchRef.current?.abort();
+    courseMapsListFetchRef.current = null;
+    for (const ctrl of courseMapFetchControllersRef.current.values()) {
+      ctrl.abort();
+    }
+    courseMapFetchControllersRef.current.clear();
+    courseMapCacheRef.current.clear();
+    setCourseMapsList(null);
+    setCourseMapsListError(null);
+    setCourseMapsListLoading(false);
+    setSelectedCourseMapId(null);
+    setBrowseHoleNumber(1);
+    setCourseMapTick((t) => t + 1);
+  }, []);
+
   const demoStoreRef = useRef<DemoScorecardStore | null>(null);
   const listFetchRef = useRef<AbortController | null>(null);
   const detailFetchRef = useRef<AbortController | null>(null);
@@ -122,12 +162,14 @@ export default function ScorecardWorkspace() {
     [],
   );
 
-  // 切換畫面（清單／成績卡／單洞／未計入）或上一洞／下一洞時，捲動回頁面頂端；
-  // 同畫面內存檔後 viewScrollKey 不變，維持原捲動位置。
+  // 切換畫面（清單／成績卡／單洞／未計入／看球場圖）或上一洞／下一洞時，捲動回頁面頂端；
+  // 同畫面內存檔或球道圖非同步載入完成後 viewScrollKey 不變，維持原捲動位置。
   const viewScrollKey =
     activeView === "hole"
       ? `hole:${selectedRoundId ?? ""}:${selectedHoleNumber ?? ""}`
-      : `${activeView}:${selectedRoundId ?? ""}`;
+      : activeView === "course_maps"
+        ? `course_maps:${selectedCourseMapId ?? ""}:${browseHoleNumber}`
+        : `${activeView}:${selectedRoundId ?? ""}`;
   const prevViewScrollKeyRef = useRef<string>(viewScrollKey);
 
   useEffect(() => {
@@ -197,6 +239,7 @@ export default function ScorecardWorkspace() {
       return;
     }
     if (res.kind === "unauthenticated") {
+      clearCourseMapMemoryCache();
       setAuthState("unauthenticated");
       setRoundsData(null);
       setScorecard(null);
@@ -268,6 +311,7 @@ export default function ScorecardWorkspace() {
           return false;
         }
         if (res.kind === "unauthenticated") {
+          clearCourseMapMemoryCache();
           setAuthState("unauthenticated");
           setReauthNotice("登入已過期，請重新登入後再檢視最新成績。");
           setScorecard(null);
@@ -332,8 +376,174 @@ export default function ScorecardWorkspace() {
     return () => {
       listFetchRef.current?.abort();
       detailFetchRef.current?.abort();
+      courseMapsListFetchRef.current?.abort();
+      for (const ctrl of courseMapFetchControllersRef.current.values()) {
+        ctrl.abort();
+      }
+      courseMapFetchControllersRef.current.clear();
     };
   }, [loadRoundScorecard, loadRoundsList, searchParams]);
+
+  // 依需求懶載入單座球場球道圖（每座球場只讀一次、僅放記憶體）
+  const ensureCourseMapLoaded = useCallback(
+    async (courseId: string, { forceRetry = false } = {}) => {
+      if (!courseId) return;
+      const existing = courseMapCacheRef.current.get(courseId);
+      if (existing && (existing.status === "loading" || existing.status === "ready")) {
+        return;
+      }
+      if (existing && existing.status === "error" && !forceRetry) {
+        return;
+      }
+
+      if (isDemoMode) {
+        if (!demoStoreRef.current) {
+          demoStoreRef.current = createDemoScorecardStore();
+        }
+        const demoMap = demoStoreRef.current.getCourseMap(courseId);
+        if (demoMap) {
+          courseMapCacheRef.current.set(courseId, { status: "ready", data: demoMap });
+        } else {
+          courseMapCacheRef.current.set(courseId, {
+            status: "error",
+            kind: "client",
+            message: "找不到此示範球場圖。",
+          });
+        }
+        setCourseMapTick((t) => t + 1);
+        return;
+      }
+
+      const controller = new AbortController();
+      courseMapFetchControllersRef.current.get(courseId)?.abort();
+      courseMapFetchControllersRef.current.set(courseId, controller);
+      courseMapCacheRef.current.set(courseId, { status: "loading" });
+      setCourseMapTick((t) => t + 1);
+
+      const res = await fetchCourseMapDetail({
+        courseId,
+        fetchImpl: fetch,
+        timeoutMs: SCORECARD_FETCH_TIMEOUT_MS,
+        controller,
+      });
+
+      if (courseMapFetchControllersRef.current.get(courseId) === controller) {
+        courseMapFetchControllersRef.current.delete(courseId);
+      }
+      if (res.kind === "aborted") {
+        if (courseMapCacheRef.current.get(courseId)?.status === "loading") {
+          courseMapCacheRef.current.delete(courseId);
+          setCourseMapTick((t) => t + 1);
+        }
+        return;
+      }
+      if (res.kind === "unauthenticated") {
+        clearCourseMapMemoryCache();
+        setAuthState("unauthenticated");
+        setReauthNotice("登入已過期，請重新登入後再查看球道圖與成績。");
+        setScorecard(null);
+        return;
+      }
+      if (res.kind !== "ok") {
+        courseMapCacheRef.current.set(courseId, {
+          status: "error",
+          kind: res.kind,
+          message: res.message,
+        });
+        setCourseMapTick((t) => t + 1);
+        return;
+      }
+      courseMapCacheRef.current.set(courseId, { status: "ready", data: res.courseMap });
+      setCourseMapTick((t) => t + 1);
+    },
+    [clearCourseMapMemoryCache, isDemoMode],
+  );
+
+  // 開啟單洞畫面時才觸發該場球場球道圖讀取（每座球場一次）
+  const activeScorecardCourseId = scorecard?.course?.course_id ?? null;
+  useEffect(() => {
+    if (authState !== "authenticated" || activeView !== "hole" || !activeScorecardCourseId) {
+      return;
+    }
+    void ensureCourseMapLoaded(activeScorecardCourseId);
+  }, [activeScorecardCourseId, activeView, authState, ensureCourseMapLoaded]);
+
+  // 載入「看球場圖」有外框的球場清單
+  const loadCourseMapsList = useCallback(async () => {
+    if (isDemoMode) {
+      if (!demoStoreRef.current) {
+        demoStoreRef.current = createDemoScorecardStore();
+      }
+      const list = demoStoreRef.current.getCourseMapsList().courses;
+      setCourseMapsList(list);
+      setCourseMapsListError(null);
+      setCourseMapsListLoading(false);
+      if (list.length > 0) {
+        const nextId = selectedCourseMapId && list.some((c) => c.course_id === selectedCourseMapId)
+          ? selectedCourseMapId
+          : list[0].course_id;
+        setSelectedCourseMapId(nextId);
+        void ensureCourseMapLoaded(nextId);
+      }
+      return;
+    }
+
+    courseMapsListFetchRef.current?.abort();
+    const controller = new AbortController();
+    courseMapsListFetchRef.current = controller;
+    setCourseMapsListLoading(true);
+    setCourseMapsListError(null);
+
+    const res = await fetchCourseMapsList({
+      fetchImpl: fetch,
+      timeoutMs: SCORECARD_FETCH_TIMEOUT_MS,
+      controller,
+    });
+    if (res.kind === "aborted") {
+      return;
+    }
+    setCourseMapsListLoading(false);
+    if (res.kind === "unauthenticated") {
+      clearCourseMapMemoryCache();
+      setAuthState("unauthenticated");
+      setReauthNotice("登入已過期，請重新登入後再查看球場圖。");
+      setScorecard(null);
+      return;
+    }
+    if (res.kind !== "ok") {
+      setCourseMapsListError({ kind: res.kind, message: res.message });
+      return;
+    }
+    const list = res.data.courses;
+    setCourseMapsList(list);
+    setCourseMapsListError(null);
+    if (list.length > 0) {
+      const nextId =
+        selectedCourseMapId && list.some((c) => c.course_id === selectedCourseMapId)
+          ? selectedCourseMapId
+          : list[0].course_id;
+      setSelectedCourseMapId(nextId);
+      void ensureCourseMapLoaded(nextId);
+    } else {
+      setSelectedCourseMapId(null);
+    }
+  }, [clearCourseMapMemoryCache, ensureCourseMapLoaded, isDemoMode, selectedCourseMapId]);
+
+  const handleOpenCourseMaps = useCallback(() => {
+    setActionBanner(null);
+    setBrowseHoleNumber(1);
+    setActiveView("course_maps");
+    void loadCourseMapsList();
+  }, [loadCourseMapsList]);
+
+  const handleSelectCourseMap = useCallback(
+    (courseId: string) => {
+      setSelectedCourseMapId(courseId);
+      setBrowseHoleNumber(1);
+      void ensureCourseMapLoaded(courseId);
+    },
+    [ensureCourseMapLoaded],
+  );
 
   const handleReturnToList = useCallback(() => {
     detailFetchRef.current?.abort();
@@ -381,6 +591,13 @@ export default function ScorecardWorkspace() {
         setPageError(null);
         setScorecardLoadError(null);
 
+        // 若登入過期前正在檢視「看球場圖」，登入後直接重抓球場圖清單
+        if (activeViewRef.current === "course_maps") {
+          setAuthState("authenticated");
+          roundsListDirtyRef.current = true;
+          await loadCourseMapsList();
+          return;
+        }
         // 若登入過期前正在檢視特定球局，登入後直接重抓該場成績；若失敗則提供「重新嘗試」與「球局清單」按鈕
         if (selectedRoundIdRef.current && activeViewRef.current !== "list") {
           setAuthState("authenticated");
@@ -414,6 +631,7 @@ export default function ScorecardWorkspace() {
   const handleLogout = async () => {
     listFetchRef.current?.abort();
     detailFetchRef.current?.abort();
+    clearCourseMapMemoryCache();
     openingRoundIdRef.current = null;
     setOpeningRoundId(null);
     try {
@@ -447,6 +665,7 @@ export default function ScorecardWorkspace() {
     try {
       const res = await writeFn();
       if (res.kind === "unauthenticated") {
+        clearCourseMapMemoryCache();
         setAuthState("unauthenticated");
         setReauthNotice("登入已過期，剛才的變更尚未儲存，請重新登入後再試。");
         setScorecard(null);
@@ -698,6 +917,53 @@ export default function ScorecardWorkspace() {
     return scorecard.holes.findIndex((h) => h.hole_number === selectedHoleNumber);
   }, [scorecard, selectedHoleNumber]);
 
+  const activeCourseMapEntry = useMemo(() => {
+    void courseMapTick;
+    if (!activeScorecardCourseId) return null;
+    return courseMapCacheRef.current.get(activeScorecardCourseId) ?? null;
+  }, [activeScorecardCourseId, courseMapTick]);
+
+  const activeHoleOutlines = useMemo(() => {
+    if (
+      !activeCourseMapEntry ||
+      activeCourseMapEntry.status !== "ready" ||
+      selectedHoleNumber === null
+    ) {
+      return null;
+    }
+    const list = activeCourseMapEntry.data.outlines.filter((o) => o.hole === selectedHoleNumber);
+    return list.length > 0 ? list : null;
+  }, [activeCourseMapEntry, selectedHoleNumber]);
+
+  const browseCourseMapEntry = useMemo(() => {
+    void courseMapTick;
+    if (!selectedCourseMapId) return null;
+    return courseMapCacheRef.current.get(selectedCourseMapId) ?? null;
+  }, [selectedCourseMapId, courseMapTick]);
+
+  const browseCourseMap =
+    browseCourseMapEntry?.status === "ready" ? browseCourseMapEntry.data : null;
+
+  const browseActiveHole = useMemo(() => {
+    if (!browseCourseMap) return null;
+    return (
+      browseCourseMap.holes.find((h) => h.hole === browseHoleNumber) ??
+      browseCourseMap.holes[0] ??
+      null
+    );
+  }, [browseCourseMap, browseHoleNumber]);
+
+  const browseActiveHoleIndex = useMemo(() => {
+    if (!browseCourseMap || !browseActiveHole) return -1;
+    return browseCourseMap.holes.findIndex((h) => h.hole === browseActiveHole.hole);
+  }, [browseCourseMap, browseActiveHole]);
+
+  const browseActiveHoleOutlines = useMemo(() => {
+    if (!browseCourseMap || !browseActiveHole) return null;
+    const list = browseCourseMap.outlines.filter((o) => o.hole === browseActiveHole.hole);
+    return list.length > 0 ? list : null;
+  }, [browseCourseMap, browseActiveHole]);
+
   const firstPending = scorecard?.pending_suggestions[0] ?? null;
   const firstPendingPrompt = useMemo(
     () => (firstPending ? describeSuggestionPrompt(firstPending, eventsById) : null),
@@ -928,7 +1194,10 @@ export default function ScorecardWorkspace() {
         )}
 
         {/* ==================== 視圖恢復卡：已登入但單場成績尚未載入或讀取失敗 ==================== */}
-        {authState === "authenticated" && activeView !== "list" && !scorecard && (
+        {authState === "authenticated" &&
+          activeView !== "list" &&
+          activeView !== "course_maps" &&
+          !scorecard && (
           <section
             role={loadingScorecard ? "status" : "alert"}
             data-testid={
@@ -985,16 +1254,27 @@ export default function ScorecardWorkspace() {
         {/* ==================== 視圖 1：球局清單 ==================== */}
         {authState === "authenticated" && activeView === "list" && (
           <section aria-label="球局清單" className="space-y-3" data-testid="rounds-list-view">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-stone-900">球局清單</h2>
-              <button
-                type="button"
-                onClick={() => void loadRoundsList()}
-                disabled={loadingScorecard || openingRoundId !== null}
-                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 disabled:opacity-50 text-stone-800 text-sm font-bold cursor-pointer"
-              >
-                重新整理
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="open-course-maps-btn"
+                  onClick={handleOpenCourseMaps}
+                  disabled={openingRoundId !== null}
+                  className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
+                >
+                  看球場圖
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadRoundsList()}
+                  disabled={loadingScorecard || openingRoundId !== null}
+                  className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 disabled:opacity-50 text-stone-800 text-sm font-bold cursor-pointer"
+                >
+                  重新整理
+                </button>
+              </div>
             </div>
 
             {openingRoundId !== null && (
@@ -1688,6 +1968,8 @@ export default function ScorecardWorkspace() {
             <HoleMapPanel
               hole={activeHole}
               holeEvents={activeHoleEvents}
+              holeOutlines={activeHoleOutlines}
+              outlineStatus={activeCourseMapEntry?.status ?? "idle"}
               selectedEventId={selectedEventId}
               onSelectEvent={setSelectedEventId}
               courseAttribution={scorecard.course?.attribution ?? null}
@@ -2090,11 +2372,233 @@ export default function ScorecardWorkspace() {
           </section>
         )}
 
+        {/* ==================== 視圖 4：看球場圖（無球局也能瀏覽） ==================== */}
+        {authState === "authenticated" && activeView === "course_maps" && (
+          <section aria-label="球場圖瀏覽" className="space-y-4" data-testid="course-maps-view">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-testid="course-maps-back-btn"
+                onClick={handleReturnToList}
+                className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
+              >
+                ← 球局清單
+              </button>
+
+              {browseCourseMap && browseActiveHole && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="course-maps-prev-hole-btn"
+                    disabled={browseActiveHoleIndex <= 0}
+                    onClick={() => {
+                      if (browseActiveHoleIndex > 0) {
+                        setBrowseHoleNumber(browseCourseMap.holes[browseActiveHoleIndex - 1].hole);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-white border border-stone-300 disabled:opacity-40 text-stone-900 text-xs font-bold cursor-pointer"
+                  >
+                    上一洞
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="course-maps-next-hole-btn"
+                    disabled={
+                      browseActiveHoleIndex < 0 ||
+                      browseActiveHoleIndex >= browseCourseMap.holes.length - 1
+                    }
+                    onClick={() => {
+                      if (
+                        browseActiveHoleIndex >= 0 &&
+                        browseActiveHoleIndex < browseCourseMap.holes.length - 1
+                      ) {
+                        setBrowseHoleNumber(browseCourseMap.holes[browseActiveHoleIndex + 1].hole);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-white border border-stone-300 disabled:opacity-40 text-stone-900 text-xs font-bold cursor-pointer"
+                  >
+                    下一洞
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {courseMapsListLoading && (
+              <div
+                role="status"
+                className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700 font-semibold"
+              >
+                正在載入可瀏覽的球場清單…
+              </div>
+            )}
+
+            {!courseMapsListLoading && courseMapsListError && (
+              <div
+                role="alert"
+                data-testid="course-maps-list-error"
+                className="bg-white rounded-2xl p-5 border border-red-200 space-y-3"
+              >
+                <h2 className="text-base font-bold text-red-900">無法讀取球場圖清單</h2>
+                <p className="text-sm text-stone-700">{courseMapsListError.message}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void loadCourseMapsList()}
+                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
+                  >
+                    重新嘗試
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReturnToList}
+                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
+                  >
+                    球局清單
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!courseMapsListLoading && !courseMapsListError && courseMapsList && courseMapsList.length === 0 && (
+              <div
+                data-testid="course-maps-empty"
+                className="bg-white rounded-2xl p-6 border border-stone-200 text-center space-y-2"
+              >
+                <p className="text-base font-bold text-stone-900">目前沒有可瀏覽的球場圖</p>
+                <p className="text-sm text-stone-600">
+                  匯入含球道圖外框的球場資料後，就可以在這裡直接翻看每一洞的球道圖。
+                </p>
+              </div>
+            )}
+
+            {!courseMapsListLoading &&
+              !courseMapsListError &&
+              courseMapsList &&
+              courseMapsList.length > 0 && (
+                <div className="space-y-3">
+                  {/* 球場選擇器 */}
+                  <div className="bg-white rounded-2xl p-3.5 border border-stone-200 space-y-2">
+                    <p className="text-xs font-bold text-stone-600">
+                      選擇球場（僅列出有球道圖的球場）
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {courseMapsList.map((course) => {
+                        const isPicked = course.course_id === selectedCourseMapId;
+                        return (
+                          <button
+                            key={course.course_id}
+                            type="button"
+                            data-testid={`course-map-option-${course.course_id}`}
+                            aria-pressed={isPicked}
+                            onClick={() => handleSelectCourseMap(course.course_id)}
+                            className={`min-h-[44px] px-3.5 rounded-xl text-sm font-bold border cursor-pointer ${
+                              isPicked
+                                ? "bg-emerald-700 border-emerald-800 text-white"
+                                : "bg-stone-50 border-stone-300 text-stone-900 hover:bg-stone-100"
+                            }`}
+                          >
+                            {course.name.includes(`${course.hole_count} 洞`)
+                              ? course.name
+                              : `${course.name}（${course.hole_count} 洞）`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {browseCourseMapEntry?.status === "loading" && (
+                    <div
+                      role="status"
+                      className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700 font-semibold"
+                    >
+                      正在載入球道圖…
+                    </div>
+                  )}
+
+                  {browseCourseMapEntry?.status === "error" && selectedCourseMapId && (
+                    <div
+                      role="alert"
+                      data-testid="course-map-detail-error"
+                      className="bg-white rounded-2xl p-5 border border-red-200 space-y-3"
+                    >
+                      <h2 className="text-base font-bold text-red-900">無法讀取球道圖</h2>
+                      <p className="text-sm text-stone-700">{browseCourseMapEntry.message}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void ensureCourseMapLoaded(selectedCourseMapId, { forceRetry: true })
+                        }
+                        className="min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
+                      >
+                        重新嘗試
+                      </button>
+                    </div>
+                  )}
+
+                  {browseCourseMap && browseActiveHole && (
+                    <>
+                      <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-stone-500">
+                            {browseCourseMap.name}
+                          </p>
+                          <h2
+                            data-testid="course-map-hole-heading"
+                            className="text-xl font-extrabold text-stone-950"
+                          >
+                            第 {browseActiveHole.hole} 洞 · 標準桿 {browseActiveHole.par}
+                          </h2>
+                        </div>
+                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+                          <span>跳至球洞</span>
+                          <select
+                            aria-label="選擇要瀏覽的洞號"
+                            data-testid="course-map-hole-select"
+                            value={browseActiveHole.hole}
+                            onChange={(e) => {
+                              const val = Number.parseInt(e.target.value, 10);
+                              if (Number.isInteger(val)) {
+                                setBrowseHoleNumber(val);
+                              }
+                            }}
+                            className="min-h-[44px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
+                          >
+                            {browseCourseMap.holes.map((h) => (
+                              <option key={h.hole} value={h.hole}>
+                                第 {h.hole} 洞（Par {h.par}）
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <HoleMapPanel
+                        hole={{
+                          hole_number: browseActiveHole.hole,
+                          par: browseActiveHole.par,
+                          route: browseActiveHole.route,
+                          greens: browseActiveHole.greens,
+                        }}
+                        holeEvents={[]}
+                        holeOutlines={browseActiveHoleOutlines}
+                        outlineStatus="ready"
+                        courseAttribution={browseCourseMap.attribution}
+                        browseOnly
+                      />
+                    </>
+                  )}
+                </div>
+              )}
+          </section>
+        )}
+
         <footer
           data-testid="osm-attribution-footer"
           className="pt-2 pb-6 text-center text-xs text-stone-500 space-y-1"
         >
-          <p>球場路線資料：{OSM_ATTRIBUTION}</p>
+          <p>
+            球場路線與圖資來源：{OSM_ATTRIBUTION} · {PHOTO2_ATTRIBUTION}
+          </p>
         </footer>
       </div>
     </main>

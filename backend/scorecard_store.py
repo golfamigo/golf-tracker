@@ -48,6 +48,7 @@ PROVISIONAL_ALLOWED_CATEGORIES = frozenset({"wood", "hybrid", "iron"})
 UNKNOWN_COURSE_MESSAGE = "沒有這座球場的資料"
 
 _ROUND_ID_RE = re.compile(r"\Ae([1-9][0-9]*)\Z")
+_COURSE_ID_RE = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,63}\Z")
 _SUGGESTION_TYPES = frozenset({"club_switch", "provisional_merge"})
 _SUGGESTION_ACTIONS = frozenset({"accept", "reject", "reset"})
 _OVERRIDE_ACTIONS = frozenset({"set", "reset"})
@@ -100,6 +101,14 @@ class ParsedSuggestionResolveRequest:
     target_event_id: int
     paired_event_id: int
     action: str  # "accept" | "reject" | "reset"
+
+
+def parse_course_id(raw_course_id: Any) -> str:
+    if not isinstance(raw_course_id, str):
+        raise ScorecardValidationError("course_id must be a string")
+    if not _COURSE_ID_RE.match(raw_course_id):
+        raise ScorecardValidationError("invalid course_id")
+    return raw_course_id
 
 
 def parse_round_id(raw_round_id: Any) -> int:
@@ -1034,10 +1043,63 @@ _ACTIVE_COURSES_SQL = text(
         source,
         attribution,
         confidence,
-        course_json
+        (course_json - 'outlines') AS course_json
     FROM latest_courses
     WHERE is_active = true
     ORDER BY course_id ASC
+    """
+)
+
+_COURSE_MAPS_LIST_SQL = text(
+    """
+    WITH latest_courses AS (
+        SELECT DISTINCT ON (course_id)
+            id,
+            course_id,
+            name,
+            hole_count,
+            source,
+            attribution,
+            confidence,
+            course_json,
+            is_active
+        FROM course_revisions
+        ORDER BY course_id, id DESC
+    )
+    SELECT
+        course_id,
+        name,
+        hole_count,
+        source,
+        attribution,
+        confidence,
+        (
+            SELECT COUNT(DISTINCT (elem->>'hole')::INTEGER)
+            FROM jsonb_array_elements(course_json->'outlines') AS elem
+        )::INTEGER AS outline_hole_count
+    FROM latest_courses
+    WHERE is_active = true
+      AND jsonb_typeof(course_json->'outlines') = 'array'
+      AND jsonb_array_length(course_json->'outlines') > 0
+    ORDER BY course_id ASC
+    """
+)
+
+_COURSE_MAP_DETAIL_SQL = text(
+    """
+    SELECT
+        course_id,
+        name,
+        hole_count,
+        source,
+        attribution,
+        confidence,
+        course_json,
+        is_active
+    FROM course_revisions
+    WHERE course_id = :course_id
+    ORDER BY id DESC
+    LIMIT 1
     """
 )
 
@@ -1812,4 +1874,79 @@ def resolve_suggestion_in_tx(
         "resolution_id": res_id,
         "event_adjustment_id": adj_id,
         "changed": True,
+    }
+
+
+def list_course_maps_in_tx(conn: Connection) -> dict[str, Any]:
+    """回傳最新現行版具有球道圖外框（outlines）的球場清單（不傳輸外框幾何）。"""
+    rows = conn.execute(_COURSE_MAPS_LIST_SQL).all()
+    courses = [
+        {
+            "course_id": str(row.course_id),
+            "name": str(row.name),
+            "hole_count": int(row.hole_count),
+            "outline_hole_count": int(row.outline_hole_count),
+            "source": str(row.source),
+            "attribution": str(row.attribution),
+            "confidence": str(row.confidence),
+        }
+        for row in rows
+    ]
+    return {"courses": courses}
+
+
+def get_course_map_in_tx(conn: Connection, course_id: str) -> dict[str, Any]:
+    """回傳單座現行球場的路線、果嶺與外框（若尚無外框則 has_outlines=False, outlines=[]）。"""
+    row = conn.execute(_COURSE_MAP_DETAIL_SQL, {"course_id": course_id}).first()
+    if row is None or not bool(row.is_active):
+        raise ScorecardNotFoundError("course map not found")
+
+    data = row.course_json
+    if isinstance(data, str):
+        data = json.loads(data)
+
+    raw_holes = data.get("holes") or []
+    holes_out = [
+        {
+            "hole": int(h["hole"]),
+            "par": int(h["par"]),
+            "route": [[float(pt[0]), float(pt[1])] for pt in h["route"]],
+            "greens": [
+                {
+                    "label": str(g["label"]),
+                    "lat": float(g["lat"]),
+                    "lon": float(g["lon"]),
+                }
+                for g in h.get("greens", [])
+            ],
+        }
+        for h in sorted(raw_holes, key=lambda x: int(x["hole"]))
+    ]
+
+    raw_outlines = data.get("outlines")
+    outlines_out: list[dict[str, Any]] = []
+    if isinstance(raw_outlines, list):
+        for o in raw_outlines:
+            item: dict[str, Any] = {
+                "hole": int(o["hole"]),
+                "kind": str(o["kind"]),
+                "certain": bool(o["certain"]),
+                "points": [[float(pt[0]), float(pt[1])] for pt in o["points"]],
+            }
+            if "est_error_m" in o and o["est_error_m"] is not None:
+                item["est_error_m"] = float(o["est_error_m"])
+            if "width" in o and o["width"] is not None:
+                item["width"] = float(o["width"])
+            outlines_out.append(item)
+
+    return {
+        "course_id": str(row.course_id),
+        "name": str(row.name),
+        "hole_count": int(row.hole_count),
+        "source": str(row.source),
+        "attribution": str(row.attribution),
+        "confidence": str(row.confidence),
+        "has_outlines": len(outlines_out) > 0,
+        "holes": holes_out,
+        "outlines": outlines_out,
     }

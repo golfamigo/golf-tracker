@@ -27,8 +27,11 @@ from scorecard_store import (
     ScorecardNotFoundError,
     ScorecardValidationError,
     create_hole_override_in_tx,
+    get_course_map_in_tx,
     get_round_scorecard_in_tx,
+    list_course_maps_in_tx,
     list_rounds_in_tx,
+    parse_course_id,
     parse_hole_override_payload,
     parse_hole_strokes_payload,
     parse_round_id,
@@ -653,6 +656,53 @@ async def post_suggestion_resolve(request: Request):
         return JSONResponse({"detail": "database unavailable"}, status_code=503)
 
     return JSONResponse(result, status_code=200)
+
+
+@app.get("/api/v1/courses/maps")
+def get_course_maps(request: Request):
+    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = list_course_maps_in_tx(conn)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.get("/api/v1/courses/{course_id}/map")
+def get_course_map_detail(course_id: str, request: Request):
+    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    try:
+        validated_course_id = parse_course_id(course_id)
+    except ScorecardValidationError:
+        return JSONResponse({"detail": "invalid course_id"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = get_course_map_in_tx(conn, validated_course_id)
+    except ScorecardNotFoundError:
+        return JSONResponse({"detail": "course map not found"}, status_code=404)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
 
 
 def spatial_query():
