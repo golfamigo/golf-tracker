@@ -112,14 +112,14 @@ export class LocationTracker {
       this.lastErrorStatus = "unsupported";
       this._emit({
         kind: "warning",
-        text: "這個瀏覽器不支援定位，刷標籤時仍會存檔並標記為「無定位」。",
+        text: "這個瀏覽器不支援定位，記桿時仍會存檔並標記為「無定位」。",
       });
       return;
     }
 
     this._emit({
       kind: "waiting",
-      text: "正在背景取得定位… 尚未定位時刷標籤仍會立刻存檔並標記為「無定位」。",
+      text: "正在背景取得定位… 尚未定位時記桿仍會立刻存檔並標記為「無定位」。",
     });
 
     try {
@@ -153,7 +153,7 @@ export class LocationTracker {
       this.lastErrorStatus = "unavailable";
       this._emit({
         kind: "warning",
-        text: "無法啟動定位，刷標籤時仍會立刻存檔並標記為「無定位」。",
+        text: "無法啟動定位，記桿時仍會立刻存檔並標記為「無定位」。",
       });
     }
   }
@@ -200,7 +200,7 @@ export class LocationTracker {
     if (snapshot.location_status === "stale") {
       this._emit({
         kind: "warning",
-        text: "定位已超過 10 秒未更新，目前刷標籤將記為「無定位」。",
+        text: "定位已超過 10 秒未更新，目前記桿將記為「無定位」。",
       });
       return;
     }
@@ -208,14 +208,14 @@ export class LocationTracker {
     if (snapshot.location_status === "permission_denied") {
       this._emit({
         kind: "warning",
-        text: "未開啟定位權限，刷標籤時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
+        text: "未開啟定位權限，記桿時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。",
       });
       return;
     }
 
     this._emit({
       kind: "waiting",
-      text: "目前定位訊號不足，刷標籤仍會立刻存檔並標記為「無定位」。",
+      text: "目前定位訊號不足，記桿仍會立刻存檔並標記為「無定位」。",
     });
   }
 

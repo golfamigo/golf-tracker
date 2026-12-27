@@ -5,12 +5,14 @@ export interface BuiltinClub {
   readonly name: string;
   readonly category: ClubCategory;
   readonly sort_order: number;
+  readonly button_uid: string;
 }
 
 export declare const CLUB_CATALOG: {
   readonly version: string;
   readonly categories: readonly ClubCategory[];
   readonly category_labels: Record<ClubCategory, string>;
+  readonly penalty_button_uid: string;
   readonly clubs: readonly BuiltinClub[];
 };
 

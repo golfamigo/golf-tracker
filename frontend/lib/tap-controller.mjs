@@ -1,3 +1,4 @@
+import { buttonBinding } from "./club-buttons.mjs";
 import {
   classifyNfcStartError,
   classifyStorageError,
@@ -106,6 +107,7 @@ export class TapController {
     this._boundReadingErrorHandler = null;
     this._saveQueue = Promise.resolve();
     this._pendingSaves = 0;
+    this._manualActive = false;
     this._tagRefreshSeq = 0;
     this._appliedTagSeq = 0;
 
@@ -266,7 +268,10 @@ export class TapController {
         .catch(() => false);
     }
 
-    this.locationTracker.start();
+    // 按鍵記桿已在定位時不重啟，避免丟掉手上的定位
+    if (!this._manualActive) {
+      this.locationTracker.start();
+    }
 
     try {
       await scanPromise;
@@ -289,12 +294,14 @@ export class TapController {
         return;
       }
       this._cleanupReader();
-      this.locationTracker.stop();
+      if (!this._manualActive) {
+        this.locationTracker.stop();
+      }
       const classified = classifyNfcStartError(error);
       this.state = {
         ...this.state,
         status: "error",
-        locationNotice: null,
+        locationNotice: this._manualActive ? this.state.locationNotice : null,
         banner: { kind: "error", ...classified },
       };
       this._emit();
@@ -303,11 +310,13 @@ export class TapController {
 
   stopScanning() {
     this._cleanupReader();
-    this.locationTracker.stop();
+    if (!this._manualActive) {
+      this.locationTracker.stop();
+    }
     this.state = {
       ...this.state,
       status: "idle",
-      locationNotice: null,
+      locationNotice: this._manualActive ? this.state.locationNotice : null,
       banner:
         this.state.banner && this.state.banner.kind === "info"
           ? null
@@ -316,7 +325,48 @@ export class TapController {
     this._emit();
   }
 
+  /** 按鍵記桿：只開背景定位，不需要 NFC。 */
+  startManualRecording() {
+    if (this._manualActive) {
+      return;
+    }
+    this._manualActive = true;
+    if (this.state.status !== "starting" && this.state.status !== "scanning") {
+      this.locationTracker.start();
+    }
+    if (typeof this.requestPersistentStorage === "function") {
+      Promise.resolve()
+        .then(() => this.requestPersistentStorage?.())
+        .catch(() => false);
+    }
+  }
+
+  stopManualRecording() {
+    this._manualActive = false;
+    if (this.state.status !== "starting" && this.state.status !== "scanning") {
+      this.locationTracker.stop();
+      this.state = { ...this.state, locationNotice: null };
+      this._emit();
+    }
+  }
+
+  /** 手機解鎖或切回頁面時重新要定位。 */
+  resumeManualRecording() {
+    if (this._manualActive) {
+      this.locationTracker.start();
+    }
+  }
+
+  /**
+   * 按下球桿按鍵：與刷標籤走同一條存檔路徑（先存手機、不等定位、背景上傳）。
+   * @param {string} tagUid
+   */
+  recordManualTap(tagUid) {
+    this._handleReading({ serialNumber: tagUid });
+  }
+
   destroy() {
+    this._manualActive = false;
     this.stopScanning();
     this.uploader?.destroy?.();
   }
@@ -447,7 +497,9 @@ export class TapController {
 
         const resolved = resolveTagDisplay(saved.tag_uid, this.state.tagBindings);
         const tagLabel = resolved.isBound && resolved.displayName
-          ? `${resolved.displayName}（${saved.tag_uid}）`
+          ? buttonBinding(saved.tag_uid)
+            ? resolved.displayName
+            : `${resolved.displayName}（${saved.tag_uid}）`
           : `未綁定貼紙 ${saved.tag_uid}`;
 
         const banner = resolved.isDisabled

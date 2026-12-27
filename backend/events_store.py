@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from tags_store import button_binding
 from validation import (
     ParsedEvent,
     classify_device_source,
@@ -262,6 +263,11 @@ def list_events_in_tx(
             tag_kind = row.tag_kind
             club_category = row.club_category
             tag_disabled: bool | None = binding_action == "deactivate"
+        elif (button := button_binding(row.tag_uid)) is not None:
+            tag_name = button.tag_name
+            tag_kind = button.tag_kind
+            club_category = button.club_category
+            tag_disabled = False
         else:
             tag_name = None
             tag_kind = None

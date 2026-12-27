@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import {
+  buttonBinding,
+  isUndone,
+  loadUndoState,
+  type UndoState,
+} from "../lib/club-buttons.mjs";
 import { describeLocationStatus } from "../lib/errors.mjs";
 import { formatAccuracyMeters, LocationTracker } from "../lib/location.mjs";
 import { createIndexedDbTagCache, createIndexedDbTapStore } from "../lib/storage.mjs";
@@ -12,6 +18,7 @@ import {
   type TapControllerState,
 } from "../lib/tap-controller.mjs";
 import { EventUploader, fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
+import ClubPad from "./ClubPad";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 
@@ -58,6 +65,7 @@ export default function TapRecorder() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [showLoginBox, setShowLoginBox] = useState(false);
+  const [undoState, setUndoState] = useState<UndoState>({});
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -100,6 +108,11 @@ export default function TapRecorder() {
     controllerRef.current = controller;
     uploaderRef.current = uploader;
     void controller.init();
+    try {
+      setUndoState(loadUndoState(window.localStorage));
+    } catch {
+      // 讀不到撤銷標記不影響記桿
+    }
 
     const handleOnline = () => {
       void uploader.triggerSync({ abortInFlight: true });
@@ -111,6 +124,7 @@ export default function TapRecorder() {
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
+        controller.resumeManualRecording();
         void uploader.triggerSync();
         void controller.refreshTagBindings();
       }
@@ -310,6 +324,13 @@ export default function TapRecorder() {
       </header>
 
       <div className="max-w-lg mx-auto px-4 py-5 space-y-5">
+        <ClubPad
+          state={state}
+          controllerRef={controllerRef}
+          undoState={undoState}
+          setUndoState={setUndoState}
+        />
+
         <section
           aria-label="感應控制"
           className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 space-y-4"
@@ -540,6 +561,11 @@ export default function TapRecorder() {
                         <span className="text-lg font-extrabold text-emerald-900">
                           #{record.seq}
                         </span>
+                        {isUndone(undoState, record) && (
+                          <span className="text-sm font-bold bg-stone-300 text-stone-900 px-2.5 py-0.5 rounded-full">
+                            已撤銷
+                          </span>
+                        )}
                         {isLatest && (
                           <span className="text-sm font-bold bg-emerald-700 text-white px-2.5 py-0.5 rounded-full">
                             最新
@@ -625,7 +651,9 @@ export default function TapRecorder() {
                             </div>
                           </div>
                           <p className="font-mono text-xs text-stone-500 tracking-wider break-all mt-1">
-                            貼紙號碼：{record.tag_uid}
+                            {buttonBinding(record.tag_uid)
+                              ? "按鍵記桿"
+                              : `貼紙號碼：${record.tag_uid}`}
                           </p>
                         </div>
                       );

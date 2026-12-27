@@ -1,3 +1,4 @@
+import { buttonBinding } from "./club-buttons.mjs";
 import { fetchJsonWithTimeout } from "./uploader.mjs";
 
 export const TAGS_TIMEOUT_MS = 15_000;
@@ -42,7 +43,9 @@ export function buildBindingsMap(tags) {
  */
 export function resolveTagDisplay(tagUid, bindingsMap) {
   const normalizedUid = typeof tagUid === "string" ? tagUid.toUpperCase() : "";
-  const entry = normalizedUid && bindingsMap ? bindingsMap[normalizedUid] : null;
+  const entry =
+    (normalizedUid && bindingsMap ? bindingsMap[normalizedUid] : null) ??
+    buttonBinding(normalizedUid);
   if (!entry || (entry.status !== "active" && entry.status !== "disabled")) {
     return {
       isBound: false,

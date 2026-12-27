@@ -30,6 +30,32 @@ SORT_ORDER_BY_CODE: dict[str, int] = {
 }
 
 PENALTY_DISPLAY_NAME = "罰桿貼紙"
+BUTTON_PENALTY_DISPLAY_NAME = "罰桿"
+
+
+@dataclass(frozen=True)
+class ButtonBinding:
+    """手機按鍵記桿的內建綁定（不寫入 tag_bindings）。"""
+
+    tag_name: str
+    tag_kind: str  # "club" | "penalty"
+    club_code: str | None
+    club_category: str | None
+
+
+BUTTON_BINDINGS: dict[str, ButtonBinding] = {
+    str(item["button_uid"]).upper(): ButtonBinding(
+        str(item["name"]), "club", str(item["code"]), str(item["category"])
+    )
+    for item in CLUB_CATALOG["clubs"]
+}
+BUTTON_BINDINGS[str(CLUB_CATALOG["penalty_button_uid"]).upper()] = ButtonBinding(
+    BUTTON_PENALTY_DISPLAY_NAME, "penalty", None, None
+)
+
+
+def button_binding(tag_uid: str) -> ButtonBinding | None:
+    return BUTTON_BINDINGS.get(str(tag_uid).upper())
 MAX_CUSTOM_NAME_LEN = 20
 MAX_DEACTIVATE_TARGETS = 20
 MAX_TAG_REQUEST_BYTES = 16 * 1024
@@ -360,6 +386,12 @@ def list_tags_in_tx(conn: Connection) -> dict[str, Any]:
             event_count=int(row.event_count),
         )
         for row in rows
+    ]
+    # 按鍵記桿的保留識別碼不是實體貼紙，未手動綁定時不列在「我的球桿」
+    items = [
+        item
+        for item in items
+        if not (item["status"] == "unbound" and button_binding(item["tag_uid"]))
     ]
     items.sort(key=_tag_sort_key)
     return {"tags": items}

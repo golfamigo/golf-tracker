@@ -50,7 +50,7 @@
     "tag_uid": {
       "type": "string",
       "pattern": "^(?:[0-9a-fA-F]{2})+$",
-      "description": "完整偶數長度十六進位 NFC 標籤 UID，不含冒號，保留前導零。"
+      "description": "完整偶數長度十六進位 NFC 標籤 UID，不含冒號，保留前導零。手機按鍵記桿沒有實體標籤時，送 shared/club_catalog.json 的保留識別碼（button_uid／penalty_button_uid）。"
     },
     "lat": {
       "type": [
