@@ -19,11 +19,6 @@ export interface RoundEntry {
 export declare const PENALTY_BUTTON_NAME: string;
 export declare const BUTTON_CLUBS: readonly ButtonClub[];
 export declare const PENALTY_BUTTON: ButtonClub;
-export declare const PENALTY_TYPES: readonly (ButtonClub & {
-  readonly type: "water" | "ob" | "lost" | "hazard";
-  readonly strokes: number;
-})[];
-export declare function penaltyStrokes(tagUid: string): number;
 export declare const DEFAULT_BAG_CODES: readonly string[];
 
 export declare function buttonBinding(tagUid: string): TagBindingCacheEntry | null;

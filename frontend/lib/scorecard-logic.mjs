@@ -79,7 +79,7 @@ export function getShotDisplayName(event) {
     return "未知感應";
   }
   if (event.tag_kind === "penalty") {
-    return event.tag_name || "罰桿貼紙";
+    return "罰桿貼紙";
   }
   if (event.tag_name) {
     return event.tag_name;

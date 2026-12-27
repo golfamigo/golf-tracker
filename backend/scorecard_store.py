@@ -31,7 +31,7 @@ from map_store import (
     parse_event_id,
     spherical_distance_meters,
 )
-from tags_store import button_binding, penalty_info
+from tags_store import button_binding
 from validation import MAX_SAFE_INT, classify_device_source, format_utc_time
 
 SESSION_GAP_SECONDS = 10_800
@@ -460,33 +460,6 @@ def _are_same_club(ev_first: dict[str, Any], ev_second: dict[str, Any]) -> bool:
     return bool(c1 and c2 and c1 == c2)
 
 
-def _sequential_holes(ordered: Sequence[dict[str, Any]]) -> dict[int, int]:
-    """沒有球道圖時依記桿順序分洞：推桿之後的下一支非推桿球桿換下一洞。
-
-    使用者手動指定洞號的紀錄會重設目前洞號；超過 18 洞不分配。
-    """
-    holes: dict[int, int] = {}
-    current = 1
-    putted = False
-    for ev in ordered:
-        if ev["is_hidden"] or ev["tag_kind"] not in ("club", "penalty"):
-            continue
-        putter = ev["tag_kind"] == "club" and ev["club_category"] == "putter"
-        manual = ev["manual_hole"] if ev["is_hole_overridden"] else None
-        if ev["is_hole_overridden"]:
-            if manual is None or not 1 <= manual <= 18:
-                continue
-            current, putted = manual, putter
-            continue
-        if putted and ev["tag_kind"] == "club" and not putter:
-            current += 1
-            putted = False
-        if current <= 18:
-            holes[ev["id"]] = current
-        putted = putted or putter
-    return holes
-
-
 def compute_round_scorecard(
     round_events: Sequence[dict[str, Any]],
     courses: Sequence[LoadedCourse],
@@ -524,8 +497,6 @@ def compute_round_scorecard(
         matched_course.geometry if matched_course is not None else None,
     )
 
-    sequential = _sequential_holes(ordered) if matched_course is None else {}
-
     # 2. 合併自動分洞結果與人工洞號覆寫（人工指定優先，隱藏點不歸洞）
     enriched_events: list[dict[str, Any]] = []
     event_by_id: dict[int, dict[str, Any]] = {}
@@ -537,7 +508,7 @@ def compute_round_scorecard(
             inferred_no_loc = False
             drift_guarded = False
         elif matched_course is None:
-            auto_hole = sequential.get(ev["id"])
+            auto_hole = None
             auto_status = "unknown_course"
             auto_conf = 0.0
             inferred_no_loc = False
@@ -632,9 +603,7 @@ def compute_round_scorecard(
         putts_raw = sum(
             1 for e in h_events if e["tag_kind"] == "club" and e["club_category"] == "putter"
         )
-        penalty_strokes = sum(
-            penalty_info(e["tag_uid"])[1] for e in h_events if e["tag_kind"] == "penalty"
-        )
+        penalty_strokes = sum(1 for e in h_events if e["tag_kind"] == "penalty")
         raw_strokes = club_strokes + penalty_strokes
 
         manual_delta = int(stroke_adjustments_by_hole.get(h_num, 0))
@@ -1453,14 +1422,6 @@ def _load_active_courses(conn: Connection) -> list[LoadedCourse]:
     return courses
 
 
-def list_course_routes_in_tx(conn: Connection) -> list[tuple[str, str, list[list[tuple[float, float]]]]]:
-    """現行球場的 (course_id, 名稱, 各洞路線)。"""
-    return [
-        (c.course_id, c.name, [h["route"] for h in c.raw_holes.values()])
-        for c in _load_active_courses(conn)
-    ]
-
-
 def _find_round_event_ids_containing(conn: Connection, target_event_id: int) -> list[int]:
     stamps = conn.execute(_ALL_TIMED_EVENT_STAMPS_SQL).all()
     if not stamps:
@@ -1524,10 +1485,18 @@ def _rows_to_resolution_map(res_rows: Sequence[Any]) -> dict[tuple[str, int, int
 # Public Transactional Operations (never call conn.commit())
 # ---------------------------------------------------------------------------
 
-def _all_scorecards(
-    conn: Connection, courses: list[LoadedCourse], event_rows: Sequence[Any]
-) -> list[tuple[datetime, int, dict[str, Any]]]:
-    """逐場計算成績卡，回傳 (開始時間, 首筆事件 ID, 成績卡)。"""
+def list_rounds_in_tx(conn: Connection) -> dict[str, Any]:
+    courses = _load_active_courses(conn)
+    unknown_time_count = int(conn.execute(_UNKNOWN_TIME_COUNT_SQL).scalar_one())
+    event_rows = conn.execute(_ALL_TIMED_EVENTS_FULL_SQL).all()
+    if not event_rows:
+        return {
+            "timezone": TAIPEI_TZ_NAME,
+            "session_gap_seconds": SESSION_GAP_SECONDS,
+            "unknown_time_event_count": unknown_time_count,
+            "rounds": [],
+        }
+
     adj_rows = conn.execute(_ALL_STROKE_ADJUSTMENTS_SQL).all()
     res_rows = conn.execute(_ALL_LATEST_RESOLUTIONS_SQL).all()
     all_resolutions = _rows_to_resolution_map(res_rows)
@@ -1544,7 +1513,7 @@ def _all_scorecards(
     for key, val in all_resolutions.items():
         res_by_target.setdefault(key[1], []).append((key, val))
 
-    scorecards: list[tuple[datetime, int, dict[str, Any]]] = []
+    summaries: list[tuple[datetime, int, dict[str, Any]]] = []
     for r_events in grouped:
         id_set = {e["id"] for e in r_events}
         # 蒐集該場全部錨點紀錄並依全域 id ASC 排序（Last-Write-Wins）
@@ -1562,26 +1531,8 @@ def _all_scorecards(
                     round_res[key] = val
 
         sc = compute_round_scorecard(r_events, courses, deltas, round_res)
-        scorecards.append((r_events[0]["_utc_dt"], r_events[0]["id"], sc))
-    return scorecards
+        summaries.append((r_events[0]["_utc_dt"], r_events[0]["id"], scorecard_to_round_summary(sc)))
 
-
-def list_rounds_in_tx(conn: Connection) -> dict[str, Any]:
-    courses = _load_active_courses(conn)
-    unknown_time_count = int(conn.execute(_UNKNOWN_TIME_COUNT_SQL).scalar_one())
-    event_rows = conn.execute(_ALL_TIMED_EVENTS_FULL_SQL).all()
-    if not event_rows:
-        return {
-            "timezone": TAIPEI_TZ_NAME,
-            "session_gap_seconds": SESSION_GAP_SECONDS,
-            "unknown_time_event_count": unknown_time_count,
-            "rounds": [],
-        }
-
-    summaries = [
-        (started, first_id, scorecard_to_round_summary(sc))
-        for started, first_id, sc in _all_scorecards(conn, courses, event_rows)
-    ]
     summaries.sort(key=lambda item: (item[0], item[1]), reverse=True)
     return {
         "timezone": TAIPEI_TZ_NAME,
@@ -1589,17 +1540,6 @@ def list_rounds_in_tx(conn: Connection) -> dict[str, Any]:
         "unknown_time_event_count": unknown_time_count,
         "rounds": [item[2] for item in summaries],
     }
-
-
-def list_scorecards_in_tx(conn: Connection) -> list[dict[str, Any]]:
-    """全部球局的成績卡（球桿統計用），舊到新。"""
-    courses = _load_active_courses(conn)
-    event_rows = conn.execute(_ALL_TIMED_EVENTS_FULL_SQL).all()
-    if not event_rows:
-        return []
-    cards = _all_scorecards(conn, courses, event_rows)
-    cards.sort(key=lambda item: (item[0], item[1]))
-    return [sc for _, _, sc in cards]
 
 
 def get_round_scorecard_in_tx(conn: Connection, round_event_id: int) -> dict[str, Any]:

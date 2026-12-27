@@ -3,7 +3,6 @@ import os
 from contextlib import contextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from geoalchemy2 import Geometry
 from sqlalchemy import create_engine, func, select
@@ -31,9 +30,7 @@ from scorecard_store import (
     get_course_map_in_tx,
     get_round_scorecard_in_tx,
     list_course_maps_in_tx,
-    list_course_routes_in_tx,
     list_rounds_in_tx,
-    list_scorecards_in_tx,
     parse_course_id,
     parse_hole_override_payload,
     parse_hole_strokes_payload,
@@ -42,9 +39,6 @@ from scorecard_store import (
     resolve_suggestion_in_tx,
     set_round_hole_strokes_in_tx,
 )
-from import_courses import import_courses_in_tx
-from osm_courses import QueryGate, fetch_overpass, locate_course
-from round_analysis import analyze_round, summarize_clubs
 from tags_store import (
     MAX_TAG_REQUEST_BYTES,
     TagBindingConflictError,
@@ -539,120 +533,6 @@ def get_round_detail(round_id: str, request: Request):
     try:
         with read_only(url) as conn:
             data = get_round_scorecard_in_tx(conn, round_event_id)
-    except ScorecardNotFoundError:
-        return JSONResponse({"detail": "round not found"}, status_code=404)
-    except (SQLAlchemyError, ValueError):
-        return JSONResponse({"detail": "database unavailable"}, status_code=503)
-
-    return JSONResponse(data, status_code=200)
-
-
-osm_gate = QueryGate()
-
-
-def _locate_course(url: str, lat: float, lon: float) -> dict:
-    def load_routes():
-        with read_only(url) as conn:
-            return list_course_routes_in_tx(conn)
-
-    def save_courses(courses):
-        with read_write(url) as conn:
-            import_courses_in_tx(conn, courses)
-            conn.commit()
-
-    return locate_course(
-        lat,
-        lon,
-        load_routes=load_routes,
-        save_courses=save_courses,
-        gate=osm_gate,
-        fetch=fetch_overpass,
-    )
-
-
-@app.post("/api/v1/courses/locate")
-async def post_course_locate(request: Request):
-    if _has_hardware_auth_headers(request):
-        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
-    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
-        return JSONResponse({"detail": "invalid origin"}, status_code=403)
-    if not _is_web_authenticated(request):
-        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
-
-    raw_body = await request.body()
-    if len(raw_body) > MAX_SCORECARD_REQUEST_BYTES:
-        return JSONResponse({"detail": "invalid request"}, status_code=400)
-    try:
-        payload = json.loads(
-            raw_body.decode("utf-8"),
-            parse_constant=_reject_non_finite_json_constant,
-        )
-        if not isinstance(payload, dict) or set(payload) != {"lat", "lon"}:
-            raise ValueError("invalid keys")
-        lat, lon = payload["lat"], payload["lon"]
-        if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (lat, lon)):
-            raise ValueError("invalid type")
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-            raise ValueError("out of range")
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
-        return JSONResponse({"detail": "invalid request"}, status_code=400)
-
-    url = os.getenv("DATABASE_URL", "").strip()
-    if not url:
-        return JSONResponse({"detail": "database unavailable"}, status_code=503)
-
-    try:
-        data = await run_in_threadpool(_locate_course, url, float(lat), float(lon))
-    except (SQLAlchemyError, ValueError, RuntimeError):
-        return JSONResponse({"detail": "database unavailable"}, status_code=503)
-
-    return JSONResponse(data, status_code=200)
-
-
-@app.get("/api/v1/stats/clubs")
-def get_club_stats(request: Request):
-    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
-        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
-    if request.query_params:
-        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
-
-    url = os.getenv("DATABASE_URL", "").strip()
-    if not url:
-        return JSONResponse({"detail": "database unavailable"}, status_code=503)
-
-    try:
-        with read_only(url) as conn:
-            data = summarize_clubs(list_scorecards_in_tx(conn))
-    except (SQLAlchemyError, ValueError):
-        return JSONResponse({"detail": "database unavailable"}, status_code=503)
-
-    return JSONResponse(data, status_code=200)
-
-
-@app.get("/api/v1/rounds/{round_id}/analysis")
-def get_round_analysis(round_id: str, request: Request):
-    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
-        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
-    if request.query_params:
-        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
-
-    try:
-        round_event_id = parse_round_id(round_id)
-    except ScorecardValidationError:
-        return JSONResponse({"detail": "invalid round_id"}, status_code=400)
-
-    url = os.getenv("DATABASE_URL", "").strip()
-    if not url:
-        return JSONResponse({"detail": "database unavailable"}, status_code=503)
-
-    try:
-        with read_only(url) as conn:
-            scorecard = get_round_scorecard_in_tx(conn, round_event_id)
-            outlines = []
-            if scorecard["course"] is not None:
-                course_map = get_course_map_in_tx(conn, scorecard["course"]["course_id"])
-                outlines = course_map["outlines"]
-            data = analyze_round(scorecard, outlines)
     except ScorecardNotFoundError:
         return JSONResponse({"detail": "round not found"}, status_code=404)
     except (SQLAlchemyError, ValueError):

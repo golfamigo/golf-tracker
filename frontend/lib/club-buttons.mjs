@@ -36,29 +36,8 @@ export const PENALTY_BUTTON = Object.freeze({
   uid: CLUB_CATALOG.penalty_button_uid,
 });
 
-/** 罰桿分類按鍵；strokes 為加幾桿（+2 是前方拋球的當地規則）。 */
-export const PENALTY_TYPES = Object.freeze(
-  CLUB_CATALOG.penalty_types.map((type) =>
-    Object.freeze({
-      code: null,
-      name: type.name,
-      category: null,
-      uid: type.button_uid,
-      type: type.code,
-      strokes: type.strokes,
-    }),
-  ),
-);
-
-const PENALTY_UIDS = new Set([PENALTY_BUTTON, ...PENALTY_TYPES].map((button) => button.uid));
-
-export function penaltyStrokes(tagUid) {
-  const uid = String(tagUid).toUpperCase();
-  return PENALTY_TYPES.find((type) => type.uid === uid)?.strokes ?? 1;
-}
-
 const BINDINGS_BY_UID = new Map(
-  [...BUTTON_CLUBS, PENALTY_BUTTON, ...PENALTY_TYPES].map((button) => [
+  [...BUTTON_CLUBS, PENALTY_BUTTON].map((button) => [
     button.uid,
     Object.freeze({
       tag_uid: button.uid,
@@ -120,7 +99,7 @@ export function createRepeatGuard() {
   const lastAccepted = new Map();
   return {
     accept(uid, nowMs) {
-      const windowMs = PENALTY_UIDS.has(uid) ? PENALTY_REPEAT_MS : CLUB_REPEAT_MS;
+      const windowMs = uid === PENALTY_BUTTON.uid ? PENALTY_REPEAT_MS : CLUB_REPEAT_MS;
       const last = lastAccepted.get(uid);
       if (last !== undefined && nowMs - last >= 0 && nowMs - last < windowMs) {
         return false;
@@ -214,10 +193,9 @@ export function summarizeRound(records, bindings, undoState, nowMs) {
       continue;
     }
     lastCounted ??= { record, binding };
-    const weight = binding.tag_kind === "penalty" ? penaltyStrokes(uid) : 1;
-    strokes += weight;
+    strokes += 1;
     if (binding.tag_kind === "penalty") {
-      penalties += weight;
+      penalties += 1;
     } else if (binding.club_category === "putter") {
       putts += 1;
     }

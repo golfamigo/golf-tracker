@@ -41,8 +41,6 @@ class ButtonBinding:
     tag_kind: str  # "club" | "penalty"
     club_code: str | None
     club_category: str | None
-    penalty_type: str | None = None
-    penalty_strokes: int = 1
 
 
 BUTTON_BINDINGS: dict[str, ButtonBinding] = {
@@ -56,22 +54,8 @@ BUTTON_BINDINGS[str(CLUB_CATALOG["penalty_button_uid"]).upper()] = ButtonBinding
 )
 
 
-for _item in CLUB_CATALOG["penalty_types"]:
-    BUTTON_BINDINGS[str(_item["button_uid"]).upper()] = ButtonBinding(
-        str(_item["name"]), "penalty", None, None, str(_item["code"]), int(_item["strokes"])
-    )
-
-
 def button_binding(tag_uid: str) -> ButtonBinding | None:
     return BUTTON_BINDINGS.get(str(tag_uid).upper())
-
-
-def penalty_info(tag_uid: str) -> tuple[str, int]:
-    """(罰桿類型, 加幾桿)；實體貼紙與舊版罰桿按鍵歸為 other、加 1 桿。"""
-    button = button_binding(tag_uid)
-    if button is None or button.penalty_type is None:
-        return "other", 1
-    return button.penalty_type, button.penalty_strokes
 MAX_CUSTOM_NAME_LEN = 20
 MAX_DEACTIVATE_TARGETS = 20
 MAX_TAG_REQUEST_BYTES = 16 * 1024

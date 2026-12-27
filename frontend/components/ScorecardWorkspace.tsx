@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HoleMapPanel from "./HoleMapPanel";
-import { penaltyStrokes } from "../lib/club-buttons.mjs";
 import { MAP_ADJUST_TIMEOUT_MS, postEventAdjustment } from "../lib/map-client.mjs";
 import { formatTaipeiTime } from "../lib/map-geometry.mjs";
 import {
@@ -1047,12 +1046,6 @@ export default function ScorecardWorkspace() {
                 刷標籤
               </Link>
               <Link
-                href="/stats"
-                className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
-              >
-                距離與分析
-              </Link>
-              <Link
                 href="/map"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
@@ -2057,7 +2050,7 @@ export default function ScorecardWorkspace() {
                               )}
                               {ev.tag_kind === "penalty" && (
                                 <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-900 text-xs font-bold">
-                                  罰桿 +{penaltyStrokes(ev.tag_uid)}
+                                  罰桿 +1
                                 </span>
                               )}
                               {ev.tag_kind === null && (
@@ -2604,9 +2597,7 @@ export default function ScorecardWorkspace() {
           className="pt-2 pb-6 text-center text-xs text-stone-500 space-y-1"
         >
           <p>
-            球場路線與圖資來源：{OSM_ATTRIBUTION}
-            {!(browseCourseMap ?? scorecard?.course)?.attribution.includes("ODbL") &&
-              ` · ${PHOTO2_ATTRIBUTION}`}
+            球場路線與圖資來源：{OSM_ATTRIBUTION} · {PHOTO2_ATTRIBUTION}
           </p>
         </footer>
       </div>
