@@ -937,3 +937,42 @@ def test_db_benchmark_100_synthetic_rounds_api(configured_step5_auth):
         f"\n[BENCHMARK-DB] 100 rounds ({len(rows_to_insert)} events): "
         f"GET /api/v1/rounds={list_elapsed:.3f}s, GET /api/v1/rounds/{{id}}={one_elapsed:.3f}s"
     )
+
+
+@pytest.mark.skipif(not _db_tests_enabled(), reason="DATABASE_URL not configured")
+def test_db_club_stats_and_round_analysis_api(configured_step5_auth):
+    _require_db_url()
+    admin_url = os.getenv("ADMIN_DATABASE_URL", "").strip()
+    _reset_all_step5_tables_via_admin()
+    cookie = _login_cookie()
+    _seed_demo_course_and_tags(cookie, admin_url)
+    hdrs = {"Cookie": f"{COOKIE_NAME}={cookie}"}
+
+    empty = _req("GET", "/api/v1/stats/clubs", headers=hdrs)
+    assert empty.status_code == 200
+    _validate_endpoint_response("club_stats", empty.json())
+    assert empty.json() == {"clubs": [], "rounds_used": 0}
+
+    tee1, mid1, green1 = _hole_coords(1)
+    _upload_phone_events(
+        cookie,
+        [
+            _sample_phone_event(1, utc_time="2026-12-21T01:00:00Z", tag_uid="04AA0001", lat=tee1[0], lon=tee1[1]),
+            _sample_phone_event(2, utc_time="2026-12-21T01:04:00Z", tag_uid="04AA0003", lat=mid1[0], lon=mid1[1]),
+            _sample_phone_event(3, utc_time="2026-12-21T01:08:00Z", tag_uid="04AA0006", lat=green1[0], lon=green1[1]),
+        ],
+    )
+
+    stats = _req("GET", "/api/v1/stats/clubs", headers=hdrs)
+    assert stats.status_code == 200
+    _validate_endpoint_response("club_stats", stats.json())
+    assert stats.json()["rounds_used"] == 1
+    assert {c["club_code"] for c in stats.json()["clubs"]} == {"1W", "7I"}
+
+    analysis = _req("GET", "/api/v1/rounds/e1/analysis", headers=hdrs)
+    assert analysis.status_code == 200
+    _validate_endpoint_response("round_analysis", analysis.json())
+    assert analysis.json()["putts"] == 1
+
+    assert _req("GET", "/api/v1/rounds/e999/analysis", headers=hdrs).status_code == 404
+    assert _req("GET", "/api/v1/stats/clubs").status_code == 401

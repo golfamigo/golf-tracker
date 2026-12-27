@@ -20,6 +20,7 @@ import { formatAccuracyMeters } from "../lib/location.mjs";
 import { postEventAdjustment } from "../lib/map-client.mjs";
 import type { TapController, TapControllerState } from "../lib/tap-controller.mjs";
 import { fetchEventsPage } from "../lib/uploader.mjs";
+import ClubAdvice from "./ClubAdvice";
 
 interface ClubPadProps {
   state: TapControllerState;
@@ -247,6 +248,8 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
               另有 {summary.unbound} 筆未綁定貼紙，沒有算進桿數。
             </p>
           )}
+
+          <ClubAdvice />
 
           <div className="flex justify-between gap-2">
             <button

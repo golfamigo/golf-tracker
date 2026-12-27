@@ -1,0 +1,97 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { adviseClub, greenDistances, isOnGreen, nearestHole, sideTendency } from "../lib/advice.mjs";
+import { buildShareModel, fitPaths } from "../lib/share-card.mjs";
+import { fetchClubStats, loadClubStats, saveClubStats } from "../lib/stats-client.mjs";
+
+const club = (name, yards, extra = {}) => ({
+  club_name: name,
+  club_category: "iron",
+  shot_count: 5,
+  median_yards: yards,
+  side_count: 5,
+  left_count: 0,
+  right_count: 0,
+  ...extra,
+});
+
+const clubs = [club("1W", 230), club("7I", 150), club("8I", 135), club("SW", 70)];
+
+test("advice picks the closest usual distance and never a putter", () => {
+  const advice = adviseClub({ yards: 146, onGreen: false, clubs: [...clubs, club("PT", 145, { club_category: "putter" })] });
+  assert.equal(advice.kind, "club");
+  assert.equal(advice.club.club_name, "7I");
+  assert.equal(advice.longer.club_name, "1W");
+  assert.equal(advice.shorter.club_name, "8I");
+
+  assert.equal(adviseClub({ yards: 146, onGreen: true, clubs }).kind, "green");
+  assert.equal(adviseClub({ yards: 10, onGreen: false, clubs }).kind, "green");
+  assert.equal(adviseClub({ yards: 300, onGreen: false, clubs }).kind, "long");
+  assert.equal(adviseClub({ yards: 30, onGreen: false, clubs }).kind, "short");
+  assert.equal(
+    adviseClub({ yards: 140, onGreen: false, clubs: [club("7I", 150, { shot_count: 2 })] }).kind,
+    "no_data",
+  );
+});
+
+test("side tendency needs enough shots", () => {
+  assert.equal(sideTendency(club("7I", 150, { right_count: 3 })), "常偏右");
+  assert.equal(sideTendency(club("7I", 150, { left_count: 4 })), "常偏左");
+  assert.equal(sideTendency(club("7I", 150, { side_count: 2, right_count: 2 })), null);
+});
+
+test("nearest hole, green distance and on-green check (fictional coordinates)", () => {
+  const holes = [
+    { hole: 1, route: [[0, 0], [0.003, 0]] },
+    { hole: 2, route: [[0, 0.002], [0.003, 0.002]] },
+  ];
+  assert.equal(nearestHole(holes, 0.001, 0.0018), 2);
+  assert.equal(nearestHole([], 0, 0), null);
+
+  const [distance] = greenDistances({ greens: [{ label: "single", lat: 0.001, lon: 0 }] }, 0, 0);
+  assert.equal(distance.yards, 122);
+
+  const square = [[0, 0], [0, 0.001], [0.001, 0.001], [0.001, 0]];
+  const outlines = [{ hole: 1, kind: "green", points: square }];
+  assert.equal(isOnGreen(outlines, 1, 0.0005, 0.0005), true);
+  assert.equal(isOnGreen(outlines, 2, 0.0005, 0.0005), false);
+});
+
+test("share card summarises the round and fits the path in the box", () => {
+  const scorecard = {
+    local_date: "2026-01-01",
+    course: { name: "Null Island" },
+    summary: { total: { strokes: 5, to_par: 1, putts: 2, holes_played: 1 } },
+    holes: [{ hole_number: 1, par: 4, strokes: 5, event_ids: [1, 2] }],
+    events: [
+      { id: 1, current_lat: 0, current_lon: 0 },
+      { id: 2, current_lat: 0.003, current_lon: 0.001 },
+    ],
+  };
+  const model = buildShareModel(scorecard, {
+    fairway: { hit: 1, total: 1 },
+    gir: { hit: 0, total: 0 },
+  });
+  assert.equal(model.toPar, "+1");
+  assert.deepEqual(model.facts, ["球道 1/1", "推桿 2"]);
+
+  const [points] = fitPaths(model.paths, { x: 0, y: 0, width: 100, height: 100 });
+  for (const [x, y] of points) {
+    assert.ok(x >= -1e-9 && x <= 100 + 1e-9 && y >= -1e-9 && y <= 100 + 1e-9);
+  }
+  assert.ok(points[0][1] > points[1][1], "北方在上");
+});
+
+test("club stats are cached without coordinates and 401 is reported", async () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  saveClubStats(storage, { clubs });
+  assert.equal(loadClubStats(storage).length, 4);
+
+  const result = await fetchClubStats({
+    fetchImpl: async () => new Response("{}", { status: 401 }),
+  });
+  assert.equal(result.kind, "error");
+  assert.equal(result.status, 401);
+});

@@ -7,6 +7,7 @@
 !map_store.py
 !hole_assigner.py
 !scorecard_store.py
+!round_analysis.py
 !import_courses.py
 !set_web_auth.py
 !club_catalog.json

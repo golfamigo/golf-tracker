@@ -301,6 +301,12 @@ export default function TapRecorder() {
                 成績
               </Link>
               <Link
+                href="/stats"
+                className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
+              >
+                距離與分析
+              </Link>
+              <Link
                 href="/map"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >

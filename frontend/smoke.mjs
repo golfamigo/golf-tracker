@@ -40,5 +40,11 @@ test("static home, events, clubs, map, and scorecard routes render Step 5 UI wit
   assert.doesNotMatch(scorecardHtml, /刪除|清空/);
   assert.doesNotMatch(scorecardHtml, /maplibre/i);
 
+  const statsHtml = await readFile(".next/server/app/stats.html", "utf8");
+  assert.match(statsHtml, /各球桿距離/);
+  assert.doesNotMatch(statsHtml, /刪除|清空/);
+  assert.doesNotMatch(statsHtml, /maplibre/i);
+  assert.match(homeHtml, /距離與分析/);
+
   assert.ok(typeof maplibre.getVersion() === "string" && maplibre.getVersion().length > 0);
 });
