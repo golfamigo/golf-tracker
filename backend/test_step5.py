@@ -30,6 +30,7 @@ from import_courses import (
     validate_course_bundle,
 )
 from main import app, login_rate_limiter
+from osm_courses import QueryGate
 from scorecard_store import (
     SESSION_GAP_SECONDS,
     build_loaded_course,
@@ -355,8 +356,10 @@ def test_double_penalty_unbound_tag_and_unknown_course():
     assert sc_unknown["course_status"] == "unknown_course"
     assert sc_unknown["course_message"] == "沒有這座球場的資料"
     assert sc_unknown["is_provisional"] is True
-    assert all(e["auto_hole"] is None and e["auto_status"] == "unknown_course" for e in sc_unknown["events"])
-    assert sc_unknown["summary"]["total"]["strokes"] is None
+    # 沒有球道圖仍照記桿順序計桿（沒有推桿紀錄時都在第 1 洞），不算標準桿差
+    assert all(e["auto_hole"] == 1 and e["auto_status"] == "unknown_course" for e in sc_unknown["events"])
+    assert sc_unknown["summary"]["total"]["strokes"] == 2
+    assert sc_unknown["summary"]["total"]["to_par"] is None
     _validate_endpoint_response("round_scorecard", sc_unknown)
 
 
@@ -976,3 +979,56 @@ def test_db_club_stats_and_round_analysis_api(configured_step5_auth):
 
     assert _req("GET", "/api/v1/rounds/e999/analysis", headers=hdrs).status_code == 404
     assert _req("GET", "/api/v1/stats/clubs").status_code == 401
+
+
+@pytest.mark.skipif(not _db_tests_enabled(), reason="DATABASE_URL not configured")
+def test_db_locate_course_uses_stored_course_then_openstreetmap(configured_step5_auth, monkeypatch):
+    _require_db_url()
+    admin_url = os.getenv("ADMIN_DATABASE_URL", "").strip()
+    _reset_all_step5_tables_via_admin()
+    cookie = _login_cookie()
+    _seed_demo_course_and_tags(cookie, admin_url)
+    hdrs = {"Origin": ALLOWED_ORIGIN, "Cookie": f"{COOKIE_NAME}={cookie}"}
+
+    def square(way_id, lat, lon, **tags):
+        ring = [(lat, lon), (lat, lon + 0.0001), (lat + 0.0001, lon + 0.0001), (lat, lon)]
+        return {"type": "way", "id": way_id, "tags": tags, "geometry": [{"lat": a, "lon": b} for a, b in ring]}
+
+    elements = []
+    for ref in range(1, 10):
+        lon = 30.0 + ref * 0.0006
+        elements.append(
+            {
+                "type": "way",
+                "id": 700 + ref,
+                "tags": {"golf": "hole", "ref": str(ref), "par": "4"},
+                "geometry": [{"lat": 30.0, "lon": lon}, {"lat": 30.003, "lon": lon}],
+            }
+        )
+        elements.append(square(800 + ref, 30.003, lon, golf="green"))
+
+    calls = []
+
+    def fake_fetch(query):
+        calls.append(query)
+        return {"elements": elements}
+
+    monkeypatch.setattr("main.fetch_overpass", fake_fetch)
+    monkeypatch.setattr("main.osm_gate", QueryGate(min_interval_s=0))
+
+    tee1 = _hole_coords(1)[0]
+    stored = _req("POST", "/api/v1/courses/locate", headers=hdrs, json={"lat": tee1[0], "lon": tee1[1]})
+    assert stored.status_code == 200
+    _validate_endpoint_response("course_locate", stored.json())
+    assert stored.json()["status"] == "ready" and calls == []
+
+    body = {"lat": 30.001, "lon": 30.001}
+    for _ in range(2):
+        loaded = _req("POST", "/api/v1/courses/locate", headers=hdrs, json=body)
+        assert loaded.status_code == 200
+        _validate_endpoint_response("course_locate", loaded.json())
+        assert loaded.json()["courses"] == [{"course_id": "osm-701", "name": "OpenStreetMap 球場"}]
+    assert len(calls) == 1
+
+    assert _req("POST", "/api/v1/courses/locate", headers=hdrs, json={"lat": 91, "lon": 0}).status_code == 400
+    assert _req("POST", "/api/v1/courses/locate", json=body).status_code == 403

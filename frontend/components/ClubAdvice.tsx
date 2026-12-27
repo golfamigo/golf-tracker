@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   adviseClub,
   greenDistances,
@@ -11,6 +11,7 @@ import {
   sideTendency,
   type ClubAdvice as Advice,
 } from "../lib/advice.mjs";
+import { createCourseLocator } from "../lib/course-locator.mjs";
 import {
   fetchCourseMapDetail,
   fetchCourseMapsList,
@@ -76,7 +77,8 @@ function describeAdvice(advice: Advice): string {
 
 export default function ClubAdvice() {
   const [open, setOpen] = useState(false);
-  const [courses, setCourses] = useState<CourseMapSummary[]>([]);
+  const [courses, setCourses] = useState<Pick<CourseMapSummary, "course_id" | "name">[]>([]);
+  const locatorRef = useRef<ReturnType<typeof createCourseLocator> | null>(null);
   const [courseId, setCourseId] = useState("");
   const [courseMap, setCourseMap] = useState<CourseMapDetail | null>(null);
   const [clubs, setClubs] = useState<ClubStat[]>([]);
@@ -85,20 +87,21 @@ export default function ClubAdvice() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const chooseCourse = async (id: string) => {
+  const chooseCourse = async (id: string): Promise<CourseMapDetail | null> => {
     setCourseId(id);
     setCourseMap(null);
     setFix(null);
     setHoleNumber(null);
-    if (!id) return;
+    if (!id) return null;
     safeLocalStorage()?.setItem(COURSE_KEY, id);
     const result = await fetchCourseMapDetail({ courseId: id });
     if (result.kind === "ok") {
       setCourseMap(result.courseMap);
       setMessage(null);
-    } else {
-      setMessage(result.message);
+      return result.courseMap;
     }
+    setMessage(result.message);
+    return null;
   };
 
   const openPanel = async () => {
@@ -131,23 +134,42 @@ export default function ClubAdvice() {
   };
 
   const locate = async () => {
-    if (!courseMap) return;
     setBusy(true);
     setMessage(null);
+    let next: Fix;
     try {
-      const next = await currentFix();
-      const nearestNumber = nearestHole(courseMap.holes, next.lat, next.lon);
-      setFix(next);
-      setHoleNumber(nearestNumber);
-      if (nearestNumber === null) {
-        setMessage(offCourseMessage(courses.length));
-      }
+      next = await currentFix();
     } catch {
       setFix(null);
       setMessage("拿不到目前位置，請確認定位權限後再試。");
-    } finally {
       setBusy(false);
+      return;
     }
+    // 依位置自動選球場；離線時沿用目前選的
+    locatorRef.current ??= createCourseLocator({ storage: safeLocalStorage() });
+    const found = await locatorRef.current.ensure(next.lat, next.lon);
+    let map = courseMap;
+    if (found.status === "ready") {
+      setCourses(found.courses);
+      if (!map || !found.courses.some((c) => c.course_id === map?.course_id)) {
+        map = await chooseCourse(found.courses[0].course_id);
+      }
+    }
+    const nearestNumber = map ? nearestHole(map.holes, next.lat, next.lon) : null;
+    setFix(next);
+    setHoleNumber(nearestNumber);
+    if (nearestNumber !== null) {
+      // 站在目前這座球場上
+    } else if (map && found.status === "ready") {
+      setMessage(offCourseMessage(found.courses.length));
+    } else {
+      setMessage(
+        found.status === "not_found"
+          ? "OpenStreetMap 還沒有這座球場的球洞圖，沒辦法算到果嶺的距離；記桿和計分照常。"
+          : "球場圖暫時載不到，請稍後再試。",
+      );
+    }
+    setBusy(false);
   };
 
   if (!open) {
@@ -202,7 +224,7 @@ export default function ClubAdvice() {
       <button
         type="button"
         onClick={() => void locate()}
-        disabled={!courseMap || busy}
+        disabled={busy}
         className="w-full min-h-[52px] rounded-xl bg-emerald-800 disabled:opacity-60 text-white text-lg font-bold cursor-pointer"
       >
         {busy ? "定位中…" : "用目前位置算"}
@@ -257,6 +279,19 @@ export default function ClubAdvice() {
       )}
 
       {message && <p className="text-sm font-medium text-amber-900">{message}</p>}
+      {courseMap && (
+        <p className="text-xs text-stone-600">
+          球場圖：
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            {courseMap.attribution}
+          </a>
+        </p>
+      )}
 
       <button
         type="button"

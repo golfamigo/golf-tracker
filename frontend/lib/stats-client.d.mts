@@ -34,6 +34,7 @@ export interface RoundAnalysis {
   putts: number;
   three_putt_holes: number[];
   penalties: number;
+  penalty_types: { water: number; ob: number; lost: number; hazard: number; other: number };
   worst_holes: { hole_number: number; to_par: number }[];
   shots: {
     event_id: number;
