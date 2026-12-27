@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LeakList, Progress } from "./CoachCards";
 import HoleMapPanel from "./HoleMapPanel";
 import { sideTendency } from "../lib/advice.mjs";
 import {
@@ -15,9 +16,11 @@ import {
 import { buildShareModel, CARD_HEIGHT, CARD_WIDTH, drawShareCard } from "../lib/share-card.mjs";
 import {
   fetchClubStats,
+  fetchCoachReport,
   fetchRoundAnalysis,
   saveClubStats,
   type ClubStat,
+  type CoachReport,
   type RoundAnalysis,
 } from "../lib/stats-client.mjs";
 
@@ -291,6 +294,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 export default function StatsWorkspace() {
   const [clubs, setClubs] = useState<ClubStat[] | null>(null);
   const [rounds, setRounds] = useState<RoundSummary[]>([]);
+  const [coach, setCoach] = useState<CoachReport | null>(null);
   const [roundId, setRoundId] = useState("");
   const [scorecard, setScorecard] = useState<RoundScorecard | null>(null);
   const [analysis, setAnalysis] = useState<RoundAnalysis | null>(null);
@@ -332,6 +336,9 @@ export default function StatsWorkspace() {
         setMessage(result.message);
       }
     });
+    void fetchCoachReport().then((result) => {
+      if (result.kind === "ok") setCoach(result.data);
+    });
     void fetchRoundsList().then((result) => {
       if (result.kind !== "ok") {
         setMessage(result.message);
@@ -364,6 +371,14 @@ export default function StatsWorkspace() {
             {message}
           </p>
         )}
+
+        <Card title="最掉桿的三件事">
+          {coach ? <LeakList report={coach} /> : <p className="text-sm text-stone-600">讀取中…</p>}
+        </Card>
+
+        <Card title="進步了沒">
+          {coach ? <Progress report={coach} /> : <p className="text-sm text-stone-600">讀取中…</p>}
+        </Card>
 
         <Card title="各球桿距離">
           <p className="text-sm text-stone-600">

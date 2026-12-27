@@ -42,6 +42,7 @@ from scorecard_store import (
     resolve_suggestion_in_tx,
     set_round_hole_strokes_in_tx,
 )
+from coach import coach_report
 from import_courses import import_courses_in_tx
 from osm_courses import QueryGate, fetch_overpass, locate_course
 from round_analysis import analyze_round, summarize_clubs
@@ -623,6 +624,26 @@ def get_club_stats(request: Request):
     try:
         with read_only(url) as conn:
             data = summarize_clubs(list_scorecards_in_tx(conn))
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    return JSONResponse(data, status_code=200)
+
+
+@app.get("/api/v1/stats/coach")
+def get_coach_report(request: Request):
+    if _has_hardware_auth_headers(request) or not _is_web_authenticated(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.query_params:
+        return JSONResponse({"detail": "invalid query parameters"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    try:
+        with read_only(url) as conn:
+            data = coach_report(list_scorecards_in_tx(conn))
     except (SQLAlchemyError, ValueError):
         return JSONResponse({"detail": "database unavailable"}, status_code=503)
 

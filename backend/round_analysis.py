@@ -23,7 +23,7 @@ FAIRWAY_KINDS = frozenset({"fairway"})
 GREEN_KINDS = frozenset({"green", "green2"})
 
 
-def _hole_events(scorecard: Mapping[str, Any]) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
+def hole_events(scorecard: Mapping[str, Any]) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
     by_id = {e["id"]: e for e in scorecard["events"]}
     return [
         (hole, [by_id[i] for i in hole["event_ids"] if i in by_id])
@@ -31,7 +31,7 @@ def _hole_events(scorecard: Mapping[str, Any]) -> list[tuple[dict[str, Any], lis
     ]
 
 
-def _located(event: Mapping[str, Any]) -> bool:
+def located(event: Mapping[str, Any]) -> bool:
     accuracy = event.get("accuracy_m")
     return (
         event.get("current_lat") is not None
@@ -124,15 +124,15 @@ def club_shots(scorecard: Mapping[str, Any]) -> list[dict[str, Any]]:
         if s["suggestion_type"] in ("club_switch", "provisional_merge")
     }
     shots: list[dict[str, Any]] = []
-    for hole, events in _hole_events(scorecard):
+    for hole, events in hole_events(scorecard):
         for current, following in zip(events, events[1:]):
             if (
                 current["tag_kind"] != "club"
                 or current["club_category"] == "putter"
                 or following["tag_kind"] != "club"
                 or current["id"] in switched
-                or not _located(current)
-                or not _located(following)
+                or not located(current)
+                or not located(following)
             ):
                 continue
             start = (current["current_lat"], current["current_lon"])
@@ -220,7 +220,7 @@ def _fairway_result(hole, events, outlines) -> dict[str, Any] | None:
         return None
     if landing["tag_kind"] == "penalty":
         return {"hit": False, "side": None}
-    if not _located(tee_shot) or not _located(landing):
+    if not located(tee_shot) or not located(landing):
         return None
     if _inside_any(landing, shapes):
         return {"hit": True, "side": None}
@@ -250,7 +250,7 @@ def _green_in_regulation(hole, events, outlines) -> bool | None:
         return False
     lie = events[allowed]
     shapes = _shapes(outlines, hole["hole_number"], GREEN_KINDS)
-    if not shapes or not _located(lie):
+    if not shapes or not located(lie):
         return None
     return _inside_any(lie, shapes)
 
@@ -260,7 +260,7 @@ def analyze_round(
 ) -> dict[str, Any]:
     holes_out = []
     penalty_types = {"water": 0, "ob": 0, "lost": 0, "hazard": 0, "other": 0}
-    for hole, events in _hole_events(scorecard):
+    for hole, events in hole_events(scorecard):
         if hole["strokes"] is None:
             continue
         for event in events:

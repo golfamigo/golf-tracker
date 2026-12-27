@@ -47,6 +47,28 @@ export interface RoundAnalysis {
   }[];
 }
 
+export type LeakCode =
+  | "tee_penalty"
+  | "other_penalty"
+  | "three_putt"
+  | "short_game"
+  | "mishit";
+
+export interface CoachReport {
+  rounds_used: number;
+  holes_used: number;
+  leaks: { code: LeakCode; strokes_per_18: number; count: number }[];
+  trend: {
+    round_id: string;
+    started_at: string;
+    holes_played: number;
+    strokes: number | null;
+    putts: number | null;
+    penalty_strokes: number | null;
+    to_par: number | null;
+  }[];
+}
+
 export type StatsResult<T> =
   | { kind: "ok"; data: T }
   | { kind: "error"; status: number; message: string };
@@ -58,6 +80,11 @@ export function fetchClubStats(options?: {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }): Promise<StatsResult<ClubStatsResponse>>;
+
+export function fetchCoachReport(options?: {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+}): Promise<StatsResult<CoachReport>>;
 
 export function fetchRoundAnalysis(
   roundId: string,

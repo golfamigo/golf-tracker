@@ -2482,6 +2482,119 @@
         "403": "invalid origin",
         "503": "database unavailable"
       }
+    },
+    "coach_report": {
+      "method": "GET",
+      "path": "/api/v1/stats/coach",
+      "auth": "Requires valid web session cookie only; hardware API keys (X-API-Key / Authorization Bearer) return HTTP 401.",
+      "description": "Beginner summary. leaks: up to three places that cost the most strokes over the last 5 rounds (rounds with at least 6 holes when there are any), scaled to 18 holes. tee_penalty = penalty right after the first shot; three_putt = putts beyond two; short_game = extra non-putter shots from within 50 yards of the green centre; mishit = wood, hybrid or iron shot under 40% of that club's usual distance. trend: the last 10 rounds, oldest first.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rounds_used",
+          "holes_used",
+          "leaks",
+          "trend"
+        ],
+        "properties": {
+          "rounds_used": {
+            "type": "integer"
+          },
+          "holes_used": {
+            "type": "integer"
+          },
+          "leaks": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "strokes_per_18",
+                "count"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "tee_penalty",
+                    "other_penalty",
+                    "three_putt",
+                    "short_game",
+                    "mishit"
+                  ]
+                },
+                "strokes_per_18": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "trend": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "round_id",
+                "started_at",
+                "holes_played",
+                "strokes",
+                "putts",
+                "penalty_strokes",
+                "to_par"
+              ],
+              "properties": {
+                "round_id": {
+                  "type": "string"
+                },
+                "started_at": {
+                  "type": "string"
+                },
+                "holes_played": {
+                  "type": "integer"
+                },
+                "strokes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "putts": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "penalty_strokes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "to_par": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "query parameters not allowed",
+        "401": "unauthenticated",
+        "503": "database unavailable"
+      }
     }
   }
 }
