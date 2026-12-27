@@ -29,6 +29,8 @@ interface HoleMapPanelProps {
   onSelectEvent?: (eventId: number) => void;
   courseAttribution?: string | null;
   browseOnly?: boolean;
+  /** 回放用：只畫出前幾個落點；null 代表全部。 */
+  revealCount?: number | null;
 }
 
 function formatClusterOrders(orders: number[]): string {
@@ -50,6 +52,7 @@ export default function HoleMapPanel({
   onSelectEvent,
   courseAttribution = null,
   browseOnly = false,
+  revealCount = null,
 }: HoleMapPanelProps) {
   const outlineProjection = useMemo(
     () =>
@@ -92,13 +95,23 @@ export default function HoleMapPanel({
     .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.x},${pt.y}`)
     .join(" ");
 
+  const shownPoints =
+    revealCount === null
+      ? activeProjection.shotPoints
+      : activeProjection.shotPoints.slice(0, revealCount);
+  const shownIds = new Set(shownPoints.map((pt) => pt.event.id));
+  const shownOrders = new Set(shownPoints.map((pt) => pt.order));
+  const shownClusters = activeProjection.clusters.filter((c) =>
+    c.orders.some((order) => shownOrders.has(order)),
+  );
+
   // 實際擊球軌跡折線採用真實投影座標 (rawX, rawY)
-  const shotPath = activeProjection.shotPoints
+  const shotPath = shownPoints
     .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.rawX},${pt.rawY}`)
     .join(" ");
 
   // 將已選取的標記排在最後繪製，確保永遠位於最上層
-  const orderedShotPoints = [...activeProjection.shotPoints].sort((a, b) => {
+  const orderedShotPoints = [...shownPoints].sort((a, b) => {
     const aSel = a.event.id === selectedEventId ? 1 : 0;
     const bSel = b.event.id === selectedEventId ? 1 : 0;
     return aSel - bSel || a.order - b.order;
@@ -392,7 +405,7 @@ export default function HoleMapPanel({
           )}
 
           {/* 實際擊球連線（沿原始投影位置連接；球道圖模式下加暗色外框提升對比） */}
-          {activeProjection.shotPoints.length >= 2 && (
+          {shownPoints.length >= 2 && (
             <>
               {isOutlineMode && (
                 <path
@@ -418,7 +431,7 @@ export default function HoleMapPanel({
 
           {/* 重疊群組的真實落點錨點與指引線 */}
           {activeProjection.shotPoints
-            .filter((pt) => pt.isOffset)
+            .filter((pt) => pt.isOffset && shownIds.has(pt.event.id))
             .map((pt) => (
               <g key={`leader-${pt.event.id}`}>
                 {isOutlineMode && (
@@ -443,7 +456,7 @@ export default function HoleMapPanel({
                 />
               </g>
             ))}
-          {activeProjection.clusters.map((cluster, idx) => (
+          {shownClusters.map((cluster, idx) => (
             <circle
               key={`cluster-anchor-${idx}`}
               cx={cluster.anchorX}
