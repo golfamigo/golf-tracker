@@ -9,6 +9,8 @@ import {
   DEFAULT_BAG_CODES,
   loadBag,
   PENALTY_BUTTON,
+  PENALTY_TYPES,
+  penaltyStrokes,
   recordKey,
   setUndone,
   summarizeRound,
@@ -154,4 +156,26 @@ test("不用 NFC 也能按鍵記桿：先存手機、帶當下定位，停止 NF
   assert.equal(watching, 1);
   controller.stopManualRecording();
   assert.equal(watching, 0);
+});
+
+test("罰桿分類按鍵各有識別碼，前方拋球加兩桿", () => {
+  const uids = new Set([...BUTTON_CLUBS, PENALTY_BUTTON, ...PENALTY_TYPES].map((b) => b.uid));
+  assert.equal(uids.size, BUTTON_CLUBS.length + 1 + PENALTY_TYPES.length);
+  assert.deepEqual(
+    PENALTY_TYPES.map((t) => [t.type, t.strokes]),
+    [["water", 1], ["ob", 1], ["lost", 1], ["hazard", 1], ["ob", 2], ["lost", 2]],
+  );
+  const drop = PENALTY_TYPES.find((t) => t.name === "OB +2");
+  assert.equal(resolveTagDisplay(drop.uid, {}).isPenalty, true);
+  assert.equal(penaltyStrokes(drop.uid), 2);
+  assert.equal(penaltyStrokes("04AABBCCDD"), 1);
+
+  const now = Date.now();
+  const records = [drop, PENALTY_TYPES[0]].map((type, index) => ({
+    seq: index + 1,
+    utc_time: new Date(now - 1_000 * (2 - index)).toISOString(),
+    tag_uid: type.uid,
+  }));
+  const summary = summarizeRound(records, {}, {}, now);
+  assert.deepEqual([summary.strokes, summary.penalties], [3, 3]);
 });

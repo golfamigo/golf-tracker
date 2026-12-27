@@ -12,6 +12,7 @@ def deg(yards: float) -> float:
 def _event(event_id, north_yd, east_yd=0, *, code="1W", category="wood", kind="club"):
     return {
         "id": event_id,
+        "tag_uid": "04AA0001",
         "tag_kind": kind,
         "tag_name": None if kind != "club" else code,
         "club_code": code if kind == "club" else None,

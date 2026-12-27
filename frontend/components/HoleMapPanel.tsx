@@ -624,9 +624,16 @@ export default function HoleMapPanel({
           <span>T 發球台 · G/L/R 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 橘圈 已選取</span>
         )}
         <span>
-          {isOutlineMode
-            ? `${OSM_ATTRIBUTION} · ${PHOTO2_ATTRIBUTION}`
-            : OSM_ATTRIBUTION}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            {OSM_ATTRIBUTION}
+          </a>
+          {/* 自動從 OpenStreetMap 載入的球場（標示含 ODbL）沒有使用 PHOTO2 */}
+          {isOutlineMode && !courseAttribution?.includes("ODbL") && ` · ${PHOTO2_ATTRIBUTION}`}
         </span>
       </div>
     </div>

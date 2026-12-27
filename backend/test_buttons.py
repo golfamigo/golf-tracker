@@ -34,7 +34,7 @@ def _uid(code: str) -> str:
 
 
 def test_button_ids_are_unique_and_cannot_be_physical_nfc_uids():
-    assert len(BUTTON_BINDINGS) == len(CLUB_CATALOG["clubs"]) + 1
+    assert len(BUTTON_BINDINGS) == len(CLUB_CATALOG["clubs"]) + len(CLUB_CATALOG["penalty_types"]) + 1
     assert all(len(uid) == 12 for uid in BUTTON_BINDINGS)
     assert button_binding("04AABBCCDDEE01") is None
 
@@ -71,3 +71,37 @@ def test_explicit_binding_still_wins():
         )
     )
     assert (event["tag_name"], event["club_category"]) == ("自訂", "iron")
+
+
+def _manual(event_id: int, uid: str):
+    event = _row_to_scorecard_input_event(_row(event_id, uid))
+    event["manual_hole"] = None
+    event["is_hole_overridden"] = False
+    return event
+
+
+def _type_uid(name: str) -> str:
+    return next(t["button_uid"] for t in CLUB_CATALOG["penalty_types"] if t["name"] == name)
+
+
+def test_penalty_types_add_their_strokes_without_a_course_map():
+    events = [
+        _manual(1, _uid("1W")),
+        _manual(2, _type_uid("OB +2")),
+        _manual(3, _uid("7I")),
+        _manual(4, _uid("PT")),
+        _manual(5, _uid("PT")),
+        # 推桿之後的下一支球桿換洞
+        _manual(6, _uid("1W")),
+        _manual(7, _type_uid("下水")),
+        _manual(8, _uid("PT")),
+    ]
+    assert events[1]["tag_name"] == "OB +2"
+
+    card = compute_round_scorecard(events, [], {}, {})
+    first, second = card["holes"][0], card["holes"][1]
+    assert (first["strokes"], first["putts"], first["penalty_strokes"]) == (6, 2, 2)
+    assert (second["strokes"], second["putts"], second["penalty_strokes"]) == (3, 1, 1)
+    assert card["summary"]["total"]["strokes"] == 9
+    assert card["course_status"] == "unknown_course"
+    assert card["summary"]["total"]["to_par"] is None

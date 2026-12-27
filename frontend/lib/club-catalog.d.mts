@@ -13,6 +13,12 @@ export declare const CLUB_CATALOG: {
   readonly categories: readonly ClubCategory[];
   readonly category_labels: Record<ClubCategory, string>;
   readonly penalty_button_uid: string;
+  readonly penalty_types: readonly {
+    readonly code: "water" | "ob" | "lost" | "hazard";
+    readonly name: string;
+    readonly button_uid: string;
+    readonly strokes: number;
+  }[];
   readonly clubs: readonly BuiltinClub[];
 };
 
