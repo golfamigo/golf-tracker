@@ -39,7 +39,7 @@ AS $$
     SELECT COALESCE(
         row_owner ~ '^u_[0-9a-f]{32}$'
         AND row_owner = current_setting('app.purge_owner', true)
-        AND current_user = (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = rel),
+        AND current_user = (SELECT pg_get_userbyid(relowner) FROM pg_catalog.pg_class WHERE oid = rel),
         false
     );
 $$;
@@ -50,7 +50,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF is_purging_owner(OLD.owner_id, TG_RELID) THEN
+        IF public.is_purging_owner(OLD.owner_id, TG_RELID) THEN
             RETURN OLD;
         END IF;
     END IF;
@@ -65,7 +65,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF is_purging_owner(OLD.owner_id, TG_RELID) THEN
+        IF public.is_purging_owner(OLD.owner_id, TG_RELID) THEN
             RETURN OLD;
         END IF;
     END IF;
@@ -80,7 +80,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF is_purging_owner((SELECT owner_id FROM raw_events WHERE id = OLD.event_id), TG_RELID) THEN
+        IF public.is_purging_owner((SELECT owner_id FROM public.raw_events WHERE id = OLD.event_id), TG_RELID) THEN
             RETURN OLD;
         END IF;
     END IF;
@@ -95,7 +95,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF is_purging_owner((SELECT owner_id FROM raw_events WHERE id = OLD.event_id), TG_RELID) THEN
+        IF public.is_purging_owner((SELECT owner_id FROM public.raw_events WHERE id = OLD.event_id), TG_RELID) THEN
             RETURN OLD;
         END IF;
     END IF;
@@ -110,7 +110,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF is_purging_owner((SELECT owner_id FROM raw_events WHERE id = OLD.anchor_event_id), TG_RELID) THEN
+        IF public.is_purging_owner((SELECT owner_id FROM public.raw_events WHERE id = OLD.anchor_event_id), TG_RELID) THEN
             RETURN OLD;
         END IF;
     END IF;
@@ -125,7 +125,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF is_purging_owner((SELECT owner_id FROM raw_events WHERE id = OLD.target_event_id), TG_RELID) THEN
+        IF public.is_purging_owner((SELECT owner_id FROM public.raw_events WHERE id = OLD.target_event_id), TG_RELID) THEN
             RETURN OLD;
         END IF;
     END IF;
@@ -138,10 +138,10 @@ CREATE OR REPLACE FUNCTION reject_purged_owner()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM purged_accounts p WHERE p.owner_id = NEW.owner_id) THEN
+    IF EXISTS (SELECT 1 FROM public.purged_accounts p WHERE p.owner_id = NEW.owner_id) THEN
         RAISE EXCEPTION 'account has been deleted' USING ERRCODE = '42501';
     END IF;
     RETURN NEW;
@@ -164,7 +164,7 @@ CREATE OR REPLACE FUNCTION purge_account(p_owner TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
     n_events BIGINT;
@@ -174,27 +174,27 @@ BEGIN
         RAISE EXCEPTION 'only anonymous accounts can be deleted' USING ERRCODE = '22023';
     END IF;
     -- 應用程式連線只能刪自己目前的帳號；資料表擁有者可指定帳號
-    IF session_user <> (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'public.raw_events'::regclass)
+    IF session_user <> (SELECT pg_get_userbyid(relowner) FROM pg_catalog.pg_class WHERE oid = 'public.raw_events'::regclass)
        AND p_owner IS DISTINCT FROM current_setting('app.owner_id', true) THEN
         RAISE EXCEPTION 'a session may only delete its own account' USING ERRCODE = '42501';
     END IF;
 
     -- 等進行中的上傳寫完再刪，刪除完成前擋住新的寫入
-    LOCK TABLE raw_events, tag_bindings IN SHARE ROW EXCLUSIVE MODE;
-    INSERT INTO purged_accounts (owner_id) VALUES (p_owner) ON CONFLICT (owner_id) DO NOTHING;
+    LOCK TABLE public.raw_events, public.tag_bindings IN SHARE ROW EXCLUSIVE MODE;
+    INSERT INTO public.purged_accounts (owner_id) VALUES (p_owner) ON CONFLICT (owner_id) DO NOTHING;
     PERFORM set_config('app.purge_owner', p_owner, true);
 
-    DELETE FROM suggestion_resolutions r USING raw_events e
+    DELETE FROM public.suggestion_resolutions r USING public.raw_events e
         WHERE e.owner_id = p_owner AND (r.target_event_id = e.id OR r.paired_event_id = e.id);
-    DELETE FROM hole_stroke_adjustments a USING raw_events e
+    DELETE FROM public.hole_stroke_adjustments a USING public.raw_events e
         WHERE e.owner_id = p_owner AND a.anchor_event_id = e.id;
-    DELETE FROM event_hole_overrides o USING raw_events e
+    DELETE FROM public.event_hole_overrides o USING public.raw_events e
         WHERE e.owner_id = p_owner AND o.event_id = e.id;
-    DELETE FROM event_adjustments j USING raw_events e
+    DELETE FROM public.event_adjustments j USING public.raw_events e
         WHERE e.owner_id = p_owner AND j.event_id = e.id;
-    DELETE FROM raw_events WHERE owner_id = p_owner;
+    DELETE FROM public.raw_events WHERE owner_id = p_owner;
     GET DIAGNOSTICS n_events = ROW_COUNT;
-    DELETE FROM tag_bindings WHERE owner_id = p_owner;
+    DELETE FROM public.tag_bindings WHERE owner_id = p_owner;
     GET DIAGNOSTICS n_tags = ROW_COUNT;
 
     PERFORM set_config('app.purge_owner', '', true);
@@ -208,9 +208,9 @@ RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $$
-    SELECT EXISTS (SELECT 1 FROM purged_accounts p WHERE p.owner_id = p_owner);
+    SELECT EXISTS (SELECT 1 FROM public.purged_accounts p WHERE p.owner_id = p_owner);
 $$;
 
 REVOKE ALL ON FUNCTION purge_account(TEXT) FROM PUBLIC;

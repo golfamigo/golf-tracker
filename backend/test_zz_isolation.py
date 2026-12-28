@@ -303,3 +303,36 @@ def test_db_account_delete_removes_only_that_account(configured_step5_auth, monk
     with psycopg.connect(app_url, autocommit=True) as conn:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             conn.execute("SELECT purge_account(%s)", ("u_" + "c" * 32,))
+
+
+@pytest.mark.skipif(not _db_tests_enabled(), reason="DATABASE_URL not configured")
+def test_db_temp_tables_cannot_hijack_account_deletion(configured_step5_auth):  # noqa: F811
+    """SECURITY DEFINER 函式不可被呼叫者的同名暫存表騙走。"""
+    _require_db_url()
+    admin_url = os.getenv("ADMIN_DATABASE_URL", "").strip()
+    app_url = os.getenv("DATABASE_URL", "").strip()
+    _reset_all_step5_tables_via_admin()
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        for path in (MIGRATION, PURGE_MIGRATION):
+            conn.execute(path.read_text(encoding="utf-8"))
+    mine = "u_" + "d" * 32
+    insert = (
+        "INSERT INTO public.raw_events (device_id, boot_id, seq, utc_time, tag_uid) "
+        "VALUES (%s, 0, 1, now(), '04AA')"
+    )
+    with psycopg.connect(app_url, autocommit=True) as conn:
+        conn.execute(insert, ("phone-owner",))
+        conn.execute("SELECT set_config('app.owner_id', %s, false)", (mine,))
+        conn.execute(insert, ("phone-mine",))
+        conn.execute("CREATE TEMP TABLE raw_events (id BIGINT, owner_id TEXT)")
+        conn.execute("CREATE TEMP TABLE purged_accounts (owner_id TEXT PRIMARY KEY, purged_at TIMESTAMPTZ DEFAULT now())")
+        conn.execute("INSERT INTO pg_temp.raw_events VALUES (1, %s)", (mine,))
+        deleted = conn.execute("SELECT purge_account(%s)", (mine,)).fetchone()[0]
+        assert deleted == {"events": 1, "tags": 0}
+        assert conn.execute("SELECT is_account_deleted(%s)", (mine,)).fetchone()[0] is True
+        assert conn.execute("SELECT COUNT(*) FROM pg_temp.raw_events").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM pg_temp.purged_accounts").fetchone()[0] == 0
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(insert, ("phone-late",))
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        assert conn.execute("SELECT owner_id, COUNT(*) FROM raw_events GROUP BY 1").fetchall() == [("owner", 1)]
