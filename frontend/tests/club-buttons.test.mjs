@@ -144,6 +144,8 @@ test("不用 NFC 也能按鍵記桿：先存手機、帶當下定位，停止 NF
   });
   await controller.init();
   controller.startManualRecording();
+  // 按鍵記桿中，刷標籤區不再重複顯示定位燈號
+  assert.equal(controller.getState().manualActive, true);
   controller.recordManualTap(uidOf("7I"));
   await controller.waitForPendingSaves();
 
@@ -157,6 +159,8 @@ test("不用 NFC 也能按鍵記桿：先存手機、帶當下定位，停止 NF
   assert.equal(watching, 1);
   controller.stopManualRecording();
   assert.equal(watching, 0);
+  controller.stopManualRecording();
+  assert.equal(controller.getState().manualActive, false);
 });
 
 test("較舊紀錄的撤銷也找得到；整份清單都沒有就回報", async () => {

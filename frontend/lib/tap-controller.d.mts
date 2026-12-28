@@ -34,6 +34,8 @@ export interface TapControllerState {
   syncNotice: string | null;
   banner: FeedbackBanner | null;
   locationNotice: LocationNotice | null;
+  /** 按鍵記桿中；燈號由按鍵區顯示 */
+  manualActive: boolean;
 }
 
 export interface NdefReaderLike {
