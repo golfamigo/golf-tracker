@@ -466,6 +466,10 @@ _INSERT_COURSE_REV_SQL = text(
 )
 
 
+def course_exists_in_tx(conn: Connection, course_id: str) -> bool:
+    return conn.execute(_LATEST_COURSE_REV_SQL, {"course_id": course_id}).first() is not None
+
+
 def import_courses_in_tx(
     conn: Connection,
     courses: list[dict[str, Any]],

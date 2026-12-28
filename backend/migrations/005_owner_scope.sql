@@ -51,4 +51,14 @@ CREATE POLICY owner_scope ON suggestion_resolutions
         AND EXISTS (SELECT 1 FROM raw_events e WHERE e.id = suggestion_resolutions.paired_event_id)
     );
 
+-- 球場圖：匿名帳號只看得到（也只寫得進）OpenStreetMap 的可公開資料；
+-- 其他來源的球場圖只有擁有者看得到。條件須與 osm_courses.is_public_course 一致。
+ALTER TABLE course_revisions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS owner_scope ON course_revisions;
+CREATE POLICY owner_scope ON course_revisions
+    USING (
+        COALESCE(NULLIF(current_setting('app.owner_id', true), ''), 'owner') = 'owner'
+        OR (course_id LIKE 'osm-%' AND source LIKE 'OpenStreetMap（ODbL）%')
+    );
+
 COMMIT;

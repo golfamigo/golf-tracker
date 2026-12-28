@@ -24,6 +24,7 @@ services:
       OSM_OVERPASS_URL: ${OSM_OVERPASS_URL:-}
       OSM_USER_AGENT: ${OSM_USER_AGENT:-}
       OSM_DAILY_LIMIT: ${OSM_DAILY_LIMIT:-500}
+      ANON_OSM_DAILY_LIMIT: ${ANON_OSM_DAILY_LIMIT:-200}
     expose: ["8000"]
     networks:
       database: {}

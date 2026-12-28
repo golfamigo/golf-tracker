@@ -50,8 +50,16 @@ from scorecard_store import (
 )
 from coach import coach_report
 from local_time import TZ_COOKIE_NAME, reset_tz, use_tz
-from owner_scope import OWNER_RE, apply_owner, current_owner, reset_owner, rls_ready, use_owner
-from import_courses import import_courses_in_tx
+from owner_scope import (
+    OWNER_RE,
+    apply_owner,
+    as_owner,
+    current_owner,
+    reset_owner,
+    rls_ready,
+    use_owner,
+)
+from import_courses import course_exists_in_tx, import_courses_in_tx
 from osm_courses import QueryGate, fetch_overpass, locate_course
 from round_analysis import analyze_round, summarize_clubs
 from tags_store import (
@@ -98,6 +106,11 @@ anonymous_daily_limiter = LoginRateLimiter(
 )
 anonymous_write_limiter = LoginRateLimiter(max_attempts=600, window_seconds=3600)
 ANON_EVENT_LIMIT = 20_000
+# 對外查球場圖的額度是全站共用：匿名帳號每人與合計都另設上限，留給擁有者
+anonymous_osm_limiter = LoginRateLimiter(max_attempts=10, window_seconds=86_400)
+anonymous_osm_pool = LoginRateLimiter(
+    max_attempts=int(os.getenv("ANON_OSM_DAILY_LIMIT", "200") or 200), window_seconds=86_400
+)
 # 匿名帳號只靠 cookie 認人：效期取瀏覽器上限（400 天），每次開首頁續期
 ANON_SESSION_TTL_SECONDS = 400 * 86_400
 _rls_confirmed: set[str] = set()
@@ -130,7 +143,7 @@ async def apply_session_owner(request: Request, call_next):
     )
     owner = None if claims is None else claims.get("sub")
     # 登入相關路徑不讀寫資料；匿名裝置要能在這裡改用密碼登入或登出
-    if owner is None or request.url.path.startswith("/api/v1/auth/"):
+    if owner is None or request.scope["path"].startswith("/api/v1/auth/"):
         return await call_next(request)
     if (
         "authorization" in request.headers
@@ -678,10 +691,26 @@ def _locate_course(url: str, lat: float, lon: float) -> dict:
         with read_only(url) as conn:
             return list_course_routes_in_tx(conn)
 
+    owner = current_owner()
+
     def save_courses(courses):
-        with read_write(url) as conn:
+        # 查重要看得到全部球場：免登入帳號不可蓋掉它看不到的同代號版本
+        with as_owner(), read_write(url) as conn:
+            if owner is not None:
+                courses = [c for c in courses if not course_exists_in_tx(conn, c["course_id"])]
             import_courses_in_tx(conn, courses)
             conn.commit()
+
+    def may_query():
+        return not (
+            anonymous_osm_limiter.is_limited(owner) or anonymous_osm_pool.is_limited("all")
+        )
+
+    def fetch(query):
+        if owner is not None:
+            anonymous_osm_limiter.record_failure(owner)
+            anonymous_osm_pool.record_failure("all")
+        return fetch_overpass(query)
 
     return locate_course(
         lat,
@@ -689,7 +718,8 @@ def _locate_course(url: str, lat: float, lon: float) -> dict:
         load_routes=load_routes,
         save_courses=save_courses,
         gate=osm_gate,
-        fetch=fetch_overpass,
+        fetch=fetch,
+        allow_query=None if owner is None else may_query,
     )
 
 

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from contextvars import ContextVar, Token
 import re
 
@@ -17,7 +18,7 @@ _current: ContextVar[str | None] = ContextVar("golf_owner", default=None)
 _RLS_READY_SQL = text(
     """
     SELECT
-        COUNT(*) = 6
+        COUNT(*) = 7
         AND BOOL_AND(
             c.relrowsecurity
             AND (pg_get_userbyid(c.relowner) <> current_user OR c.relforcerowsecurity)
@@ -30,7 +31,8 @@ _RLS_READY_SQL = text(
         to_regclass('public.event_adjustments'),
         to_regclass('public.event_hole_overrides'),
         to_regclass('public.hole_stroke_adjustments'),
-        to_regclass('public.suggestion_resolutions')
+        to_regclass('public.suggestion_resolutions'),
+        to_regclass('public.course_revisions')
     )
     """
 )
@@ -49,6 +51,16 @@ def reset_owner(token: Token[str | None]) -> None:
 
 def current_owner() -> str | None:
     return _current.get()
+
+
+@contextmanager
+def as_owner():
+    """暫時以擁有者身分連線：只用於寫入公開球場圖前的查重。"""
+    token = _current.set(None)
+    try:
+        yield
+    finally:
+        _current.reset(token)
 
 
 def apply_owner(conn: Connection) -> None:

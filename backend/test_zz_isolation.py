@@ -3,13 +3,18 @@
 檔名排在最後：本檔套用 005 之後，未指定帳號的連線仍視為擁有者，其他測試不受影響。
 """
 
+import json
 import os
 from pathlib import Path
 
 import psycopg
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 
+from import_courses import import_courses_in_tx, load_and_validate_course_file
 import main
+from osm_courses import ATTRIBUTION, QueryGate
 from security import COOKIE_NAME, LoginRateLimiter, create_session_token, session_claims
 from test_step2 import (
     ALLOWED_ORIGIN,
@@ -21,6 +26,9 @@ from test_step2 import (
     _sample_phone_event,
 )
 from test_step5 import (
+    DEMO_LOADED,
+    REPO_ROOT,
+    _hole_coords,
     _req,
     _reset_all_step5_tables_via_admin,
     configured_step5_auth,  # noqa: F401  (pytest fixture)
@@ -110,3 +118,109 @@ def test_db_anonymous_users_only_see_their_own_data(configured_step5_auth, monke
     monkeypatch.setenv("ALLOW_ANONYMOUS", "0")
     assert _req("GET", "/api/v1/events", headers=headers(first)).status_code == 401
     assert _req("GET", "/api/v1/events", headers=headers(owner)).status_code == 200
+
+
+def _seed_private_and_public_courses(admin_url: str) -> None:
+    """一座自建（虛構）球場，一座位置錯開的 OpenStreetMap 來源球場。"""
+    [private] = load_and_validate_course_file(REPO_ROOT / "shared" / "demo_course.json")
+    outline = {"hole": 1, "kind": "green", "certain": True, "points": [[0.0, 0.0], [0.0, 0.0001], [0.0001, 0.0]]}
+    private = {**private, "outlines": [outline]}
+    public = json.loads(json.dumps(private))
+    public.update(course_id="osm-1", name="虛構公開球場", source="OpenStreetMap（ODbL），測試", attribution=ATTRIBUTION)
+    for hole in public["holes"]:
+        hole["route"] = [[lat + 1.0, lon] for lat, lon in hole["route"]]
+        for green in hole["greens"]:
+            green["lat"] += 1.0
+    engine = create_engine(make_url(admin_url).set(drivername="postgresql+psycopg"))
+    try:
+        with engine.connect() as conn:
+            import_courses_in_tx(conn, [private, public])
+            conn.commit()
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.skipif(not _db_tests_enabled(), reason="DATABASE_URL not configured")
+def test_db_anonymous_cannot_read_private_courses_or_touch_others_records(configured_step5_auth, monkeypatch):  # noqa: F811
+    _require_db_url()
+    admin_url = os.getenv("ADMIN_DATABASE_URL", "").strip()
+    _reset_all_step5_tables_via_admin()
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        conn.execute(MIGRATION.read_text(encoding="utf-8"))
+    _seed_private_and_public_courses(admin_url)
+    monkeypatch.setenv("ALLOW_ANONYMOUS", "1")
+    monkeypatch.setattr(main, "anonymous_signup_limiter", LoginRateLimiter(max_attempts=5, window_seconds=60))
+    monkeypatch.setattr(main, "fetch_overpass", lambda query: {"elements": []})
+    monkeypatch.setattr(main, "osm_gate", QueryGate(min_interval_s=0))
+
+    def headers(cookie):
+        return {"Origin": ALLOWED_ORIGIN, "Cookie": f"{COOKIE_NAME}={cookie}"}
+
+    def signup():
+        return _req("POST", "/api/v1/auth/anonymous", headers={"Origin": ALLOWED_ORIGIN}).cookies[COOKIE_NAME]
+
+    owner, first, second = _login_cookie(), signup(), signup()
+    private_id = DEMO_LOADED.course_id
+
+    # 球場圖：清單、單張、依位置載入
+    listed = lambda cookie: [c["course_id"] for c in _req("GET", "/api/v1/courses/maps", headers=headers(cookie)).json()["courses"]]
+    assert listed(owner) == [private_id, "osm-1"]
+    assert listed(first) == ["osm-1"]
+    assert _req("GET", f"/api/v1/courses/{private_id}/map", headers=headers(owner)).status_code == 200
+    assert _req("GET", f"/api/v1/courses/{private_id}/map", headers=headers(first)).status_code == 404
+    assert _req("GET", "/api/v1/courses/osm-1/map", headers=headers(first)).status_code == 200
+    tee = _hole_coords(1)[0]
+    here = {"lat": tee[0], "lon": tee[1]}
+    located = _req("POST", "/api/v1/courses/locate", headers=headers(first), json=here).json()
+    assert located == {"status": "not_found", "courses": []}
+    mine = _req("POST", "/api/v1/courses/locate", headers=headers(owner), json=here).json()
+    assert [c["course_id"] for c in mine["courses"]] == [private_id]
+
+    # 在自建球場上打球：匿名帳號的成績卡不帶出自建球場，擁有者照舊
+    def upload(cookie, phone, seqs):
+        events = [
+            _sample_phone_event(seq, utc_time=f"2026-12-21T01:0{seq % 10}:00Z", lat=tee[0], lon=tee[1], tag_uid="04AA0001")
+            for seq in seqs
+        ]
+        response = _req("POST", "/api/v1/events", headers=headers(cookie), json={"device_id": phone, "events": events})
+        assert response.status_code == 200, response.text
+        return [e["id"] for e in _req("GET", "/api/v1/events", headers=headers(cookie)).json()["items"]]
+
+    phones = [f"phone-{n}{n}{n}{n}{n}{n}{n}{n}-2222-4333-8444-555555555555" for n in (4, 5, 6)]
+    owner_ids = upload(owner, phones[0], (1, 2))
+    first_ids = upload(first, phones[1], (3, 4))
+    second_ids = upload(second, phones[2], (5,))
+    round_of = lambda cookie, ids: _req("GET", f"/api/v1/rounds/e{min(ids)}", headers=headers(cookie))
+    assert private_id in round_of(owner, owner_ids).text
+    for response in (round_of(first, first_ids), _req("GET", "/api/v1/rounds", headers=headers(first))):
+        assert response.status_code == 200
+        assert private_id not in response.text
+
+    # 別人的貼紙綁定、洞號指定、桿數調整、建議處理：看不到也改不了
+    tag = "04BB0009"
+    tags = lambda cookie: {t["tag_uid"]: t for t in _req("GET", "/api/v1/tags", headers=headers(cookie)).json()["tags"]}
+    bind = lambda cookie, code: _req("PUT", f"/api/v1/tags/{tag}", headers=headers(cookie), json={"binding_type": "club", "club_code": code})
+    assert bind(first, "7I").status_code == 200
+    assert tag not in tags(owner) and tag not in tags(second)
+    assert _req("POST", f"/api/v1/tags/{tag}/deactivate", headers=headers(second)).status_code == 409
+    assert bind(second, "1W").status_code == 200
+    assert (tags(first)[tag]["club_code"], tags(second)[tag]["club_code"]) == ("7I", "1W")
+
+    target = min(first_ids)
+    before = round_of(first, first_ids).json()
+    attempts = [
+        (f"/api/v1/events/{target}/hole-override", {"action": "set", "hole_number": 2}),
+        (f"/api/v1/rounds/e{target}/holes/1/strokes", {"action": "set", "manual_delta": 1}),
+        (
+            "/api/v1/suggestions/resolve",
+            {"suggestion_type": "club_switch", "target_event_id": target, "paired_event_id": max(first_ids), "action": "reject"},
+        ),
+        (
+            "/api/v1/suggestions/resolve",
+            {"suggestion_type": "club_switch", "target_event_id": min(second_ids), "paired_event_id": target, "action": "reject"},
+        ),
+    ]
+    for path, body in attempts:
+        response = _req("POST", path, headers=headers(second), json=body)
+        assert response.status_code == 404, (path, response.status_code, response.text)
+    assert round_of(first, first_ids).json() == before
