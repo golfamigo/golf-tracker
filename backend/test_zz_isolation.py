@@ -88,13 +88,13 @@ def test_db_anonymous_users_only_see_their_own_data(configured_step5_auth, monke
 
     for cookie, phone in zip((owner, first, second), phones):
         listed = _req("GET", "/api/v1/events", headers=headers(cookie)).json()
-        assert [e["device_id"] for e in listed["events"]] == [phone]
+        assert [e["device_id"] for e in listed["items"]] == [phone]
         assert listed["total"] == 1
         rounds = _req("GET", "/api/v1/rounds", headers=headers(cookie)).json()["rounds"]
         assert [r["event_count"] for r in rounds] == [1]
 
     # 不能動別人的紀錄，也不能佔用或探查別人的鍵值
-    other_id = _req("GET", "/api/v1/events", headers=headers(first)).json()["events"][0]["id"]
+    other_id = _req("GET", "/api/v1/events", headers=headers(first)).json()["items"][0]["id"]
     blocked = _req("POST", f"/api/v1/events/{other_id}/adjustments", headers=headers(second), json={"action": "hide"})
     assert blocked.status_code == 404
     assert _req("GET", f"/api/v1/rounds/e{other_id}", headers=headers(second)).status_code == 404
