@@ -56,7 +56,17 @@ export declare function syncUndoState(options: {
   fetchPage: (options: { limit: number; beforeId: number | null }) => Promise<any>;
   postAdjustment: (options: { eventId: number; payload: { action: string } }) => Promise<any>;
   maxPages?: number;
-}): Promise<{ acks: { key: string; want: "hide" | "show" }[]; needsLogin: boolean }>;
+}): Promise<{
+  acks: { key: string; want: "hide" | "show" }[];
+  needsLogin: boolean;
+  missing?: string[];
+}>;
+export declare const UNDO_RETRY_MS: number;
+export declare function createRetryGate(minMs?: number): {
+  waitMs(nowMs: number): number;
+  failed(nowMs: number): void;
+  reset(): void;
+};
 export declare function applyUndoAcks(
   state: UndoState,
   acks: { key: string; want: "hide" | "show" }[],

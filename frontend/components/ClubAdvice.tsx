@@ -1,0 +1,270 @@
+"use client";
+
+import { useState } from "react";
+import {
+  adviseClub,
+  greenDistances,
+  isOnGreen,
+  MIN_SHOTS_FOR_ADVICE,
+  nearestHole,
+  offCourseMessage,
+  sideTendency,
+  type ClubAdvice as Advice,
+} from "../lib/advice.mjs";
+import {
+  fetchCourseMapDetail,
+  fetchCourseMapsList,
+  type CourseMapDetail,
+  type CourseMapSummary,
+} from "../lib/scorecard-client.mjs";
+import { fetchClubStats, loadClubStats, saveClubStats, type ClubStat } from "../lib/stats-client.mjs";
+
+const COURSE_KEY = "golf-tracker-advice-course-v1";
+
+interface Fix {
+  lat: number;
+  lon: number;
+  accuracy: number;
+}
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function currentFix(): Promise<Fix> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("unsupported"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) =>
+        resolve({
+          lat: position.coords.latitude,
+          lon: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        }),
+      reject,
+      { enableHighAccuracy: true, maximumAge: 5_000, timeout: 10_000 },
+    );
+  });
+}
+
+function describeClub(club: ClubStat): string {
+  const tendency = sideTendency(club);
+  return `${club.club_name}（平常 ${club.median_yards} 碼${tendency ? `，${tendency}` : ""}）`;
+}
+
+function describeAdvice(advice: Advice): string {
+  switch (advice.kind) {
+    case "green":
+      return "已經在果嶺上或果嶺邊，推桿不做建議。";
+    case "no_data":
+      return `紀錄還不夠：同一支球桿至少要有 ${MIN_SHOTS_FOR_ADVICE} 桿有距離的紀錄。`;
+    case "long":
+      return `一桿打不到果嶺，您打最遠的是 ${describeClub(advice.club)}。`;
+    case "short":
+      return `比您最短的 ${describeClub(advice.club)} 近很多，請自己控制力道。`;
+    default:
+      return `建議 ${describeClub(advice.club)}`;
+  }
+}
+
+export default function ClubAdvice() {
+  const [open, setOpen] = useState(false);
+  const [courses, setCourses] = useState<CourseMapSummary[]>([]);
+  const [courseId, setCourseId] = useState("");
+  const [courseMap, setCourseMap] = useState<CourseMapDetail | null>(null);
+  const [clubs, setClubs] = useState<ClubStat[]>([]);
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [holeNumber, setHoleNumber] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const chooseCourse = async (id: string) => {
+    setCourseId(id);
+    setCourseMap(null);
+    setFix(null);
+    setHoleNumber(null);
+    if (!id) return;
+    safeLocalStorage()?.setItem(COURSE_KEY, id);
+    const result = await fetchCourseMapDetail({ courseId: id });
+    if (result.kind === "ok") {
+      setCourseMap(result.courseMap);
+      setMessage(null);
+    } else {
+      setMessage(result.message);
+    }
+  };
+
+  const openPanel = async () => {
+    setOpen(true);
+    setMessage(null);
+    const cached = loadClubStats(safeLocalStorage());
+    if (cached) setClubs(cached);
+    void fetchClubStats().then((result) => {
+      if (result.kind === "ok") {
+        setClubs(result.data.clubs);
+        saveClubStats(safeLocalStorage(), result.data);
+      } else if (!cached) {
+        setMessage(result.message);
+      }
+    });
+    if (courseMap) return;
+    const list = await fetchCourseMapsList();
+    if (list.kind !== "ok") {
+      setMessage(list.message);
+      return;
+    }
+    setCourses(list.data.courses);
+    const saved = safeLocalStorage()?.getItem(COURSE_KEY) ?? "";
+    const initial = list.data.courses.some((c) => c.course_id === saved)
+      ? saved
+      : list.data.courses.length === 1
+        ? list.data.courses[0].course_id
+        : "";
+    if (initial) await chooseCourse(initial);
+  };
+
+  const locate = async () => {
+    if (!courseMap) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const next = await currentFix();
+      const nearestNumber = nearestHole(courseMap.holes, next.lat, next.lon);
+      setFix(next);
+      setHoleNumber(nearestNumber);
+      if (nearestNumber === null) {
+        setMessage(offCourseMessage(courses.length));
+      }
+    } catch {
+      setFix(null);
+      setMessage("拿不到目前位置，請確認定位權限後再試。");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => void openPanel()}
+        className="w-full min-h-[48px] rounded-xl border border-emerald-700 text-emerald-900 text-lg font-bold cursor-pointer"
+      >
+        看球桿建議
+      </button>
+    );
+  }
+
+  const hole = courseMap?.holes.find((h) => h.hole === holeNumber);
+  const distances = fix && hole ? greenDistances(hole, fix.lat, fix.lon) : [];
+  // 左右雙果嶺時以較近的果嶺給建議，兩邊距離都會列出
+  const nearest = [...distances].sort((a, b) => a.yards - b.yards)[0];
+  const advice =
+    fix && courseMap && hole && nearest
+      ? adviseClub({
+          yards: nearest.yards,
+          onGreen: isOnGreen(courseMap.outlines, hole.hole, fix.lat, fix.lon),
+          clubs,
+        })
+      : null;
+
+  return (
+    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 space-y-3">
+      {courses.length > 1 && (
+        <label className="block text-sm font-semibold text-stone-800">
+          球場
+          <select
+            value={courseId}
+            onChange={(event) => void chooseCourse(event.target.value)}
+            className="mt-1 w-full min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-base"
+          >
+            <option value="">請選擇球場</option>
+            {courses.map((c) => (
+              <option key={c.course_id} value={c.course_id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {courseMap && (
+        <p className="text-base font-bold text-stone-950">目前使用的球場：{courseMap.name}</p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => void locate()}
+        disabled={!courseMap || busy}
+        className="w-full min-h-[52px] rounded-xl bg-emerald-800 disabled:opacity-60 text-white text-lg font-bold cursor-pointer"
+      >
+        {busy ? "定位中…" : "用目前位置算"}
+      </button>
+
+      {hole && fix && (
+        <div className="space-y-1.5" role="status">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-label="上一洞"
+              onClick={() => setHoleNumber(Math.max(1, hole.hole - 1))}
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-stone-300 text-lg font-bold cursor-pointer"
+            >
+              ‹
+            </button>
+            <p className="text-center text-base font-bold text-stone-950">
+              第 {hole.hole} 洞・到果嶺中心{" "}
+              {distances
+                .map(
+                  (d) =>
+                    `${d.label === "left" ? "左 " : d.label === "right" ? "右 " : ""}${d.yards} 碼`,
+                )
+                .join("／")}
+            </p>
+            <button
+              type="button"
+              aria-label="下一洞"
+              onClick={() => setHoleNumber(Math.min(courseMap?.hole_count ?? 18, hole.hole + 1))}
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-stone-300 text-lg font-bold cursor-pointer"
+            >
+              ›
+            </button>
+          </div>
+          {advice && (
+            <p className="text-xl font-extrabold text-emerald-950 text-center">
+              {describeAdvice(advice)}
+            </p>
+          )}
+          {advice?.kind === "club" && (advice.longer || advice.shorter) && (
+            <p className="text-sm text-stone-700 text-center">
+              {[advice.longer, advice.shorter]
+                .filter((c): c is ClubStat => c !== null)
+                .map(describeClub)
+                .join("；")}
+            </p>
+          )}
+          <p className="text-xs text-stone-600 text-center">
+            定位誤差約 ±{Math.round(fix.accuracy)} 公尺
+          </p>
+        </div>
+      )}
+
+      {message && <p className="text-sm font-medium text-amber-900">{message}</p>}
+
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="text-base font-semibold text-emerald-800 underline underline-offset-4 cursor-pointer"
+      >
+        收起建議
+      </button>
+    </div>
+  );
+}

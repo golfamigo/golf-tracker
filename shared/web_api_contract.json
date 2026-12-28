@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "transport": "HTTPS",
   "cache_control": "no-store",
   "cookie": {
@@ -2047,6 +2047,331 @@
         "400": "invalid course_id or query parameters",
         "401": "unauthenticated",
         "404": "course map not found",
+        "503": "database unavailable"
+      }
+    },
+    "club_stats": {
+      "method": "GET",
+      "path": "/api/v1/stats/clubs",
+      "auth": "Requires valid web session cookie only; hardware API keys (X-API-Key / Authorization Bearer) return HTTP 401.",
+      "description": "Per-club distances over all rounds. A shot is measured from one located club record to the next located club record on the same hole; putter records, records followed by a penalty and points with accuracy worse than 30 m are excluded. side_yards is the lateral miss against the line to the next route point or the green centre (positive = right). With two greens, the green the ball finished within 40 yards of is the target; otherwise a ball finishing between the lines to both greens counts as 0 and any other is measured against the nearer line; left_count/right_count count misses beyond 10 yards. Sorted by median_yards descending.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clubs",
+          "rounds_used"
+        ],
+        "properties": {
+          "clubs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "club_name",
+                "club_code",
+                "club_category",
+                "shot_count",
+                "median_yards",
+                "min_yards",
+                "max_yards",
+                "side_count",
+                "left_count",
+                "right_count",
+                "median_side_yards"
+              ],
+              "properties": {
+                "club_name": {
+                  "type": "string"
+                },
+                "club_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "club_category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "shot_count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "median_yards": {
+                  "type": "integer"
+                },
+                "min_yards": {
+                  "type": "integer"
+                },
+                "max_yards": {
+                  "type": "integer"
+                },
+                "side_count": {
+                  "type": "integer"
+                },
+                "left_count": {
+                  "type": "integer"
+                },
+                "right_count": {
+                  "type": "integer"
+                },
+                "median_side_yards": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "rounds_used": {
+            "type": "integer"
+          }
+        }
+      },
+      "errors": {
+        "400": "query parameters not allowed",
+        "401": "unauthenticated",
+        "503": "database unavailable"
+      }
+    },
+    "round_analysis": {
+      "method": "GET",
+      "path": "/api/v1/rounds/{round_id}/analysis",
+      "auth": "Requires valid web session cookie only; hardware API keys (X-API-Key / Authorization Bearer) return HTTP 401.",
+      "description": "Post-round analysis derived from the scorecard and the course outlines. fairway is judged on par 4/5 tee shots only when a fairway outline exists; gir is null when it cannot be judged.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "round_id",
+          "holes",
+          "fairway",
+          "gir",
+          "putts",
+          "three_putt_holes",
+          "penalties",
+          "worst_holes",
+          "shots"
+        ],
+        "properties": {
+          "round_id": {
+            "type": "string"
+          },
+          "holes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hole_number",
+                "par",
+                "strokes",
+                "to_par",
+                "putts",
+                "penalties",
+                "fairway",
+                "gir"
+              ],
+              "properties": {
+                "hole_number": {
+                  "type": "integer"
+                },
+                "par": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "strokes": {
+                  "type": "integer"
+                },
+                "to_par": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "putts": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "penalties": {
+                  "type": "integer"
+                },
+                "fairway": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "hit",
+                        "side"
+                      ],
+                      "properties": {
+                        "hit": {
+                          "type": "boolean"
+                        },
+                        "side": {
+                          "enum": [
+                            "left",
+                            "right",
+                            null
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "gir": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "fairway": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hit",
+              "total",
+              "miss_left",
+              "miss_right"
+            ],
+            "properties": {
+              "hit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "miss_left": {
+                "type": "integer"
+              },
+              "miss_right": {
+                "type": "integer"
+              }
+            }
+          },
+          "gir": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hit",
+              "total"
+            ],
+            "properties": {
+              "hit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              }
+            }
+          },
+          "putts": {
+            "type": "integer"
+          },
+          "three_putt_holes": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "penalties": {
+            "type": "integer"
+          },
+          "worst_holes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hole_number",
+                "to_par"
+              ],
+              "properties": {
+                "hole_number": {
+                  "type": "integer"
+                },
+                "to_par": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "shots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "event_id",
+                "hole_number",
+                "club_code",
+                "club_name",
+                "club_category",
+                "yards",
+                "side_yards"
+              ],
+              "properties": {
+                "event_id": {
+                  "type": "integer"
+                },
+                "hole_number": {
+                  "type": "integer"
+                },
+                "club_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "club_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "club_category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "yards": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "side_yards": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid round_id or query parameters",
+        "401": "unauthenticated",
+        "404": "round not found",
         "503": "database unavailable"
       }
     }

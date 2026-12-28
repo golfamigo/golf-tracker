@@ -1046,6 +1046,12 @@ export default function ScorecardWorkspace() {
                 刷標籤
               </Link>
               <Link
+                href="/stats"
+                className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
+              >
+                距離與分析
+              </Link>
+              <Link
                 href="/map"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
