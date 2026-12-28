@@ -20,6 +20,8 @@ import {
 import { EventUploader, fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 import ClubPad from "./ClubPad";
 import { ensureSession, readAccount, rememberAccount, type Account } from "../lib/anonymous-session.mjs";
+import LangToggle from "./LangToggle";
+import { useLang } from "./useLang";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 
@@ -59,6 +61,7 @@ function formatLocalDateTime(utcIso: string): string {
 }
 
 export default function TapRecorder() {
+  const { t } = useLang();
   const controllerRef = useRef<TapController | null>(null);
   const uploaderRef = useRef<EventUploader | null>(null);
   const [state, setState] = useState<TapControllerState>(INITIAL_STATE);
@@ -271,21 +274,21 @@ export default function TapRecorder() {
                 Golf Tracker
               </p>
               <h1 className="text-3xl font-bold tracking-tight mt-0.5">
-                NFC 刷標籤紀錄
+                {t("NFC 刷標籤紀錄")}
               </h1>
             </div>
             <div
               className="bg-emerald-900 border border-emerald-700 rounded-2xl px-4 py-2 text-right shrink-0"
               aria-live="polite"
             >
-              <p className="text-xs text-emerald-200 font-medium">總筆數</p>
+              <p className="text-xs text-emerald-200 font-medium">{t("總筆數")}</p>
               <p className="text-3xl font-extrabold leading-none mt-1">
                 {state.loadError ? (
-                  <span className="text-lg font-bold text-amber-200">暫無法讀取</span>
+                  <span className="text-lg font-bold text-amber-200">{t("暫無法讀取")}</span>
                 ) : (
                   <>
                     {state.totalCount}
-                    <span className="text-base font-semibold ml-1">筆</span>
+                    <span className="text-base font-semibold ml-1">{t("筆")}</span>
                   </>
                 )}
               </p>
@@ -296,12 +299,12 @@ export default function TapRecorder() {
             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               {state.loadError ? (
                 <span className="bg-amber-400 text-stone-950 px-3 py-1 rounded-full">
-                  暫時無法讀取本機紀錄
+                  {t("暫時無法讀取本機紀錄")}
                 </span>
               ) : (
                 <>
                   <span className="bg-emerald-900/90 text-emerald-100 px-3 py-1 rounded-full">
-                    已上傳 {state.uploadedCount} 筆
+                    {t("已上傳 {n} 筆", { n: state.uploadedCount })}
                   </span>
                   <span
                     className={`px-3 py-1 rounded-full ${
@@ -310,11 +313,11 @@ export default function TapRecorder() {
                         : "bg-emerald-900/90 text-emerald-200"
                     }`}
                   >
-                    待上傳 {state.pendingCount} 筆
+                    {t("待上傳 {n} 筆", { n: state.pendingCount })}
                   </span>
                   {state.failedCount > 0 && (
                     <span className="bg-red-500 text-white px-3 py-1 rounded-full">
-                      異常保留 {state.failedCount} 筆
+                      {t("異常保留 {n} 筆", { n: state.failedCount })}
                     </span>
                   )}
                 </>
@@ -326,32 +329,33 @@ export default function TapRecorder() {
                 href="/scorecard"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >
-                成績
+                {t("成績")}
               </Link>
               <Link
                 href="/stats"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >
-                距離與分析
+                {t("距離與分析")}
               </Link>
               <Link
                 href="/map"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >
-                衛星地圖
+                {t("衛星地圖")}
               </Link>
               <Link
                 href="/clubs"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >
-                我的球桿
+                {t("我的球桿")}
               </Link>
               <Link
                 href="/events"
                 className="text-sm font-bold text-emerald-200 underline underline-offset-4 hover:text-white"
               >
-                查看事件清單 →
+                {t("查看事件清單 →")}
               </Link>
+              <LangToggle />
             </div>
           </div>
         </div>
@@ -366,7 +370,7 @@ export default function TapRecorder() {
         />
 
         <section
-          aria-label="感應控制"
+          aria-label={t("感應控制")}
           className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 space-y-4"
         >
           {!isScanning ? (
@@ -376,7 +380,7 @@ export default function TapRecorder() {
               disabled={isStarting}
               className="w-full min-h-[72px] rounded-2xl bg-emerald-700 active:bg-emerald-800 disabled:bg-emerald-600/70 text-white text-2xl font-bold tracking-wide shadow-md transition-colors cursor-pointer"
             >
-              {isStarting ? "正在啟動 NFC…" : "開始刷標籤"}
+              {t(isStarting ? "正在啟動 NFC…" : "開始刷標籤")}
             </button>
           ) : (
             <div className="space-y-3">
@@ -387,10 +391,10 @@ export default function TapRecorder() {
                 />
                 <div className="min-w-0">
                   <p className="text-2xl font-bold text-emerald-950">
-                    感應中・請碰標籤
+                    {t("感應中・請碰標籤")}
                   </p>
                   <p className="text-base text-emerald-900 mt-0.5">
-                    手機背面輕碰 NFC 標籤就會直接存檔
+                    {t("手機背面輕碰 NFC 標籤就會直接存檔")}
                   </p>
                 </div>
               </div>
@@ -400,7 +404,7 @@ export default function TapRecorder() {
                 onClick={handleStop}
                 className="w-full min-h-[52px] rounded-xl bg-stone-200 active:bg-stone-300 text-stone-900 text-lg font-semibold transition-colors cursor-pointer"
               >
-                停止感應
+                {t("停止感應")}
               </button>
             </div>
           )}
@@ -410,7 +414,7 @@ export default function TapRecorder() {
               className="text-lg font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5"
               role="status"
             >
-              正在寫入紀錄，請稍候…
+              {t("正在寫入紀錄，請稍候…")}
             </p>
           )}
 
@@ -424,32 +428,34 @@ export default function TapRecorder() {
                     : "bg-stone-50 border-stone-200 text-stone-800"
               }`}
             >
-              {state.locationNotice.text}
+              {t(state.locationNotice.text)}
             </div>
           )}
         </section>
 
         <section
-          aria-label="登入與上傳狀態"
+          aria-label={t("登入與上傳狀態")}
           className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
               <p className="text-base font-bold text-stone-900">
-                {needsLogin
-                  ? "請重新登入"
-                  : state.syncStatus === "syncing"
-                    ? "自動上傳中…"
-                    : state.syncStatus === "offline"
-                      ? "離線模式（紀錄已存手機）"
-                      : state.authStatus === "authenticated" && account === "anon"
-                        ? "免登入使用中・自動上傳"
-                        : state.authStatus === "authenticated"
-                        ? "已登入・自動補傳啟用"
-                        : "雲端補傳"}
+                {t(
+                  needsLogin
+                    ? "請重新登入"
+                    : state.syncStatus === "syncing"
+                      ? "自動上傳中…"
+                      : state.syncStatus === "offline"
+                        ? "離線模式（紀錄已存手機）"
+                        : state.authStatus === "authenticated" && account === "anon"
+                          ? "免登入使用中・自動上傳"
+                          : state.authStatus === "authenticated"
+                            ? "已登入・自動補傳啟用"
+                            : "雲端補傳",
+                )}
               </p>
               {state.syncNotice && (
-                <p className="text-sm text-stone-700">{state.syncNotice}</p>
+                <p className="text-sm text-stone-700">{t(state.syncNotice)}</p>
               )}
             </div>
 
@@ -460,7 +466,7 @@ export default function TapRecorder() {
                   onClick={handleManualSync}
                   className="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-950 text-sm font-bold cursor-pointer"
                 >
-                  立即補傳
+                  {t("立即補傳")}
                 </button>
               )}
               {state.failedCount > 0 && (
@@ -469,7 +475,7 @@ export default function TapRecorder() {
                   onClick={() => handleRetryFailed()}
                   className="px-3.5 py-2 rounded-xl bg-red-100 text-red-900 text-sm font-bold cursor-pointer"
                 >
-                  重試異常紀錄（{state.failedCount} 筆）
+                  {t("重試異常紀錄（{n} 筆）", { n: state.failedCount })}
                 </button>
               )}
               {state.authStatus === "authenticated" && account !== "anon" ? (
@@ -479,7 +485,7 @@ export default function TapRecorder() {
                   disabled={authBusy}
                   className="px-3.5 py-2 rounded-xl bg-stone-200 text-stone-900 text-sm font-semibold cursor-pointer"
                 >
-                  登出
+                  {t("登出")}
                 </button>
               ) : (
                 !shouldShowLoginForm && (
@@ -488,7 +494,7 @@ export default function TapRecorder() {
                     onClick={() => setShowLoginBox(true)}
                     className="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold cursor-pointer"
                   >
-                    {account === "anon" ? "管理者登入" : "登入上傳"}
+                    {t(account === "anon" ? "管理者登入" : "登入上傳")}
                   </button>
                 )
               )}
@@ -499,7 +505,7 @@ export default function TapRecorder() {
             <form onSubmit={handleLogin} className="space-y-3 pt-2 border-t border-stone-200">
               {needsLogin && (
                 <p className="text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">
-                  請重新登入以自動補傳待上傳紀錄（未登入仍可繼續離線刷標籤）。
+                  {t("請重新登入以自動補傳待上傳紀錄（未登入仍可繼續離線刷標籤）。")}
                 </p>
               )}
               <div className="flex gap-2">
@@ -507,9 +513,9 @@ export default function TapRecorder() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="請輸入網頁登入密碼"
+                  placeholder={t("請輸入網頁登入密碼")}
                   autoComplete="current-password"
-                  aria-label="網頁登入密碼"
+                  aria-label={t("網頁登入密碼")}
                   className="flex-1 min-w-0 rounded-xl border border-stone-300 px-3.5 py-2.5 text-base bg-stone-50"
                 />
                 <button
@@ -517,12 +523,12 @@ export default function TapRecorder() {
                   disabled={authBusy}
                   className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-base font-bold cursor-pointer disabled:opacity-60 shrink-0"
                 >
-                  {authBusy ? "登入中…" : "登入"}
+                  {t(authBusy ? "登入中…" : "登入")}
                 </button>
               </div>
               {authError && (
                 <p className="text-sm font-semibold text-red-700" role="alert">
-                  {authError}
+                  {t(authError)}
                 </p>
               )}
             </form>
@@ -543,36 +549,36 @@ export default function TapRecorder() {
                     : "bg-sky-50 border-sky-500 text-sky-950"
             }`}
           >
-            <p className="text-xl font-bold">{state.banner.title}</p>
+            <p className="text-xl font-bold">{t(state.banner.title)}</p>
             <p className="text-base mt-1 leading-relaxed">
-              {state.banner.detail}
+              {t(state.banner.detail)}
             </p>
           </section>
         )}
 
-        <section aria-label="刷卡紀錄清單" className="space-y-3 pb-8">
+        <section aria-label={t("刷卡紀錄清單")} className="space-y-3 pb-8">
           <div className="flex items-baseline justify-between px-1">
             <h2 className="text-2xl font-bold text-stone-950">
-              刷卡紀錄（最新在最上）
+              {t("刷卡紀錄（最新在最上）")}
             </h2>
             {!state.loadError && (
               <span className="text-lg font-bold text-emerald-900">
-                共 {state.totalCount} 筆
+                {t("共 {n} 筆", { n: state.totalCount })}
               </span>
             )}
           </div>
 
           {!state.isLoaded ? (
             <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
-              正在讀取手機裡的紀錄…
+              {t("正在讀取手機裡的紀錄…")}
             </div>
           ) : state.loadError ? (
             <div className="bg-amber-50 rounded-2xl p-6 border-2 border-amber-400 text-lg text-amber-950 leading-relaxed font-medium">
-              暫時無法讀取手機裡的既有紀錄，請依上方提示處理（例如先關閉其他舊的高爾夫分頁）後重新整理本頁；原本的紀錄不會遺失。
+              {t("暫時無法讀取手機裡的既有紀錄，請依上方提示處理（例如先關閉其他舊的高爾夫分頁）後重新整理本頁；原本的紀錄不會遺失。")}
             </div>
           ) : state.records.length === 0 ? (
             <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700 leading-relaxed">
-              目前還沒有紀錄。按下上方「開始刷標籤」後，將手機背面靠近 NFC 標籤就會出現在這裡。
+              {t("目前還沒有紀錄。按下上方「開始刷標籤」後，將手機背面靠近 NFC 標籤就會出現在這裡。")}
             </div>
           ) : (
             <ol className="space-y-3">
@@ -599,12 +605,12 @@ export default function TapRecorder() {
                         </span>
                         {isUndone(undoState, record) && (
                           <span className="text-sm font-bold bg-stone-300 text-stone-900 px-2.5 py-0.5 rounded-full">
-                            已撤銷
+                            {t("已撤銷")}
                           </span>
                         )}
                         {isLatest && (
                           <span className="text-sm font-bold bg-emerald-700 text-white px-2.5 py-0.5 rounded-full">
-                            最新
+                            {t("最新")}
                           </span>
                         )}
                         <span
@@ -617,10 +623,10 @@ export default function TapRecorder() {
                           }`}
                         >
                           {uploadStatus === "uploaded"
-                            ? "已上傳"
+                            ? t("已上傳")
                             : uploadStatus === "failed"
-                              ? `上傳異常（${uploadState?.error_code ?? ""}，已保留）`
-                              : "待上傳"}
+                              ? t("上傳異常（{code}，已保留）", { code: uploadState?.error_code ?? "" })
+                              : t("待上傳")}
                         </span>
                       </div>
                       <time
@@ -660,27 +666,27 @@ export default function TapRecorder() {
                                       tagInfo.isPenalty ? "text-rose-950" : "text-stone-950"
                                     }`}
                                   >
-                                    {tagInfo.displayName}
+                                    {t(tagInfo.displayName ?? "")}
                                   </p>
                                   {tagInfo.isPenalty && (
                                     <span className="text-xs font-bold bg-rose-200 text-rose-950 px-2 py-0.5 rounded-full">
-                                      罰桿標記
+                                      {t("罰桿標記")}
                                     </span>
                                   )}
                                   {tagInfo.isDisabled && (
                                     <span className="text-xs font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">
-                                      已停用
+                                      {t("已停用")}
                                     </span>
                                   )}
                                 </>
                               ) : (
                                 <>
-                                  <p className="text-xl font-bold text-stone-700">未綁定</p>
+                                  <p className="text-xl font-bold text-stone-700">{t("未綁定")}</p>
                                   <Link
                                     href={`/clubs?tag=${encodeURIComponent(record.tag_uid)}`}
                                     className="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
                                   >
-                                    前往綁定
+                                    {t("前往綁定")}
                                   </Link>
                                 </>
                               )}
@@ -688,8 +694,8 @@ export default function TapRecorder() {
                           </div>
                           <p className="font-mono text-xs text-stone-500 tracking-wider break-all mt-1">
                             {buttonBinding(record.tag_uid)
-                              ? "按鍵記桿"
-                              : `貼紙號碼：${record.tag_uid}`}
+                              ? t("按鍵記桿")
+                              : t("貼紙號碼：{uid}", { uid: record.tag_uid })}
                           </p>
                         </div>
                       );
@@ -698,7 +704,7 @@ export default function TapRecorder() {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                       <div>
                         <p className="text-xs font-semibold text-stone-600">
-                          位置
+                          {t("位置")}
                         </p>
                         {hasLocation ? (
                           <p className="font-mono text-lg font-semibold text-stone-900 mt-0.5">
@@ -706,31 +712,31 @@ export default function TapRecorder() {
                           </p>
                         ) : (
                           <p className="text-xl font-bold text-amber-800 mt-0.5">
-                            無定位
+                            {t("無定位")}
                           </p>
                         )}
                       </div>
 
                       {hasLocation ? (
                         <span className="text-base font-bold bg-emerald-100 text-emerald-950 px-3 py-1 rounded-xl">
-                          誤差 ±{formatAccuracyMeters(record.accuracy_m!)} 公尺
+                          {t("誤差 ±{n} 公尺", { n: formatAccuracyMeters(record.accuracy_m!) })}
                         </span>
                       ) : (
                         <span className="text-sm font-semibold bg-amber-100 text-amber-950 px-3 py-1 rounded-xl">
-                          {describeLocationStatus(record.location_status)}
+                          {t(describeLocationStatus(record.location_status))}
                         </span>
                       )}
                     </div>
 
                     {uploadStatus === "failed" && (
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-red-800 bg-red-50 rounded-xl px-3 py-2 border border-red-200">
-                        <span>{uploadState?.error_message || "此筆上傳異常，已保留於本機"}</span>
+                        <span>{t(uploadState?.error_message || "此筆上傳異常，已保留於本機")}</span>
                         <button
                           type="button"
                           onClick={() => handleRetryFailed([record.seq])}
                           className="px-3 py-1 rounded-lg bg-red-700 text-white text-xs font-bold cursor-pointer shrink-0"
                         >
-                          重試此筆
+                          {t("重試此筆")}
                         </button>
                       </div>
                     )}

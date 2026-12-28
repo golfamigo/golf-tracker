@@ -7,10 +7,11 @@ export const CARD_HEIGHT: number;
 export interface ShareModel {
   title: string;
   date: string;
+  dateLine: string;
   strokes: string;
   toPar: string;
   holesPlayed: number;
-  holes: { number: number; par: number | null; strokes: number | null }[];
+  holes: { number: number; label: string; par: number | null; strokes: number | null }[];
   facts: string[];
   paths: [number, number][][];
 }
@@ -20,5 +21,9 @@ export function fitPaths(
   paths: [number, number][][],
   box: { x: number; y: number; width: number; height: number },
 ): [number, number][][];
-export function buildShareModel(scorecard: RoundScorecard, analysis: RoundAnalysis | null): ShareModel;
+export function buildShareModel(
+  scorecard: RoundScorecard,
+  analysis: RoundAnalysis | null,
+  t?: (source: string, values?: Record<string, string | number>) => string,
+): ShareModel;
 export function drawShareCard(ctx: CanvasRenderingContext2D, model: ShareModel): void;

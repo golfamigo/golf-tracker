@@ -31,6 +31,8 @@ import {
   unitLabel,
   type DistanceUnit,
 } from "../lib/units.mjs";
+import { useLang } from "./useLang";
+import { translate } from "../lib/i18n.mjs";
 
 const REPLAY_STEP_MS = 900;
 
@@ -42,32 +44,39 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
-function formatSide(yards: number | null, unit: DistanceUnit): string {
+type Translate = ReturnType<typeof useLang>["t"];
+
+function formatSide(t: Translate, yards: number | null, unit: DistanceUnit): string {
   if (yards === null || yards === 0) return "";
-  return `${yards > 0 ? "偏右" : "偏左"} ${formatDistance(Math.abs(yards), unit)}`;
+  return t(yards > 0 ? "偏右 {distance}" : "偏左 {distance}", {
+    distance: t(formatDistance(Math.abs(yards), unit)),
+  });
 }
 
 function ClubDistances({ clubs, unit }: { clubs: ClubStat[]; unit: DistanceUnit }) {
+  const { t } = useLang();
   if (clubs.length === 0) {
-    return <p className="text-sm text-stone-600">還沒有可以算距離的紀錄。</p>;
+    return <p className="text-sm text-stone-600">{t("還沒有可以算距離的紀錄。")}</p>;
   }
   return (
     <ul className="divide-y divide-stone-200">
       {clubs.map((club) => (
         <li key={club.club_name} className="py-2.5 flex items-baseline justify-between gap-3">
           <div>
-            <p className="text-lg font-bold text-stone-950">{club.club_name}</p>
+            <p className="text-lg font-bold text-stone-950">{t(club.club_name)}</p>
             <p className="text-xs text-stone-600">
-              {club.shot_count} 桿・{convertYards(club.min_yards, unit)}–
-              {formatDistance(club.max_yards, unit)}
+              {t("{n} 桿・{range}", {
+                n: club.shot_count,
+                range: `${convertYards(club.min_yards, unit)}–${t(formatDistance(club.max_yards, unit))}`,
+              })}
               {club.side_count > 0 &&
-                `・偏左 ${club.left_count} 次、偏右 ${club.right_count} 次`}
-              {sideTendency(club) ? `（${sideTendency(club)}）` : ""}
+                `・${t("偏左 {left} 次、偏右 {right} 次", { left: club.left_count, right: club.right_count })}`}
+              {sideTendency(club) ? `（${t(sideTendency(club)!)}）` : ""}
             </p>
           </div>
           <p className="text-2xl font-extrabold text-emerald-900 shrink-0">
             {convertYards(club.median_yards, unit)}
-            <span className="text-sm font-semibold ml-1">{unitLabel(unit)}</span>
+            <span className="text-sm font-semibold ml-1">{t(unitLabel(unit))}</span>
           </p>
         </li>
       ))}
@@ -93,38 +102,40 @@ const PENALTY_LABELS = [
 ] as const;
 
 function AnalysisSummary({ analysis }: { analysis: RoundAnalysis }) {
+  const { t, lang } = useLang();
+  const comma = lang === "zh" ? "、" : ", ";
   const { fairway, gir } = analysis;
   const penaltyParts = PENALTY_LABELS.filter(([type]) => analysis.penalty_types[type] > 0).map(
-    ([type, label]) => `${label} ${analysis.penalty_types[type]} 次`,
+    ([type, label]) => t("{name} {n} 次", { name: t(label), n: analysis.penalty_types[type] }),
   );
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <Fact
-          label="開球上球道"
-          value={fairway.total ? `${fairway.hit}/${fairway.total}` : "無法判定"}
+          label={t("開球上球道")}
+          value={fairway.total ? `${fairway.hit}/${fairway.total}` : t("無法判定")}
         />
-        <Fact label="標準桿上果嶺" value={gir.total ? `${gir.hit}/${gir.total}` : "無法判定"} />
-        <Fact label="推桿" value={`${analysis.putts}`} />
-        <Fact label="罰桿" value={`${analysis.penalties}`} />
+        <Fact label={t("標準桿上果嶺")} value={gir.total ? `${gir.hit}/${gir.total}` : t("無法判定")} />
+        <Fact label={t("推桿")} value={`${analysis.putts}`} />
+        <Fact label={t("罰桿")} value={`${analysis.penalties}`} />
       </div>
       {(fairway.miss_left > 0 || fairway.miss_right > 0) && (
         <p className="text-sm text-stone-800">
-          沒上球道時：偏左 {fairway.miss_left} 次、偏右 {fairway.miss_right} 次。
+          {t("沒上球道時：偏左 {left} 次、偏右 {right} 次。", { left: fairway.miss_left, right: fairway.miss_right })}
         </p>
       )}
       {penaltyParts.length > 0 && (
-        <p className="text-sm text-stone-800">罰桿原因：{penaltyParts.join("、")}。</p>
+        <p className="text-sm text-stone-800">{t("罰桿原因：{list}。", { list: penaltyParts.join(comma) })}</p>
       )}
       {analysis.three_putt_holes.length > 0 && (
         <p className="text-sm text-stone-800">
-          三推以上：第 {analysis.three_putt_holes.join("、")} 洞。
+          {t("三推以上：第 {holes} 洞。", { holes: analysis.three_putt_holes.join(comma) })}
         </p>
       )}
       {analysis.worst_holes.length > 0 && (
         <p className="text-sm text-stone-800">
-          掉最多桿：
-          {analysis.worst_holes.map((h) => `第 ${h.hole_number} 洞（+${h.to_par}）`).join("、")}。
+          {t("掉最多桿：")}
+          {analysis.worst_holes.map((h) => t("第 {n} 洞（+{over}）", { n: h.hole_number, over: h.to_par })).join(comma)}
         </p>
       )}
     </div>
@@ -142,6 +153,7 @@ function ShotReplay({
   analysis: RoundAnalysis | null;
   unit: DistanceUnit;
 }) {
+  const { t } = useLang();
   const playable = useMemo(
     () => scorecard.holes.filter((h) => h.event_ids.length > 0),
     [scorecard],
@@ -173,7 +185,7 @@ function ShotReplay({
   }, [playing, revealed]);
 
   if (!hole) {
-    return <p className="text-sm text-stone-600">這場沒有可以回放的紀錄。</p>;
+    return <p className="text-sm text-stone-600">{t("這場沒有可以回放的紀錄。")}</p>;
   }
 
   const shotById = new Map(analysis?.shots.map((s) => [s.event_id, s]) ?? []);
@@ -206,7 +218,7 @@ function ShotReplay({
         disabled={located < 2 || playing}
         className="w-full min-h-[48px] rounded-xl bg-emerald-700 disabled:opacity-50 text-white text-lg font-bold cursor-pointer"
       >
-        {playing ? "回放中…" : "播放這一洞"}
+        {t(playing ? "回放中…" : "播放這一洞")}
       </button>
       <HoleMapPanel
         hole={hole}
@@ -221,8 +233,8 @@ function ShotReplay({
           const shot = shotById.get(event.id);
           return (
             <li key={event.id}>
-              第 {index + 1} 筆・{event.tag_name ?? "未綁定貼紙"}
-              {shot ? `・${formatDistance(shot.yards, unit)} ${formatSide(shot.side_yards, unit)}` : ""}
+              {t("第 {n} 筆・{name}", { n: index + 1, name: t(event.tag_name ?? "未綁定貼紙") })}
+              {shot ? `・${t(formatDistance(shot.yards, unit))} ${formatSide(t, shot.side_yards, unit)}` : ""}
             </li>
           );
         })}
@@ -238,14 +250,15 @@ function ShareCard({
   scorecard: RoundScorecard;
   analysis: RoundAnalysis | null;
 }) {
+  const { t, lang } = useLang();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
-    if (context) drawShareCard(context, buildShareModel(scorecard, analysis));
+    if (context) drawShareCard(context, buildShareModel(scorecard, analysis, (s, v) => translate(lang, s, v)));
     setMessage(null);
-  }, [scorecard, analysis]);
+  }, [scorecard, analysis, lang]);
 
   const share = () => {
     canvasRef.current?.toBlob(async (blob) => {
@@ -278,7 +291,7 @@ function ShareCard({
         ref={canvasRef}
         width={CARD_WIDTH}
         height={CARD_HEIGHT}
-        aria-label="成績分享卡預覽"
+        aria-label={t("成績分享卡預覽")}
         className="w-full h-auto rounded-2xl"
       />
       <button
@@ -286,9 +299,9 @@ function ShareCard({
         onClick={share}
         className="w-full min-h-[52px] rounded-xl bg-emerald-700 text-white text-lg font-bold cursor-pointer"
       >
-        分享這張圖
+        {t("分享這張圖")}
       </button>
-      {message && <p className="text-sm text-stone-700">{message}</p>}
+      {message && <p className="text-sm text-stone-700">{t(message)}</p>}
     </div>
   );
 }
@@ -303,6 +316,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function StatsWorkspace() {
+  const { t } = useLang();
   const [clubs, setClubs] = useState<ClubStat[] | null>(null);
   const [rounds, setRounds] = useState<RoundSummary[]>([]);
   const [coach, setCoach] = useState<CoachReport | null>(null);
@@ -370,13 +384,13 @@ export default function StatsWorkspace() {
     <main className="min-h-screen bg-stone-100 pb-10">
       <header className="bg-emerald-950 text-white px-4 py-4">
         <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">球桿距離與分析</h1>
-          <nav aria-label="主要導覽" className="flex gap-4 text-sm font-bold text-emerald-200">
+          <h1 className="text-2xl font-bold">{t("球桿距離與分析")}</h1>
+          <nav aria-label={t("主要導覽")} className="flex gap-4 text-sm font-bold text-emerald-200">
             <Link href="/" className="underline underline-offset-4">
-              記桿
+              {t("記桿")}
             </Link>
             <Link href="/scorecard" className="underline underline-offset-4">
-              成績
+              {t("成績")}
             </Link>
           </nav>
         </div>
@@ -385,25 +399,25 @@ export default function StatsWorkspace() {
       <div className="max-w-lg mx-auto px-4 py-5 space-y-5">
         {message && (
           <p className="rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-950">
-            {message}
+            {t(message)}
           </p>
         )}
 
-        <Card title="最掉桿的三件事">
-          {coach ? <LeakList report={coach} /> : <p className="text-sm text-stone-600">{coachError ?? "讀取中…"}</p>}
+        <Card title={t("最掉桿的三件事")}>
+          {coach ? <LeakList report={coach} /> : <p className="text-sm text-stone-600">{t(coachError ?? "讀取中…")}</p>}
         </Card>
 
-        <Card title="進步了沒">
-          {coach ? <Progress report={coach} /> : <p className="text-sm text-stone-600">{coachError ?? "讀取中…"}</p>}
+        <Card title={t("進步了沒")}>
+          {coach ? <Progress report={coach} /> : <p className="text-sm text-stone-600">{t(coachError ?? "讀取中…")}</p>}
         </Card>
 
-        <Card title="各球桿距離">
+        <Card title={t("各球桿距離")}>
           <UnitToggle unit={unit} onChange={setUnitState} />
           <p className="text-sm text-stone-600">
-            大字是中間值。用這支桿的位置到下一桿位置來算，推桿不算。
+            {t("大字是中間值。用這支桿的位置到下一桿位置來算，推桿不算。")}
           </p>
           {clubs === null ? (
-            <p className="text-sm text-stone-600">{clubsError ?? "讀取中…"}</p>
+            <p className="text-sm text-stone-600">{t(clubsError ?? "讀取中…")}</p>
           ) : (
             <ClubDistances clubs={clubs} unit={unit} />
           )}
@@ -411,7 +425,7 @@ export default function StatsWorkspace() {
 
         {rounds.length > 0 && (
           <label className="block text-base font-bold text-stone-900">
-            看哪一場
+            {t("看哪一場")}
             <select
               value={roundId}
               onChange={(event) => void openRound(event.target.value)}
@@ -419,8 +433,8 @@ export default function StatsWorkspace() {
             >
               {rounds.map((round) => (
                 <option key={round.round_id} value={round.round_id}>
-                  {round.local_date} {round.course_name ?? "未辨識球場"}
-                  {round.total_strokes === null ? "" : `・${round.total_strokes} 桿`}
+                  {round.local_date} {round.course_name ?? t("未辨識球場")}
+                  {round.total_strokes === null ? "" : t("・{n} 桿", { n: round.total_strokes })}
                 </option>
               ))}
             </select>
@@ -428,13 +442,13 @@ export default function StatsWorkspace() {
         )}
 
         {analysis && (
-          <Card title="賽後分析">
+          <Card title={t("賽後分析")}>
             <AnalysisSummary analysis={analysis} />
           </Card>
         )}
         {scorecard && (
           <>
-            <Card title="擊球回放">
+            <Card title={t("擊球回放")}>
               <ShotReplay
                 key={scorecard.round_id}
                 scorecard={scorecard}
@@ -443,7 +457,7 @@ export default function StatsWorkspace() {
                 unit={unit}
               />
             </Card>
-            <Card title="分享卡">
+            <Card title={t("分享卡")}>
               <ShareCard scorecard={scorecard} analysis={analysis} />
             </Card>
           </>

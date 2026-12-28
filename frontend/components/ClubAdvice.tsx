@@ -21,6 +21,7 @@ import {
 import { fetchClubStats, loadClubStats, saveClubStats, type ClubStat } from "../lib/stats-client.mjs";
 import { formatDistance, getUnit, type DistanceUnit } from "../lib/units.mjs";
 import UnitToggle from "./UnitToggle";
+import { useLang } from "./useLang";
 
 const COURSE_KEY = "golf-tracker-advice-course-v1";
 
@@ -57,27 +58,33 @@ function currentFix(): Promise<Fix> {
   });
 }
 
-function describeClub(club: ClubStat, unit: DistanceUnit): string {
+type Translate = ReturnType<typeof useLang>["t"];
+
+function describeClub(t: Translate, club: ClubStat, unit: DistanceUnit): string {
   const tendency = sideTendency(club);
-  return `${club.club_name}（平常 ${formatDistance(club.median_yards, unit)}${tendency ? `，${tendency}` : ""}）`;
+  const values = { name: t(club.club_name), distance: t(formatDistance(club.median_yards, unit)) };
+  return tendency
+    ? t("{name}（平常 {distance}，{side}）", { ...values, side: t(tendency) })
+    : t("{name}（平常 {distance}）", values);
 }
 
-function describeAdvice(advice: Advice, unit: DistanceUnit): string {
+function describeAdvice(t: Translate, advice: Advice, unit: DistanceUnit): string {
   switch (advice.kind) {
     case "green":
-      return "已經在果嶺上或果嶺邊，推桿不做建議。";
+      return t("已經在果嶺上或果嶺邊，推桿不做建議。");
     case "no_data":
-      return `紀錄還不夠：同一支球桿至少要有 ${MIN_SHOTS_FOR_ADVICE} 桿有距離的紀錄。`;
+      return t("紀錄還不夠：同一支球桿至少要有 {n} 桿有距離的紀錄。", { n: MIN_SHOTS_FOR_ADVICE });
     case "long":
-      return `一桿打不到果嶺，您打最遠的是 ${describeClub(advice.club, unit)}。`;
+      return t("一桿打不到果嶺，您打最遠的是 {club}。", { club: describeClub(t, advice.club, unit) });
     case "short":
-      return `比您最短的 ${describeClub(advice.club, unit)} 近很多，請自己控制力道。`;
+      return t("比您最短的 {club} 近很多，請自己控制力道。", { club: describeClub(t, advice.club, unit) });
     default:
-      return `建議 ${describeClub(advice.club, unit)}`;
+      return t("建議 {club}", { club: describeClub(t, advice.club, unit) });
   }
 }
 
 export default function ClubAdvice() {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [courses, setCourses] = useState<Pick<CourseMapSummary, "course_id" | "name">[]>([]);
   const locatorRef = useRef<ReturnType<typeof createCourseLocator> | null>(null);
@@ -187,7 +194,7 @@ export default function ClubAdvice() {
         onClick={() => void openPanel()}
         className="w-full min-h-[48px] rounded-xl border border-emerald-700 text-emerald-900 text-lg font-bold cursor-pointer"
       >
-        看球桿建議
+        {t("看球桿建議")}
       </button>
     );
   }
@@ -209,13 +216,13 @@ export default function ClubAdvice() {
     <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 space-y-3">
       {courses.length > 1 && (
         <label className="block text-sm font-semibold text-stone-800">
-          球場
+          {t("球場")}
           <select
             value={courseId}
             onChange={(event) => void chooseCourse(event.target.value)}
             className="mt-1 w-full min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-base"
           >
-            <option value="">請選擇球場</option>
+            <option value="">{t("請選擇球場")}</option>
             {courses.map((c) => (
               <option key={c.course_id} value={c.course_id}>
                 {c.name}
@@ -227,7 +234,7 @@ export default function ClubAdvice() {
 
       {courseMap && (
         <p className="text-base font-bold text-stone-950">
-          {noCourseHere ? "目前位置附近沒有球場圖" : `目前使用的球場：${courseMap.name}`}
+          {noCourseHere ? t("目前位置附近沒有球場圖") : t("目前使用的球場：{name}", { name: courseMap.name })}
         </p>
       )}
 
@@ -237,7 +244,7 @@ export default function ClubAdvice() {
         disabled={busy}
         className="w-full min-h-[52px] rounded-xl bg-emerald-800 disabled:opacity-60 text-white text-lg font-bold cursor-pointer"
       >
-        {busy ? "定位中…" : "用目前位置算"}
+        {t(busy ? "定位中…" : "用目前位置算")}
       </button>
 
       {hole && fix && (
@@ -245,24 +252,24 @@ export default function ClubAdvice() {
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              aria-label="上一洞"
+              aria-label={t("上一洞")}
               onClick={() => setHoleNumber(Math.max(1, hole.hole - 1))}
               className="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-stone-300 text-lg font-bold cursor-pointer"
             >
               ‹
             </button>
             <p className="text-center text-base font-bold text-stone-950">
-              第 {hole.hole} 洞・到果嶺中心{" "}
+              {t("第 {n} 洞・到果嶺中心", { n: hole.hole })}{" "}
               {distances
                 .map(
                   (d) =>
-                    `${d.label === "left" ? "左 " : d.label === "right" ? "右 " : ""}${formatDistance(d.yards, unit)}`,
+                    `${d.label === "left" ? `${t("左")} ` : d.label === "right" ? `${t("右")} ` : ""}${t(formatDistance(d.yards, unit))}`,
                 )
                 .join("／")}
             </p>
             <button
               type="button"
-              aria-label="下一洞"
+              aria-label={t("下一洞")}
               onClick={() => setHoleNumber(Math.min(courseMap?.hole_count ?? 18, hole.hole + 1))}
               className="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-stone-300 text-lg font-bold cursor-pointer"
             >
@@ -271,28 +278,28 @@ export default function ClubAdvice() {
           </div>
           {advice && (
             <p className="text-xl font-extrabold text-emerald-950 text-center">
-              {describeAdvice(advice, unit)}
+              {describeAdvice(t, advice, unit)}
             </p>
           )}
           {advice?.kind === "club" && (advice.longer || advice.shorter) && (
             <p className="text-sm text-stone-700 text-center">
               {[advice.longer, advice.shorter]
                 .filter((c): c is ClubStat => c !== null)
-                .map((c) => describeClub(c, unit))
+                .map((c) => describeClub(t, c, unit))
                 .join("；")}
             </p>
           )}
           <p className="text-xs text-stone-600 text-center">
-            定位誤差約 ±{Math.round(fix.accuracy)} 公尺
+            {t("定位誤差約 ±{n} 公尺", { n: Math.round(fix.accuracy) })}
           </p>
         </div>
       )}
 
-      {message && <p className="text-sm font-medium text-amber-900">{message}</p>}
+      {message && <p className="text-sm font-medium text-amber-900">{t(message)}</p>}
       <UnitToggle unit={unit} onChange={setUnitState} />
       {courseMap && !noCourseHere && (
         <p className="text-xs text-stone-600">
-          球場圖：
+          {t("球場圖：")}
           <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
@@ -309,7 +316,7 @@ export default function ClubAdvice() {
         onClick={() => setOpen(false)}
         className="text-base font-semibold text-emerald-800 underline underline-offset-4 cursor-pointer"
       >
-        收起建議
+        {t("收起建議")}
       </button>
     </div>
   );
