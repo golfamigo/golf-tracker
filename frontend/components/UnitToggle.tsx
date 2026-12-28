@@ -20,7 +20,7 @@ export default function UnitToggle({
             setUnit(value);
             onChange(value);
           }}
-          className={`min-h-[40px] px-3 rounded-lg border text-sm font-bold cursor-pointer ${
+          className={`min-h-[44px] min-w-[52px] px-3 rounded-lg border text-sm font-bold cursor-pointer ${
             unit === value
               ? "bg-emerald-800 border-emerald-800 text-white"
               : "bg-white border-stone-300 text-stone-700"

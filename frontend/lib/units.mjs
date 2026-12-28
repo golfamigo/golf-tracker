@@ -42,6 +42,7 @@ export function unitLabel(unit) {
   return unit === "m" ? "公尺" : "碼";
 }
 
-export function formatDistance(yards, unit = getUnit()) {
+/** 單位一律由呼叫端傳入：繪製時讀瀏覽器設定會讓伺服器與瀏覽器畫出不同文字。 */
+export function formatDistance(yards, unit) {
   return `${convertYards(yards, unit)} ${unitLabel(unit)}`;
 }

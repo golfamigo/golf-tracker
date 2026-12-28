@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { adviseClub, greenDistances, isOnGreen, nearestHole, offCourseMessage, sideTendency } from "../lib/advice.mjs";
 import { createCourseLocator } from "../lib/course-locator.mjs";
@@ -191,4 +192,32 @@ test("distance unit follows the saved choice, otherwise the phone language", () 
   assert.equal(getUnit({ getItem: () => "yd" }, "de-DE"), "yd");
   assert.equal(formatDistance(150, "m"), "137 公尺");
   assert.equal(formatDistance(150, "yd"), "150 碼");
+});
+
+test("distance text never reads the browser; screens pass the unit in", () => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  let reads = 0;
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: () => ((reads += 1), "m") },
+  });
+  try {
+    // 伺服器與瀏覽器首次繪製必須得到同樣文字
+    assert.equal(formatDistance(150, "yd"), "150 碼");
+    assert.equal(formatDistance(150), "150 碼");
+    assert.equal(reads, 0);
+  } finally {
+    if (before) Object.defineProperty(globalThis, "localStorage", before);
+    else delete globalThis.localStorage;
+  }
+  for (const name of ["MapWorkspace", "MapCanvas", "ClubAdvice", "StatsWorkspace"]) {
+    const source = readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8");
+    for (const [call] of source.matchAll(/formatDistance\((?:[^()]|\([^()]*\))*\)/g)) {
+      assert.match(call, /,\s*(unit|distanceUnitRef\.current)\)$/, `${name}: ${call}`);
+    }
+    if (name.startsWith("Map")) {
+      const visible = source.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
+      assert.doesNotMatch(visible, /碼數/, name);
+    }
+  }
 });

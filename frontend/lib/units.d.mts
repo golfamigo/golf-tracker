@@ -6,4 +6,4 @@ export function getUnit(storage?: Storage | null, language?: string): DistanceUn
 export function setUnit(unit: DistanceUnit, storage?: Storage | null): void;
 export function convertYards(yards: number, unit: DistanceUnit): number;
 export function unitLabel(unit: DistanceUnit): "公尺" | "碼";
-export function formatDistance(yards: number, unit?: DistanceUnit): string;
+export function formatDistance(yards: number, unit: DistanceUnit): string;

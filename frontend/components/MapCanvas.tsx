@@ -10,7 +10,7 @@ import {
   type MapEventItem,
   type PreviewCoordsMap,
 } from "../lib/map-geometry.mjs";
-import { formatDistance } from "../lib/units.mjs";
+import { formatDistance, type DistanceUnit } from "../lib/units.mjs";
 import {
   buildRasterMapStyle,
   ROUTE_CASING_LAYER_ID,
@@ -27,6 +27,7 @@ export interface FocusRequest {
 export type TileLoadState = "loading" | "ok" | "slow" | "error";
 
 interface MapCanvasProps {
+  distanceUnit: DistanceUnit;
   tileSource: MapTileSource;
   tileReloadNonce: number;
   dayKey: string;
@@ -176,7 +177,7 @@ function createShotMarkerElement(
   return { wrapper, button: btn };
 }
 
-function createDistanceLabelElement(yards: number): HTMLDivElement {
+function createDistanceLabelElement(yards: number, unit: DistanceUnit): HTMLDivElement {
   const el = document.createElement("div");
   el.dataset.distanceLabel = "true";
   el.style.pointerEvents = "none";
@@ -191,11 +192,12 @@ function createDistanceLabelElement(yards: number): HTMLDivElement {
   el.style.lineHeight = "1.35";
   el.style.whiteSpace = "nowrap";
   el.style.boxShadow = "0 1px 4px rgba(0,0,0,0.4)";
-  el.textContent = formatDistance(yards);
+  el.textContent = formatDistance(yards, unit);
   return el;
 }
 
 export default function MapCanvas({
+  distanceUnit,
   tileSource,
   tileReloadNonce,
   dayKey,
@@ -227,6 +229,8 @@ export default function MapCanvas({
   previewCoordsRef.current = previewCoordsById;
   const tileSourceRef = useRef<MapTileSource>(tileSource);
   tileSourceRef.current = tileSource;
+  const distanceUnitRef = useRef<DistanceUnit>(distanceUnit);
+  distanceUnitRef.current = distanceUnit;
 
   const callbacksRef = useRef({
     onSelectEvent,
@@ -306,7 +310,7 @@ export default function MapCanvas({
       if (typeof seg.mid_lon !== "number" || typeof seg.mid_lat !== "number") {
         continue;
       }
-      const el = createDistanceLabelElement(seg.distance_yards);
+      const el = createDistanceLabelElement(seg.distance_yards, distanceUnitRef.current);
       const marker = new maplibregl.Marker({
         element: el,
         anchor: "center",
@@ -595,7 +599,7 @@ export default function MapCanvas({
 
       shotMarkersRef.current.set(ev.id, marker);
     });
-  }, [visibleEvents, selectedEventId, previewCoordsById, tileSource]);
+  }, [visibleEvents, selectedEventId, previewCoordsById, tileSource, distanceUnit]);
 
   // 切換日期時自動縮放涵蓋當日所有可見點位（重載圖資時不重設縮放）
   useEffect(() => {
