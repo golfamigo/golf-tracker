@@ -71,13 +71,47 @@ def test_leaks_are_ranked_and_scaled_to_18_holes():
         _event(9, 400, "PT", "putter"),
     ]
 
-    report = coach_report([_card("r-1", [hole])])
+    # 同一洞打六次湊成一場（洞數要夠才會下結論）
+    holes = [[{**e, "id": e["id"] + 10 * n} for e in hole] for n in range(6)]
+    report = coach_report([_card("r-1", holes)])
 
-    assert (report["rounds_used"], report["holes_used"]) == (1, 1)
+    assert (report["rounds_used"], report["holes_used"]) == (1, 6)
     assert [leak["code"] for leak in report["leaks"]] == ["short_game", "tee_penalty", "three_putt"]
-    assert report["leaks"][0] == {"code": "short_game", "strokes_per_18": 36.0, "count": 1}
-    assert report["trend"][0]["strokes"] == 9
+    assert report["leaks"][0] == {"code": "short_game", "strokes_per_18": 36.0, "count": 6}
+    assert report["trend"][0]["strokes"] == 54
 
 
 def test_no_rounds_gives_an_empty_report():
-    assert coach_report([]) == {"rounds_used": 0, "holes_used": 0, "leaks": [], "trend": []}
+    assert coach_report([]) == {
+        "rounds_used": 0,
+        "holes_used": 0,
+        "rounds_played": 0,
+        "min_holes": 6,
+        "leaks": [],
+        "trend": [],
+    }
+
+
+def _putts_hole(first_id, putts=3):
+    return [_event(first_id, 0)] + [_event(first_id + i, 399, "PT", "putter") for i in range(1, putts + 1)]
+
+
+def test_short_rounds_give_no_leaks_and_no_trend():
+    one_hole = _card("r-1", [_putts_hole(1)])
+    two_holes = _card("r-2", [_putts_hole(10), _putts_hole(20)])
+
+    report = coach_report([one_hole, two_holes])
+
+    assert (report["rounds_played"], report["rounds_used"], report["holes_used"]) == (2, 0, 0)
+    assert report["leaks"] == [] and report["trend"] == []
+
+
+def test_short_rounds_are_left_out_when_mixed_with_full_ones():
+    full = _card("full", [_putts_hole(100 + 10 * n, putts=2) for n in range(9)])
+    short = _card("short", [_putts_hole(1, putts=5)])
+
+    report = coach_report([full, short])
+
+    assert [r["round_id"] for r in report["trend"]] == ["full"]
+    assert (report["rounds_used"], report["holes_used"], report["rounds_played"]) == (1, 9, 2)
+    assert "three_putt" not in [leak["code"] for leak in report["leaks"]]

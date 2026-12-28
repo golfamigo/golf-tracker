@@ -87,10 +87,15 @@ def _round_leaks(
 
 
 def coach_report(scorecards: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """scorecards 須依時間舊到新。掉桿數換算成每 18 洞。"""
+    """scorecards 須依時間舊到新。掉桿數換算成每 18 洞。
+
+    不足 MIN_HOLES 洞的場次不列入掉桿摘要與趨勢（放大成 18 洞會失真），
+    只計入 rounds_played 讓畫面說明「紀錄還不夠」。
+    """
     played = [s for s in scorecards if s["summary"]["total"]["holes_played"] > 0]
+    enough = [s for s in played if s["summary"]["total"]["holes_played"] >= MIN_HOLES]
     trend = []
-    for card in played[-TREND_ROUNDS:]:
+    for card in enough[-TREND_ROUNDS:]:
         total = card["summary"]["total"]
         trend.append(
             {
@@ -104,8 +109,7 @@ def coach_report(scorecards: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             }
         )
 
-    enough = [s for s in played if s["summary"]["total"]["holes_played"] >= MIN_HOLES]
-    recent = (enough or played)[-RECENT_ROUNDS:]
+    recent = enough[-RECENT_ROUNDS:]
     medians = _club_medians([club_shots(s) for s in played])
     totals = {code: [0, 0] for code in LEAK_CODES}
     holes = 0
@@ -118,7 +122,14 @@ def coach_report(scorecards: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     leaks = [
         {"code": code, "strokes_per_18": round(strokes * 18 / holes, 1), "count": count}
         for code, (strokes, count) in totals.items()
-        if strokes > 0
+        if strokes > 0 and holes
     ]
     leaks.sort(key=lambda item: (-item["strokes_per_18"], LEAK_CODES.index(item["code"])))
-    return {"rounds_used": len(recent), "holes_used": holes, "leaks": leaks[:3], "trend": trend}
+    return {
+        "rounds_used": len(recent),
+        "holes_used": holes,
+        "rounds_played": len(played),
+        "min_holes": MIN_HOLES,
+        "leaks": leaks[:3],
+        "trend": trend,
+    }

@@ -1,5 +1,6 @@
 "use client";
 
+import { progressRows, progressText } from "../lib/progress.mjs";
 import type { CoachReport, LeakCode } from "../lib/stats-client.mjs";
 
 const LEAKS: Record<LeakCode, { title: string; practice: string }> = {
@@ -27,7 +28,13 @@ const LEAKS: Record<LeakCode, { title: string; practice: string }> = {
 
 export function LeakList({ report }: { report: CoachReport }) {
   if (report.rounds_used === 0) {
-    return <p className="text-sm text-stone-600">打完第一場就會出現。</p>;
+    return (
+      <p className="text-sm text-stone-600">
+        {report.rounds_played === 0
+          ? "打完第一場就會出現。"
+          : `紀錄還不夠：一場至少要記 ${report.min_holes} 洞才算得出來。`}
+      </p>
+    );
   }
   if (report.leaks.length === 0) {
     return <p className="text-sm text-stone-600">最近沒有明顯掉桿的地方，繼續保持。</p>;
@@ -53,29 +60,15 @@ export function LeakList({ report }: { report: CoachReport }) {
 
 export function Progress({ report }: { report: CoachReport }) {
   // 換算成 18 洞才能互相比較
-  const rows = report.trend.flatMap((round) =>
-    round.strokes === null || round.holes_played === 0
-      ? []
-      : [{ ...round, per18: Math.round((round.strokes * 18) / round.holes_played) }],
-  );
+  const rows = progressRows(report.trend, report.min_holes);
+  const summary = progressText(rows, report.min_holes);
   if (rows.length === 0) {
-    return <p className="text-sm text-stone-600">還沒有成績。</p>;
+    return <p className="text-sm text-stone-600">{summary}</p>;
   }
   const max = Math.max(...rows.map((r) => r.per18));
-  const first = rows[0];
-  const last = rows[rows.length - 1];
-  const change = last.per18 - first.per18;
   return (
     <div className="space-y-2">
-      {rows.length > 1 && (
-        <p className="text-base font-semibold text-stone-800">
-          {change < 0
-            ? `比 ${rows.length} 場前少了 ${-change} 桿。`
-            : change > 0
-              ? `比 ${rows.length} 場前多了 ${change} 桿。`
-              : `和 ${rows.length} 場前一樣。`}
-        </p>
-      )}
+      <p className="text-base font-semibold text-stone-800">{summary}</p>
       <ul className="space-y-1.5">
         {rows.map((round) => (
           <li key={round.round_id} className="flex items-center gap-2 text-sm text-stone-800">
@@ -94,7 +87,7 @@ export function Progress({ report }: { report: CoachReport }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-stone-600">沒打滿 18 洞的場次，按比例換算成 18 洞。</p>
+      <p className="text-xs text-stone-600">沒打滿 18 洞的場次按比例換算成 18 洞；不足 {report.min_holes} 洞的場次不列入。</p>
     </div>
   );
 }

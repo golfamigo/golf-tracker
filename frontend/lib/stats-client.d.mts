@@ -57,6 +57,8 @@ export type LeakCode =
 export interface CoachReport {
   rounds_used: number;
   holes_used: number;
+  rounds_played: number;
+  min_holes: number;
   leaks: { code: LeakCode; strokes_per_18: number; count: number }[];
   trend: {
     round_id: string;

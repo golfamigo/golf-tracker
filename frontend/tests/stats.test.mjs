@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { adviseClub, greenDistances, isOnGreen, nearestHole, offCourseMessage, sideTendency } from "../lib/advice.mjs";
 import { createCourseLocator } from "../lib/course-locator.mjs";
+import { progressRows, progressText } from "../lib/progress.mjs";
 import { buildShareModel, fitPaths } from "../lib/share-card.mjs";
 import { fetchClubStats, loadClubStats, saveClubStats } from "../lib/stats-client.mjs";
 
@@ -161,4 +162,22 @@ test("not found is asked again after walking on, or a few minutes later", async 
   now += 11 * 60_000;
   await locator.ensure(0.009, 0);
   assert.equal(asked, 3);
+});
+
+const trendRound = (strokes, holes) => ({ strokes, holes_played: holes });
+
+test("progress ignores short rounds and counts how many rounds ago correctly", () => {
+  assert.deepEqual(progressRows([trendRound(6, 1), trendRound(3, 1)], 6), []);
+  assert.equal(progressText([], 6), "打滿 6 洞的場次滿兩場，才比得出進步或退步。");
+
+  const mixed = progressRows([trendRound(3, 1), trendRound(45, 9)], 6);
+  assert.deepEqual(mixed.map((r) => r.per18), [90]);
+  assert.equal(progressText(mixed, 6), "再打一場滿 6 洞的球，就能比出進步或退步。");
+
+  const rows = (...values) => values.map((per18) => ({ per18 }));
+  assert.equal(progressText(rows(80, 77), 6), "最近一場比 1 場前少了 3 桿（只比這兩場）。");
+  assert.equal(progressText(rows(77, 78, 80), 6), "最近一場比 2 場前多了 3 桿（只比這兩場）。");
+  assert.equal(progressText(rows(90, 92, 84, 86), 6), "最近 2 場平均比最早 2 場少 6 桿。");
+  // 單場失常不翻轉結論
+  assert.equal(progressText(rows(100, 98, 96, 90, 89, 103), 6), "最近 3 場平均比最早 3 場少 4 桿。");
 });

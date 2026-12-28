@@ -295,6 +295,9 @@ export default function StatsWorkspace() {
   const [clubs, setClubs] = useState<ClubStat[] | null>(null);
   const [rounds, setRounds] = useState<RoundSummary[]>([]);
   const [coach, setCoach] = useState<CoachReport | null>(null);
+  // 讀不到時要說明原因，不能一直停在「讀取中…」
+  const [coachError, setCoachError] = useState<string | null>(null);
+  const [clubsError, setClubsError] = useState<string | null>(null);
   const [roundId, setRoundId] = useState("");
   const [scorecard, setScorecard] = useState<RoundScorecard | null>(null);
   const [analysis, setAnalysis] = useState<RoundAnalysis | null>(null);
@@ -333,11 +336,12 @@ export default function StatsWorkspace() {
         setClubs(result.data.clubs);
         saveClubStats(safeLocalStorage(), result.data);
       } else {
-        setMessage(result.message);
+        setClubsError(result.message);
       }
     });
     void fetchCoachReport().then((result) => {
       if (result.kind === "ok") setCoach(result.data);
+      else setCoachError(result.message);
     });
     void fetchRoundsList().then((result) => {
       if (result.kind !== "ok") {
@@ -373,11 +377,11 @@ export default function StatsWorkspace() {
         )}
 
         <Card title="最掉桿的三件事">
-          {coach ? <LeakList report={coach} /> : <p className="text-sm text-stone-600">讀取中…</p>}
+          {coach ? <LeakList report={coach} /> : <p className="text-sm text-stone-600">{coachError ?? "讀取中…"}</p>}
         </Card>
 
         <Card title="進步了沒">
-          {coach ? <Progress report={coach} /> : <p className="text-sm text-stone-600">讀取中…</p>}
+          {coach ? <Progress report={coach} /> : <p className="text-sm text-stone-600">{coachError ?? "讀取中…"}</p>}
         </Card>
 
         <Card title="各球桿距離">
@@ -385,7 +389,7 @@ export default function StatsWorkspace() {
             大字是中間值。用這支桿的位置到下一桿位置來算，推桿不算。
           </p>
           {clubs === null ? (
-            <p className="text-sm text-stone-600">讀取中…</p>
+            <p className="text-sm text-stone-600">{clubsError ?? "讀取中…"}</p>
           ) : (
             <ClubDistances clubs={clubs} />
           )}

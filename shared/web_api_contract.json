@@ -2487,7 +2487,7 @@
       "method": "GET",
       "path": "/api/v1/stats/coach",
       "auth": "Requires valid web session cookie only; hardware API keys (X-API-Key / Authorization Bearer) return HTTP 401.",
-      "description": "Beginner summary. leaks: up to three places that cost the most strokes over the last 5 rounds (rounds with at least 6 holes when there are any), scaled to 18 holes. tee_penalty = penalty right after the first shot; three_putt = putts beyond two; short_game = extra non-putter shots from within 50 yards of the green centre; mishit = wood, hybrid or iron shot under 40% of that club's usual distance. trend: the last 10 rounds, oldest first.",
+      "description": "Beginner summary. leaks: up to three places that cost the most strokes over the last 5 rounds that have at least min_holes (6) holes, scaled to 18 holes; shorter rounds are only counted in rounds_played. tee_penalty = penalty right after the first shot; three_putt = putts beyond two; short_game = extra non-putter shots from within 50 yards of the green centre; mishit = wood, hybrid or iron shot under 40% of that club's usual distance. trend: the last 10 rounds with at least min_holes holes, oldest first.",
       "response_200": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2495,6 +2495,8 @@
         "required": [
           "rounds_used",
           "holes_used",
+          "rounds_played",
+          "min_holes",
           "leaks",
           "trend"
         ],
@@ -2503,6 +2505,12 @@
             "type": "integer"
           },
           "holes_used": {
+            "type": "integer"
+          },
+          "rounds_played": {
+            "type": "integer"
+          },
+          "min_holes": {
             "type": "integer"
           },
           "leaks": {
