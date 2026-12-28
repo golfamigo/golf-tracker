@@ -1,5 +1,28 @@
 export const MAX_LOCATION_AGE_MS = 10_000;
 export const MAX_FUTURE_SKEW_MS = 5_000;
+// 定位燈號：誤差 5 公尺內綠燈、10 公尺內黃燈，再大或還沒定到位就是紅燈
+export const GOOD_ACCURACY_M = 5;
+export const FAIR_ACCURACY_M = 10;
+// 誤差超過這個值的紀錄照常保存，但不拿來算距離（要與 backend/round_analysis.py 一致）
+export const MAX_DISTANCE_ACCURACY_M = 15;
+
+/**
+ * @param {number} meters 定位誤差
+ * @returns {{ light: "green" | "yellow" | "red", label: string, text: string }}
+ */
+export function describeFix(meters) {
+  const value = `目前誤差 ±${formatAccuracyMeters(meters)} 公尺`;
+  if (meters <= GOOD_ACCURACY_M) {
+    return { light: "green", label: "定位良好", text: `${value}，可以記桿` };
+  }
+  if (meters <= FAIR_ACCURACY_M) {
+    return { light: "yellow", label: "定位普通", text: `${value}，能記桿，距離會比較不準` };
+  }
+  if (meters <= MAX_DISTANCE_ACCURACY_M) {
+    return { light: "red", label: "定位不準", text: `${value}，建議等一下再記` };
+  }
+  return { light: "red", label: "定位不準", text: `${value}，照樣能記桿，但這一筆不算距離` };
+}
 
 /**
  * 驗證定位資料是否完整且在新鮮度視窗內，絕不採用過舊位置冒充當下位置。
@@ -87,7 +110,7 @@ export class LocationTracker {
    *   maxAgeMs?: number,
    *   setTimer?: (fn: () => void, ms: number) => any,
    *   clearTimer?: (handle: any) => void,
-   *   onStatusChange?: (notice: { kind: "ready" | "waiting" | "warning", text: string }) => void,
+   *   onStatusChange?: (notice: import("./location.mjs").LocationNotice) => void,
    * }} [options]
    */
   constructor(options = {}) {
@@ -184,10 +207,7 @@ export class LocationTracker {
 
     const snapshot = this.getCurrentSnapshot();
     if (snapshot.location_status === "ok" && snapshot.accuracy_m !== null && this.lastPosition) {
-      this._emit({
-        kind: "ready",
-        text: `定位已就緒（目前誤差 ±${formatAccuracyMeters(snapshot.accuracy_m)} 公尺）`,
-      });
+      this._emit({ kind: "ready", ...describeFix(snapshot.accuracy_m) });
       const ageMs = this.now() - this.lastPosition.timestamp;
       const delayMs = Math.max(1, this.maxAgeMs - ageMs + 1);
       this._expiryTimer = this.setTimer(() => {
@@ -299,10 +319,18 @@ export class LocationTracker {
     }
   }
 
-  /** @param {{ kind: "ready" | "waiting" | "warning", text: string }} notice */
+  /**
+   * 沒有可用定位時一律紅燈。
+   *
+   * @param {{ kind: "ready" | "waiting" | "warning", text: string, light?: "green" | "yellow" | "red", label?: string }} notice
+   */
   _emit(notice) {
     if (this.onStatusChange) {
-      this.onStatusChange(notice);
+      this.onStatusChange({
+        light: "red",
+        label: notice.kind === "waiting" ? "定位中" : "沒有定位",
+        ...notice,
+      });
     }
   }
 }
@@ -315,8 +343,9 @@ export function formatAccuracyMeters(meters) {
   if (!Number.isFinite(meters)) {
     return "-";
   }
+  // 進位而不是四捨五入：10.4 不能顯示成 10，否則數字和燈號對不起來
   if (meters >= 10) {
-    return String(Math.round(meters));
+    return String(Math.ceil(meters));
   }
   return String(Math.round(meters * 10) / 10);
 }

@@ -13,7 +13,8 @@ from hole_assigner import LocalTangentPlane
 from map_store import meters_to_display_yards, spherical_distance_meters
 from tags_store import penalty_info
 
-MAX_ACCURACY_M = 30.0
+# 定位誤差超過這個值不拿來算距離（要與 frontend/lib/location.mjs 一致）
+MAX_ACCURACY_M = 15.0
 MIN_SIDE_DISTANCE_YD = 50
 SIDE_MARGIN_YD = 10
 AIM_AHEAD_M = 30.0

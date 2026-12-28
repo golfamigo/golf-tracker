@@ -26,6 +26,7 @@ import { postEventAdjustment } from "../lib/map-client.mjs";
 import type { TapController, TapControllerState } from "../lib/tap-controller.mjs";
 import { fetchEventsPage } from "../lib/uploader.mjs";
 import ClubAdvice from "./ClubAdvice";
+import GpsLight from "./GpsLight";
 import { useLang } from "./useLang";
 
 interface ClubPadProps {
@@ -232,17 +233,7 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
         </button>
       ) : (
         <>
-          {state.locationNotice && (
-            <p
-              className={`rounded-xl px-4 py-2.5 text-sm font-medium border ${
-                state.locationNotice.kind === "ready"
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-950"
-                  : "bg-amber-50 border-amber-300 text-amber-950"
-              }`}
-            >
-              {t(state.locationNotice.text)}
-            </p>
-          )}
+          {state.locationNotice && <GpsLight notice={state.locationNotice} />}
 
           {located && (
             <p className="text-sm text-stone-700">

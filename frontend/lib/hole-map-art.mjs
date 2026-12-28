@@ -1,5 +1,7 @@
 /** 逐洞圖的繪圖輔助：邊緣圓滑、落點間距離與標籤擺放。純函式，不碰瀏覽器。 */
 
+import { MAX_DISTANCE_ACCURACY_M } from "./location.mjs";
+
 const r1 = (n) => Math.round(n * 10) / 10;
 
 function toward(from, to, distance) {
@@ -34,6 +36,8 @@ export function roundedPath(points, { closed = true, radius = 18 } = {}) {
 }
 
 const YARDS_PER_METER = 1.0936133;
+// 與分析頁一致：定位誤差太大的落點不拿來算距離
+const tooRough = (event) => (event.accuracy_m ?? 0) > MAX_DISTANCE_ACCURACY_M;
 
 function metersBetween(a, b) {
   const rad = Math.PI / 180;
@@ -62,6 +66,7 @@ export function placeDistanceLabels(shots, format, { width, height }) {
     const to = ordered[i];
     if (to.order !== from.order + 1) continue;
     if (from.event.tag_kind === "penalty" || to.event.tag_kind === "penalty") continue;
+    if (tooRough(from.event) || tooRough(to.event)) continue;
     const dx = to.rawX - from.rawX;
     const dy = to.rawY - from.rawY;
     const length = Math.hypot(dx, dy);
