@@ -2,6 +2,7 @@
 
 import { progressRows, progressText } from "../lib/progress.mjs";
 import type { CoachReport, LeakCode } from "../lib/stats-client.mjs";
+import { useLang } from "./useLang";
 
 const LEAKS: Record<LeakCode, { title: string; practice: string }> = {
   tee_penalty: {
@@ -27,17 +28,18 @@ const LEAKS: Record<LeakCode, { title: string; practice: string }> = {
 };
 
 export function LeakList({ report }: { report: CoachReport }) {
+  const { t } = useLang();
   if (report.rounds_used === 0) {
     return (
       <p className="text-sm text-stone-600">
         {report.rounds_played === 0
-          ? "打完第一場就會出現。"
-          : `紀錄還不夠：一場至少要記 ${report.min_holes} 洞才算得出來。`}
+          ? t("打完第一場就會出現。")
+          : t("紀錄還不夠：一場至少要記 {n} 洞才算得出來。", { n: report.min_holes })}
       </p>
     );
   }
   if (report.leaks.length === 0) {
-    return <p className="text-sm text-stone-600">最近沒有明顯掉桿的地方，繼續保持。</p>;
+    return <p className="text-sm text-stone-600">{t("最近沒有明顯掉桿的地方，繼續保持。")}</p>;
   }
   return (
     <ol className="space-y-2.5">
@@ -45,13 +47,13 @@ export function LeakList({ report }: { report: CoachReport }) {
         <li key={leak.code} className="rounded-2xl bg-stone-100 p-3">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-lg font-bold text-stone-950">
-              {index + 1}. {LEAKS[leak.code].title}
+              {index + 1}. {t(LEAKS[leak.code].title)}
             </p>
             <p className="shrink-0 text-base font-extrabold text-rose-800">
-              每場約 {leak.strokes_per_18} 桿
+              {t("每場約 {n} 桿", { n: leak.strokes_per_18 })}
             </p>
           </div>
-          <p className="text-sm text-stone-700 mt-1">下次練：{LEAKS[leak.code].practice}</p>
+          <p className="text-sm text-stone-700 mt-1">{t("下次練：")}{t(LEAKS[leak.code].practice)}</p>
         </li>
       ))}
     </ol>
@@ -59,16 +61,17 @@ export function LeakList({ report }: { report: CoachReport }) {
 }
 
 export function Progress({ report }: { report: CoachReport }) {
+  const { t } = useLang();
   // 換算成 18 洞才能互相比較
   const rows = progressRows(report.trend, report.min_holes);
   const summary = progressText(rows, report.min_holes);
   if (rows.length === 0) {
-    return <p className="text-sm text-stone-600">{summary}</p>;
+    return <p className="text-sm text-stone-600">{t(summary)}</p>;
   }
   const max = Math.max(...rows.map((r) => r.per18));
   return (
     <div className="space-y-2">
-      <p className="text-base font-semibold text-stone-800">{summary}</p>
+      <p className="text-base font-semibold text-stone-800">{t(summary)}</p>
       <ul className="space-y-1.5">
         {rows.map((round) => (
           <li key={round.round_id} className="flex items-center gap-2 text-sm text-stone-800">
@@ -87,7 +90,9 @@ export function Progress({ report }: { report: CoachReport }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-stone-600">沒打滿 18 洞的場次按比例換算成 18 洞；不足 {report.min_holes} 洞的場次不列入。</p>
+      <p className="text-xs text-stone-600">
+        {t("沒打滿 18 洞的場次按比例換算成 18 洞；不足 {n} 洞的場次不列入。", { n: report.min_holes })}
+      </p>
     </div>
   );
 }

@@ -45,21 +45,30 @@ export function fitPaths(paths, box) {
   );
 }
 
-export function buildShareModel(scorecard, analysis) {
+const fill = (source, values) =>
+  source.replace(/\{(\w+)\}/g, (whole, key) => (values && key in values ? String(values[key]) : whole));
+
+export function buildShareModel(scorecard, analysis, t = fill) {
   const total = scorecard.summary.total;
   const facts = [];
-  if (analysis?.fairway.total) facts.push(`球道 ${analysis.fairway.hit}/${analysis.fairway.total}`);
-  if (analysis?.gir.total) facts.push(`上果嶺 ${analysis.gir.hit}/${analysis.gir.total}`);
-  if (total.putts !== null) facts.push(`推桿 ${total.putts}`);
+  if (analysis?.fairway.total) facts.push(t("球道 {v}", { v: `${analysis.fairway.hit}/${analysis.fairway.total}` }));
+  if (analysis?.gir.total) facts.push(t("上果嶺 {v}", { v: `${analysis.gir.hit}/${analysis.gir.total}` }));
+  if (total.putts !== null) facts.push(t("推桿 {v}", { v: total.putts }));
   return {
-    title: scorecard.course?.name ?? "高爾夫球局",
+    title: scorecard.course?.name ?? t("高爾夫球局"),
     date: scorecard.local_date,
+    dateLine: t("{date}・{n} 洞", { date: scorecard.local_date, n: total.holes_played }),
     strokes: total.strokes === null ? "-" : String(total.strokes),
     toPar: formatToPar(total.to_par),
     holesPlayed: total.holes_played,
     holes: scorecard.holes
       .filter((h) => h.strokes !== null)
-      .map((h) => ({ number: h.hole_number, par: h.par, strokes: h.strokes })),
+      .map((h) => ({
+        number: h.hole_number,
+        label: t("第{n}洞", { n: h.hole_number }),
+        par: h.par,
+        strokes: h.strokes,
+      })),
     facts,
     paths: roundPaths(scorecard),
   };
@@ -75,7 +84,7 @@ export function drawShareCard(ctx, model) {
   ctx.fillText(model.title, 64, 108, CARD_WIDTH - 128);
   ctx.fillStyle = "#a7f3d0";
   ctx.font = "36px sans-serif";
-  ctx.fillText(`${model.date}・${model.holesPlayed} 洞`, 64, 164);
+  ctx.fillText(model.dateLine, 64, 164);
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 180px sans-serif";
@@ -96,7 +105,7 @@ export function drawShareCard(ctx, model) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#6ee7b7";
     ctx.font = "26px sans-serif";
-    ctx.fillText(`第${hole.number}洞`, x, y);
+    ctx.fillText(hole.label, x, y);
     ctx.fillStyle =
       hole.par === null || hole.strokes === hole.par
         ? "#ffffff"

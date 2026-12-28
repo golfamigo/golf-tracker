@@ -1,6 +1,7 @@
 "use client";
 
 import { setUnit, type DistanceUnit } from "../lib/units.mjs";
+import { useLang } from "./useLang";
 
 export default function UnitToggle({
   unit,
@@ -9,8 +10,9 @@ export default function UnitToggle({
   unit: DistanceUnit;
   onChange: (unit: DistanceUnit) => void;
 }) {
+  const { t } = useLang();
   return (
-    <div role="group" aria-label="距離單位" className="flex gap-1">
+    <div role="group" aria-label={t("距離單位")} className="flex gap-1">
       {(["yd", "m"] as const).map((value) => (
         <button
           key={value}
@@ -26,7 +28,7 @@ export default function UnitToggle({
               : "bg-white border-stone-300 text-stone-700"
           }`}
         >
-          {value === "yd" ? "碼" : "公尺"}
+          {t(value === "yd" ? "碼" : "公尺")}
         </button>
       ))}
     </div>
