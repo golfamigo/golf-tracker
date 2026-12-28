@@ -10,6 +10,7 @@ import {
   type MapEventItem,
   type PreviewCoordsMap,
 } from "../lib/map-geometry.mjs";
+import { formatDistance } from "../lib/units.mjs";
 import {
   buildRasterMapStyle,
   ROUTE_CASING_LAYER_ID,
@@ -190,7 +191,7 @@ function createDistanceLabelElement(yards: number): HTMLDivElement {
   el.style.lineHeight = "1.35";
   el.style.whiteSpace = "nowrap";
   el.style.boxShadow = "0 1px 4px rgba(0,0,0,0.4)";
-  el.textContent = `${yards} 碼`;
+  el.textContent = formatDistance(yards);
   return el;
 }
 

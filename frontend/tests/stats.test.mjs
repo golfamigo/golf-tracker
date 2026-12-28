@@ -5,6 +5,7 @@ import { adviseClub, greenDistances, isOnGreen, nearestHole, offCourseMessage, s
 import { createCourseLocator } from "../lib/course-locator.mjs";
 import { progressRows, progressText } from "../lib/progress.mjs";
 import { buildShareModel, fitPaths } from "../lib/share-card.mjs";
+import { defaultUnit, formatDistance, getUnit } from "../lib/units.mjs";
 import { fetchClubStats, loadClubStats, saveClubStats } from "../lib/stats-client.mjs";
 
 const club = (name, yards, extra = {}) => ({
@@ -180,4 +181,14 @@ test("progress ignores short rounds and counts how many rounds ago correctly", (
   assert.equal(progressText(rows(90, 92, 84, 86), 6), "最近 2 場平均比最早 2 場少 6 桿。");
   // 單場失常不翻轉結論
   assert.equal(progressText(rows(100, 98, 96, 90, 89, 103), 6), "最近 3 場平均比最早 3 場少 4 桿。");
+});
+
+test("distance unit follows the saved choice, otherwise the phone language", () => {
+  assert.equal(defaultUnit("de-DE"), "m");
+  assert.equal(defaultUnit("en-AU"), "m");
+  assert.equal(defaultUnit("en-US"), "yd");
+  assert.equal(defaultUnit("zh-TW"), "yd");
+  assert.equal(getUnit({ getItem: () => "yd" }, "de-DE"), "yd");
+  assert.equal(formatDistance(150, "m"), "137 公尺");
+  assert.equal(formatDistance(150, "yd"), "150 碼");
 });

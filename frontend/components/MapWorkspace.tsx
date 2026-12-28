@@ -34,6 +34,7 @@ import {
   type MapEventItem,
   type PreviewCoordsMap,
 } from "../lib/map-geometry.mjs";
+import { formatDistance } from "../lib/units.mjs";
 import {
   DEFAULT_TILE_SOURCE_ID,
   getAlternateTileSource,
@@ -872,7 +873,7 @@ export default function MapWorkspace() {
                     地圖顯示 {visibleEvents.length} 點
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-950 border border-amber-200">
-                    連線總計 {totalYards} 碼
+                    連線總計 {formatDistance(totalYards)}
                   </span>
                   {hiddenEvents.length > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
@@ -963,10 +964,10 @@ export default function MapWorkspace() {
                   >
                     拖曳「{getMapEventLabel(selectedEvent)}」：
                     {selectedAdjacent.prevSegment
-                      ? ` 上一段 ${selectedAdjacent.prevSegment.distance_yards} 碼`
+                      ? ` 上一段 ${formatDistance(selectedAdjacent.prevSegment.distance_yards)}`
                       : " 起點"}
                     {selectedAdjacent.nextSegment
-                      ? ` · 下一段 ${selectedAdjacent.nextSegment.distance_yards} 碼`
+                      ? ` · 下一段 ${formatDistance(selectedAdjacent.nextSegment.distance_yards)}`
                       : " · 終點"}
                   </div>
                 )}
@@ -1125,7 +1126,7 @@ export default function MapWorkspace() {
                     <p className="text-stone-500 font-semibold">與上一點距離</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.prevSegment
-                        ? `${selectedAdjacent.prevSegment.distance_yards} 碼`
+                        ? formatDistance(selectedAdjacent.prevSegment.distance_yards)
                         : "—（起點）"}
                     </p>
                   </div>
@@ -1133,7 +1134,7 @@ export default function MapWorkspace() {
                     <p className="text-stone-500 font-semibold">與下一點距離</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.nextSegment
-                        ? `${selectedAdjacent.nextSegment.distance_yards} 碼`
+                        ? formatDistance(selectedAdjacent.nextSegment.distance_yards)
                         : "—（終點）"}
                     </p>
                   </div>
@@ -1288,7 +1289,7 @@ export default function MapWorkspace() {
                           </div>
                           {typeof yardsToNext === "number" && (
                             <p className="text-xs font-bold text-emerald-800 mt-1 pl-8">
-                              ↓ 下一點 {yardsToNext} 碼
+                              ↓ 下一點 {formatDistance(yardsToNext)}
                             </p>
                           )}
                         </button>
