@@ -104,6 +104,7 @@ export interface HoleOutlineProjectionShape {
   isLine: boolean;
   strokeWidthPx: number;
   d: string;
+  points: { x: number; y: number }[];
 }
 
 export interface HoleOutlineProjection extends HoleSvgProjection {

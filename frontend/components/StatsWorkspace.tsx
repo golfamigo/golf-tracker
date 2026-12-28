@@ -227,6 +227,7 @@ function ShotReplay({
         outlineStatus={courseMap ? "ready" : "idle"}
         courseAttribution={scorecard.course?.attribution ?? null}
         revealCount={revealed}
+        unit={unit}
       />
       <ol className="text-sm text-stone-800 space-y-1">
         {events.map((event, index) => {

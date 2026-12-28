@@ -22,16 +22,16 @@ export const OUTLINE_DRAW_ORDER = [
 export const OUTLINE_LINE_KINDS = new Set(["path", "unsure"]);
 
 export const OUTLINE_LEGEND_META = {
-  grass: { label: "樹林間草地", fill: "#8fc265", stroke: "#73a84c", isLine: false },
-  fairway: { label: "球道", fill: "#a9d67a", stroke: "#83b654", isLine: false },
-  green: { label: "主果嶺", fill: "#e4f7b4", stroke: "#5d8f3a", isLine: false },
-  green2: { label: "推測的第二果嶺", fill: "#cddf9a", stroke: "#6e9946", isLine: false },
-  bunker: { label: "沙坑", fill: "#f4e2b0", stroke: "#cdb67a", isLine: false },
-  water: { label: "水池", fill: "#4aa3d8", stroke: "#2f7fb0", isLine: false },
-  tee: { label: "發球台", fill: "#cfe8a0", stroke: "#6f9946", isLine: false },
-  trees: { label: "樹林", fill: "#2f6240", stroke: "#234c31", isLine: false },
-  path: { label: "車道", fill: "#d9d6cc", stroke: "#b8b4a8", isLine: true },
-  patharea: { label: "車道", fill: "#d9d6cc", stroke: "#b8b4a8", isLine: false },
+  grass: { label: "樹林間草地", fill: "#569848", stroke: "#74b359", isLine: false },
+  fairway: { label: "球道", fill: "#7fc457", stroke: "#98d46d", isLine: false },
+  green: { label: "主果嶺", fill: "#bdec8c", stroke: "#eafbd6", isLine: false },
+  green2: { label: "推測的第二果嶺", fill: "#9fd276", stroke: "#e2f5c9", isLine: false },
+  bunker: { label: "沙坑", fill: "#f1dca2", stroke: "#cfaf6c", isLine: false },
+  water: { label: "水池", fill: "#3f9fd4", stroke: "#c6e9f8", isLine: false },
+  tee: { label: "發球台", fill: "#a9dc78", stroke: "#eafbd6", isLine: false },
+  trees: { label: "樹林", fill: "#17432c", stroke: "#3c7a4f", isLine: false },
+  path: { label: "車道", fill: "#d8cfb8", stroke: "#bdb39a", isLine: true },
+  patharea: { label: "車道", fill: "#d8cfb8", stroke: "#bdb39a", isLine: false },
   unsure: { label: "不確定（虛線）", fill: "none", stroke: "#ff5a4d", isLine: true, dashed: true },
 };
 
@@ -610,6 +610,7 @@ export function computeHoleOutlineProjection(
       kind: s.kind,
       certain: s.certain,
       isLine: s.isLine,
+      points: pts,
       strokeWidthPx: Math.max(1.5, Math.round(s.widthM * pxPerMeter * 10) / 10),
       d: pathD,
     };
