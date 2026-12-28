@@ -306,7 +306,7 @@ export default function ClubAdvice() {
             rel="noreferrer"
             className="underline"
           >
-            {courseMap.attribution}
+            {t(courseMap.attribution)}
           </a>
         </p>
       )}

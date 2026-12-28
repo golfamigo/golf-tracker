@@ -670,7 +670,8 @@ export default function MapWorkspace() {
     <main className="min-h-screen bg-stone-100 text-stone-950 overflow-x-hidden">
       <header className="bg-emerald-950 text-white px-4 pt-4 pb-3.5 shadow-md">
         <div className="max-w-3xl mx-auto space-y-2.5">
-          <div className="flex items-start justify-between gap-2">
+          {/* 放不下時整排按鈕換到標題下一行 */}
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold tracking-wider text-emerald-300">
@@ -687,7 +688,7 @@ export default function MapWorkspace() {
               </div>
               <h1 className="text-2xl font-bold tracking-tight mt-0.5">{t("衛星地圖")}</h1>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
               <LangToggle />
               <Link
                 href="/"
@@ -923,7 +924,7 @@ export default function MapWorkspace() {
                                 : "bg-white text-stone-700 hover:bg-stone-50"
                             }`}
                           >
-                            {src.shortName}
+                            {t(src.shortName)}
                           </button>
                         );
                       })}
@@ -1001,8 +1002,8 @@ export default function MapWorkspace() {
                   {isOffline
                     ? t("目前裝置離線，空照圖暫時無法載入。點位連線、下方清單與距離仍可檢視。")
                     : tileLoadState === "slow"
-                      ? `空照圖（${tileSource.shortName}）載入較慢或暫無回應。點位連線、下方清單與距離仍可正常檢視與操作。`
-                      : `空照圖（${tileSource.shortName}）讀取失敗或連線不穩。點位連線、下方清單與距離仍可檢視。`}
+                      ? t("空照圖（{name}）載入較慢或暫無回應。點位連線、下方清單與距離仍可正常檢視與操作。", { name: t(tileSource.shortName) })
+                      : t("空照圖（{name}）讀取失敗或連線不穩。點位連線、下方清單與距離仍可檢視。", { name: t(tileSource.shortName) })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -1065,7 +1066,7 @@ export default function MapWorkspace() {
                 data-testid="save-notice-banner"
                 className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-900"
               >
-                {saveNotice}
+                {t(saveNotice)}
               </div>
             )}
 
@@ -1133,7 +1134,7 @@ export default function MapWorkspace() {
                     <p className="text-stone-500 font-semibold">{t("與上一點距離")}</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.prevSegment
-                        ? formatDistance(selectedAdjacent.prevSegment.distance_yards, unit)
+                        ? t(formatDistance(selectedAdjacent.prevSegment.distance_yards, unit))
                         : t("—（起點）")}
                     </p>
                   </div>
@@ -1141,7 +1142,7 @@ export default function MapWorkspace() {
                     <p className="text-stone-500 font-semibold">{t("與下一點距離")}</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.nextSegment
-                        ? formatDistance(selectedAdjacent.nextSegment.distance_yards, unit)
+                        ? t(formatDistance(selectedAdjacent.nextSegment.distance_yards, unit))
                         : t("—（終點）")}
                     </p>
                   </div>

@@ -408,7 +408,7 @@ export default function EventsList() {
                                     item.tag_kind === "penalty" ? "text-rose-950" : "text-stone-950"
                                   }`}
                                 >
-                                  {item.tag_name}
+                                  {t(item.tag_name)}
                                 </p>
                                 {item.tag_disabled && (
                                   <span className="text-xs font-bold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">

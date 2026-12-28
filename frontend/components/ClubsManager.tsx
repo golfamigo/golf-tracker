@@ -611,8 +611,8 @@ export default function ClubsManager() {
                   role="alert"
                   className="rounded-2xl bg-red-50 border border-red-300 p-3.5 text-red-950"
                 >
-                  <p className="font-bold text-base">{scannerState.error.title}</p>
-                  <p className="text-sm mt-0.5">{scannerState.error.detail}</p>
+                  <p className="font-bold text-base">{t(scannerState.error.title)}</p>
+                  <p className="text-sm mt-0.5">{t(scannerState.error.detail)}</p>
                 </div>
               )}
             </section>
@@ -701,7 +701,7 @@ export default function ClubsManager() {
                     role="status"
                     className="rounded-xl bg-sky-50 border border-sky-300 p-3 text-sm font-semibold text-sky-950"
                   >
-                    {editor.scanGuardNotice}
+                    {t(editor.scanGuardNotice)}
                   </div>
                 )}
 
@@ -790,7 +790,7 @@ export default function ClubsManager() {
                         <option value="">{t("請選擇球桿…")}</option>
                         {BUILTIN_CLUBS.map((club) => (
                           <option key={club.code} value={club.code}>
-                            {club.name}（{CATEGORY_LABELS[club.category]}）
+                            {t("{club}（{category}）#column", { club: t(club.name), category: t(CATEGORY_LABELS[club.category]) })}
                           </option>
                         ))}
                       </select>
@@ -859,7 +859,7 @@ export default function ClubsManager() {
                         >
                           {CLUB_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
-                              {CATEGORY_LABELS[cat]}
+                              {t(CATEGORY_LABELS[cat])}
                             </option>
                           ))}
                         </select>
@@ -1023,11 +1023,11 @@ export default function ClubsManager() {
                               {isPenalty ? "⚑" : "⛳"}
                             </span>
                             <span className="text-xl font-extrabold text-stone-950 break-all">
-                              {tag.display_name}
+                              {t(tag.display_name ?? "")}
                             </span>
                             {tag.club_category && (
                               <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2 py-0.5 rounded-full">
-                                {CATEGORY_LABELS[tag.club_category]}
+                                {t(CATEGORY_LABELS[tag.club_category])}
                               </span>
                             )}
                             <span className="text-xs font-semibold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded-full">
@@ -1121,7 +1121,7 @@ export default function ClubsManager() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-lg font-extrabold text-stone-800 break-all">
-                            {tag.display_name}
+                            {t(tag.display_name ?? "")}
                           </span>
                           <span className="text-xs font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">
                             {t("已停用")}

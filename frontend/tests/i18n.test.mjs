@@ -87,3 +87,55 @@ test("suggestion buttons are translated and nothing prints a library label direc
     assert.doesNotMatch(source, /\{\s*\w*[Pp]rompt\.\w+\s*\}/, name);
   }
 });
+
+const HAN = /[\u4e00-\u9fff]/;
+const screenCode = (name) =>
+  readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
+test("names, categories and distances are never printed without translation", () => {
+  // 畫面文字位置（不含屬性值）直接放變數，英文介面就會看到中文
+  const raw = [
+    /(?<![=\w$])\{\s*(?:club|tag|item)\.(?:name|display_name|tag_name|shortName)\s*\}/,
+    /(?<![=\w$])\{\s*src\.shortName\s*\}/,
+    /(?<![=\w$])\{\s*CATEGORY_LABELS\[/,
+    /(?<![=\w$])\{\s*(?:scannerState\.error\.\w+|editor\.scanGuardNotice|saveNotice|(?:OSM|PHOTO2)_ATTRIBUTION)\s*\}/,
+    /\$\{\s*(?:OSM|PHOTO2)_ATTRIBUTION\s*\}/,
+    /(?<!\bt\()\bformatDistance\(/,
+    /`空照圖（\$\{/,
+  ];
+  for (const name of SCREENS) {
+    for (const pattern of raw) assert.doesNotMatch(screenCode(name), pattern, name);
+  }
+});
+
+test("every composed message on the screens has an English version", () => {
+  const untranslated = [];
+  for (const name of SCREENS) {
+    for (const [, template] of screenCode(name).matchAll(/`([^`]*)`/g)) {
+      // 樣板裡又呼叫 t() 的不算組合訊息；「{n} 洞」只用來比對球場名稱
+      if (!HAN.test(template) || template.includes("t(\"") || template.includes("calc.nextDelta")) continue;
+      const sample = template.replace(/\$\{[^{}]*\}/g, "7");
+      if (sample !== "7 洞" && HAN.test(translate("en", sample))) untranslated.push(`${name}: ${template}`);
+    }
+  }
+  assert.deepEqual(untranslated, []);
+});
+
+test("error messages, club names and categories from the libraries have English versions", () => {
+  const missing = [];
+  for (const file of ["errors", "club-editor", "map-controller"]) {
+    const source = readFileSync(new URL(`../lib/${file}.mjs`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+    for (const [, phrase] of source.matchAll(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g)) {
+      if (HAN.test(translate("en", phrase))) missing.push(`${file}: ${phrase}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+  const catalog = JSON.parse(readFileSync(new URL("../lib/club_catalog.json", import.meta.url), "utf8"));
+  for (const phrase of [...catalog.clubs.map((c) => c.name), ...Object.values(catalog.category_labels)]) {
+    assert.ok(!HAN.test(translate("en", phrase)), phrase);
+  }
+  assert.ok(!HAN.test(translate("en", "感應到另一張貼紙 04AA，請先儲存或關閉目前表單後再切換。")));
+  assert.equal(translate("en", "推桿"), "Putter");
+  assert.equal(translate("en", "{club}（{category}）#column", { club: "Putter", category: "Putter" }), "Putter (Putter)");
+  assert.equal(translate("zh", "{club}（{category}）#column", { club: "推桿", category: "推桿" }), "推桿（推桿）");
+});
