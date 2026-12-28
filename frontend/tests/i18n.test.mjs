@@ -33,3 +33,25 @@ test("composed messages are translated piece by piece", () => {
   assert.equal(translate("zh", "已上傳 {n} 筆", { n: 3 }), "已上傳 3 筆");
   assert.equal(translate("en", "沒有翻譯的句子"), "沒有翻譯的句子");
 });
+
+test("messages built by the libraries are translated on the English screens", () => {
+  const han = /[\u4e00-\u9fff]/;
+  const samples = [
+    "樹林間草地",
+    "不確定（虛線）",
+    "2026-12-21 22:00 – 隔日 01:30",
+    "隱藏前一筆（7 號鐵）",
+    "這是兩圈加總：這座 9 洞球場同一場打了多圈，目前桿數為兩圈累加，不會自動拆成兩場。",
+    "最近 3 場平均比最早 3 場少 4 桿。",
+    "最近一場比 1 場前多了 2 桿（只比這兩場）。",
+    "無法連線，請檢查網路後再試。",
+    "伺服器回傳錯誤（HTTP 500），請稍後再試。",
+  ];
+  for (const sample of samples) {
+    const english = translate("en", sample);
+    assert.ok(!han.test(english), `${sample} => ${english}`);
+  }
+  const dictionary = readFileSync(new URL("../lib/i18n-en.mjs", import.meta.url), "utf8");
+  const keys = [...dictionary.matchAll(/^\s*"((?:[^"\\]|\\.)+)":/gm)].map((m) => m[1]);
+  assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
+});

@@ -604,7 +604,7 @@ export default function HoleMapPanel({
                     style={{ backgroundColor: item.fill, borderColor: item.stroke }}
                   />
                 )}
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </span>
             ))}
           </div>

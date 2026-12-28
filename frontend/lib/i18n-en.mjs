@@ -430,7 +430,6 @@ export const EN = {
   "選擇要瀏覽的洞號": "Choose a hole",
   "第 {n} 洞（Par {par}）": "Hole {n} (par {par})",
   "球場路線與圖資來源：": "Course data: ",
-  "© OpenStreetMap 貢獻者": "© OpenStreetMap contributors",
 
   // 成績卡的建議與暫定原因
   "未知感應": "Unknown record",
@@ -486,4 +485,34 @@ export const EN = {
   "目前沒有網路連線，建議處理尚未儲存，請恢復網路後再試。": "You are offline. Your answer was not saved.",
   "目前沒有網路連線，無法讀取球場圖清單，請恢復網路後再試。": "You are offline, course maps cannot load.",
   "目前沒有網路連線，無法讀取球場球道圖。": "You are offline, the hole map cannot load.",
+
+  // 球道圖圖例與日期
+  "樹林間草地": "Rough among trees",
+  "球道": "Fairway",
+  "主果嶺": "Green",
+  "推測的第二果嶺": "Second green (estimated)",
+  "沙坑": "Bunker",
+  "水池": "Water",
+  "發球台": "Tee",
+  "樹林": "Trees",
+  "車道": "Cart path",
+  "不確定（虛線）": "Uncertain (dashed)",
+  "{date} {start} – 隔日 {end}": "{date} {start} – {end} (next day)",
+  "（第 {holes} 洞）": " (hole {holes})",
+  "單洞手動調整範圍為 -10 到 +20 桿。": "A hole can be adjusted from -10 to +20 strokes.",
+  "單洞調整後至少須為 1 桿，不可減到 0 桿以下。": "A hole must keep at least 1 stroke.",
+
+  // 讀取與儲存錯誤
+  "登入已過期或尚未登入，請先到首頁登入。": "Please sign in on the home page first.",
+  "暫時讀不到資料，請稍後再試。": "Cannot load the data right now. Try again later.",
+  "無法連線，請檢查網路後再試。": "No connection. Check your network and try again.",
+  "尚未登入或登入已過期，請重新登入。": "Please sign in again.",
+  "找不到這筆紀錄，可能資料已變更。": "Record not found. It may have changed.",
+  "這筆紀錄沒有原始定位座標，無法移動位置。": "This record has no position, so it cannot be moved.",
+  "送出的調整內容無效（{detail}）。": "The change is not valid ({detail}).",
+  "送出的調整內容無效。": "The change is not valid.",
+  "資料庫暫時無法存取，請稍後再試。": "The server is busy. Try again later.",
+  "伺服器回傳錯誤（HTTP {status}），請稍後再試。": "Server error (HTTP {status}). Try again later.",
+  "連線逾時，請檢查網路狀態後重試。": "Timed out. Check your network and try again.",
+  "無法連線至伺服器，請檢查網路狀態後重試。": "Cannot reach the server. Check your network and try again.",
 };

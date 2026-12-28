@@ -1349,12 +1349,12 @@ export default function ScorecardWorkspace() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 space-y-1">
                             <p className="text-xs font-semibold text-stone-500">
-                              {formatDateRange(
+                              {t(formatDateRange(
                                 round.started_at,
                                 round.ended_at,
                                 round.local_date,
                                 round.spans_multiple_days,
-                              )}
+                              ))}
                             </p>
                             <h3 className="text-base font-bold text-stone-950 break-words">
                               {round.course_name ?? t(round.course_message ?? "沒有這座球場的資料")}
@@ -1455,12 +1455,12 @@ export default function ScorecardWorkspace() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-stone-500">
-                    {formatDateRange(
+                    {t(formatDateRange(
                       scorecard.started_at,
                       scorecard.ended_at,
                       scorecard.local_date,
                       scorecard.spans_multiple_days,
-                    )}
+                    ))}
                   </p>
                   <h2 className="text-lg font-bold text-stone-950 break-words mt-0.5">
                     {scorecard.course?.name ?? t(scorecard.course_message ?? "沒有這座球場的資料")}

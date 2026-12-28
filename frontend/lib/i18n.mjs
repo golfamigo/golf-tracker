@@ -65,7 +65,9 @@ function buildPatterns() {
           return "(.+?)";
         })
         .join("");
-      return { regex: new RegExp(`^${body}$`, "s"), names, target, weight: source.length };
+      // 固定文字越多越具體，先比對
+      const weight = source.replace(/\{\w+\}/g, "").length;
+      return { regex: new RegExp(`^${body}$`, "s"), names, target, weight };
     })
     .sort((a, b) => b.weight - a.weight);
 }
