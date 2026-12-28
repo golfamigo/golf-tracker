@@ -241,7 +241,15 @@ export const EN = {
   "正在背景取得定位… 尚未定位時記桿仍會立刻存檔並標記為「無定位」。":
     "Getting your position… Shots are saved at once, without a position until it is ready.",
   "無法啟動定位，記桿時仍會立刻存檔並標記為「無定位」。": "Location cannot start. Shots are saved without a position.",
-  "定位已就緒（目前誤差 ±{n} 公尺）": "Position ready (±{n} m)",
+  "定位良好": "GPS good",
+  "定位普通": "GPS fair",
+  "定位不準": "GPS poor",
+  "定位中": "Locating",
+  "沒有定位": "No GPS",
+  "目前誤差 ±{n} 公尺，可以記桿": "±{n} m, go ahead",
+  "目前誤差 ±{n} 公尺，能記桿，距離會比較不準": "±{n} m, you can record; distance will be rough",
+  "目前誤差 ±{n} 公尺，建議等一下再記": "±{n} m, better to wait a moment",
+  "目前誤差 ±{n} 公尺，照樣能記桿，但這一筆不算距離": "±{n} m, you can record, but no distance for this one",
   "定位已超過 10 秒未更新，目前記桿將記為「無定位」。": "Position is over 10 seconds old. Shots would be saved without it.",
   "未開啟定位權限，記桿時仍會立刻存檔並標記為「無定位」。若要記錄位置，請在網址列左側允許定位。":
     "Location permission is off. Allow it from the address bar to record positions.",

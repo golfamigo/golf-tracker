@@ -1,5 +1,12 @@
 export declare const MAX_LOCATION_AGE_MS: number;
 export declare const MAX_FUTURE_SKEW_MS: number;
+export declare const GOOD_ACCURACY_M: number;
+export declare const FAIR_ACCURACY_M: number;
+export declare const MAX_DISTANCE_ACCURACY_M: number;
+
+export type GpsLightColor = "green" | "yellow" | "red";
+
+export declare function describeFix(meters: number): { light: GpsLightColor; label: string; text: string };
 
 export type LocationStatus =
   | "ok"
@@ -11,6 +18,8 @@ export type LocationStatus =
 
 export interface LocationNotice {
   kind: "ready" | "waiting" | "warning";
+  light: GpsLightColor;
+  label: string;
   text: string;
 }
 

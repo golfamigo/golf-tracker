@@ -964,10 +964,11 @@ test("定位滿 10 秒提示自動更新為過期、短暫錯誤仍與存檔判�
   });
 
   assert.equal(notices[notices.length - 1].kind, "ready");
-  assert.match(notices[notices.length - 1].text, /定位已就緒/);
+  assert.equal(notices[notices.length - 1].light, "red");
+  assert.match(notices[notices.length - 1].text, /±12 公尺，建議等一下再記/);
   assert.equal(activeTimers.size, 1);
 
-  // 尚在 10 秒內遇到暫時定位錯誤（code: 2/3）→ 提示維持「定位已就緒」，與刷卡實際存檔判定一致
+  // 尚在 10 秒內遇到暫時定位錯誤（code: 2/3）→ 提示維持可用定位，與刷卡實際存檔判定一致
   nowMs += 3_000;
   watchError({ code: 2 });
   assert.equal(tracker.getCurrentSnapshot().location_status, "ok");

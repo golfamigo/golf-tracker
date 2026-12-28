@@ -19,6 +19,7 @@ import {
 } from "../lib/tap-controller.mjs";
 import { EventUploader, fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 import ClubPad from "./ClubPad";
+import GpsLight from "./GpsLight";
 import { ensureSession, readAccount, rememberAccount, type Account } from "../lib/anonymous-session.mjs";
 import LangToggle from "./LangToggle";
 import { useLang } from "./useLang";
@@ -419,19 +420,7 @@ export default function TapRecorder() {
             </p>
           )}
 
-          {state.locationNotice && (
-            <div
-              className={`rounded-xl px-4 py-3 text-base font-medium border ${
-                state.locationNotice.kind === "ready"
-                  ? "bg-emerald-50/70 border-emerald-200 text-emerald-950"
-                  : state.locationNotice.kind === "warning"
-                    ? "bg-amber-50 border-amber-300 text-amber-950"
-                    : "bg-stone-50 border-stone-200 text-stone-800"
-              }`}
-            >
-              {t(state.locationNotice.text)}
-            </div>
-          )}
+          {state.locationNotice && <GpsLight notice={state.locationNotice} />}
         </section>
 
         <section

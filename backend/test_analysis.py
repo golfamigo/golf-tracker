@@ -84,6 +84,15 @@ def test_penalty_and_inaccurate_points_are_not_shots():
     assert summarize_clubs([_scorecard(events)]) == {"clubs": [], "rounds_used": 0}
 
 
+def test_distance_accuracy_limit_is_15_metres():
+    def clubs(accuracy):
+        events = [_event(1, 0), dict(_event(2, 200, code="7I", category="iron"), accuracy_m=accuracy)]
+        return summarize_clubs([_scorecard(events)])["clubs"]
+
+    assert [c["club_name"] for c in clubs(15)] == ["1W"]
+    assert clubs(15.1) == []
+
+
 def test_round_analysis_fairway_green_and_putts():
     outlines = [
         {"hole": 1, "kind": "fairway", "certain": True, "points": _box(150, 300, -20, 20)},
