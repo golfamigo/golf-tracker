@@ -1043,6 +1043,7 @@ export default function ScorecardWorkspace() {
             </div>
 
             <nav aria-label={t("主要導覽")} className="flex flex-wrap items-center justify-end gap-1.5">
+              <LangToggle />
               <Link
                 href="/"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
