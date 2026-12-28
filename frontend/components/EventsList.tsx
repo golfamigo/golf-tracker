@@ -11,6 +11,8 @@ import {
   reduceEventsLoadState,
   type EventsLoadState,
 } from "../lib/uploader.mjs";
+import LangToggle from "./LangToggle";
+import { useLang } from "./useLang";
 
 interface ServerEventItem {
   id: number;
@@ -54,6 +56,7 @@ function formatLocalDateTime(utcIso: string | null): string {
 }
 
 export default function EventsList() {
+  const { t } = useLang();
   const [listState, setListState] = useState<EventsLoadState<ServerEventItem>>({
     authState: "loading",
     items: [],
@@ -211,33 +214,34 @@ export default function EventsList() {
               Golf Tracker
             </p>
             <h1 className="text-3xl font-bold tracking-tight mt-0.5">
-              已上傳事件清單
+              {t("已上傳事件清單")}
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <LangToggle />
             <Link
               href="/"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              ← 回到刷標籤頁
+              {t("← 回到刷標籤頁")}
             </Link>
             <Link
               href="/scorecard"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              成績
+              {t("成績")}
             </Link>
             <Link
               href="/map"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              衛星地圖
+              {t("衛星地圖")}
             </Link>
             <Link
               href="/clubs"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              我的球桿
+              {t("我的球桿")}
             </Link>
             {authState === "authenticated" && (
               <button
@@ -245,7 +249,7 @@ export default function EventsList() {
                 onClick={handleLogout}
                 className="px-4 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-100 text-sm font-semibold cursor-pointer"
               >
-                登出
+                {t("登出")}
               </button>
             )}
           </div>
@@ -255,7 +259,7 @@ export default function EventsList() {
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
         {authState === "loading" && (
           <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
-            正在確認登入狀態…
+            {t("正在確認登入狀態…")}
           </div>
         )}
 
@@ -264,34 +268,34 @@ export default function EventsList() {
             role="alert"
             className="bg-white rounded-3xl p-6 shadow-sm border border-red-200 max-w-md mx-auto space-y-4"
           >
-            <h2 className="text-2xl font-bold text-red-900">無法連線至伺服器</h2>
+            <h2 className="text-2xl font-bold text-red-900">{t("無法連線至伺服器")}</h2>
             <p className="text-base text-stone-700">
-              {errorMessage ?? "無法連線至伺服器，請檢查網路狀態後重試。"}
+              {t(errorMessage ?? "無法連線至伺服器，請檢查網路狀態後重試。")}
             </p>
             <button
               type="button"
               onClick={() => void loadPage(null, false)}
               className="w-full min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer"
             >
-              重新嘗試
+              {t("重新嘗試")}
             </button>
           </section>
         )}
 
         {authState === "unauthenticated" && (
           <section className="bg-white rounded-3xl p-6 shadow-sm border border-stone-200 max-w-md mx-auto space-y-4">
-            <h2 className="text-2xl font-bold text-stone-950">請先登入</h2>
+            <h2 className="text-2xl font-bold text-stone-950">{t("請先登入")}</h2>
             <p className="text-base text-stone-700">
-              事件清單受密碼保護，未登入無法檢視任何紀錄。
+              {t("事件清單受密碼保護，未登入無法檢視任何紀錄。")}
             </p>
             <form onSubmit={handleLogin} className="space-y-3">
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="請輸入網頁登入密碼"
+                placeholder={t("請輸入網頁登入密碼")}
                 autoComplete="current-password"
-                aria-label="網頁登入密碼"
+                aria-label={t("網頁登入密碼")}
                 className="w-full rounded-xl border border-stone-300 px-4 py-3 text-lg bg-stone-50"
               />
               <button
@@ -299,11 +303,11 @@ export default function EventsList() {
                 disabled={loginBusy}
                 className="w-full min-h-[52px] rounded-xl bg-emerald-700 text-white text-lg font-bold cursor-pointer disabled:opacity-60"
               >
-                {loginBusy ? "登入中…" : "登入檢視清單"}
+                {loginBusy ? t("登入中…") : t("登入檢視清單")}
               </button>
               {loginError && (
                 <p className="text-sm font-semibold text-red-700" role="alert">
-                  {loginError}
+                  {t(loginError)}
                 </p>
               )}
             </form>
@@ -314,14 +318,14 @@ export default function EventsList() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xl font-bold text-stone-900">
-                伺服器總筆數：{total} 筆（依最新收到順序排列）
+                {t("伺服器總筆數：{n} 筆（依最新收到順序排列）", { n: total })}
               </p>
               <button
                 type="button"
                 onClick={() => void loadPage(null, false)}
                 className="px-4 py-2 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
               >
-                重新整理
+                {t("重新整理")}
               </button>
             </div>
 
@@ -330,20 +334,20 @@ export default function EventsList() {
                 role="alert"
                 className="rounded-2xl bg-red-50 border border-red-300 p-4 text-red-900 font-semibold flex flex-wrap items-center justify-between gap-3"
               >
-                <span>{errorMessage}</span>
+                <span>{t(errorMessage)}</span>
                 <button
                   type="button"
                   onClick={() => void loadPage(null, false)}
                   className="px-4 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold cursor-pointer"
                 >
-                  重試
+                  {t("重試")}
                 </button>
               </div>
             )}
 
             {items.length === 0 ? (
               <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
-                目前伺服器還沒有任何事件紀錄。
+                {t("目前伺服器還沒有任何事件紀錄。")}
               </div>
             ) : (
               <ol className="space-y-3">
@@ -366,14 +370,14 @@ export default function EventsList() {
                                 : "bg-emerald-100 text-emerald-900"
                             }`}
                           >
-                            {item.source === "phone" ? "手機" : "硬體"}
+                            {item.source === "phone" ? t("手機") : t("硬體")}
                           </span>
                           <span className="font-mono text-xs bg-stone-100 text-stone-700 px-2 py-0.5 rounded">
                             boot {item.boot_id} / seq {item.seq}
                           </span>
                         </div>
                         <time className="text-sm font-semibold text-stone-700">
-                          {formatLocalDateTime(item.utc_time)}
+                          {t(formatLocalDateTime(item.utc_time))}
                         </time>
                       </div>
 
@@ -385,7 +389,7 @@ export default function EventsList() {
                               : "bg-stone-50 border-stone-200"
                           }`}
                         >
-                          <p className="text-xs font-semibold text-stone-600">球桿／貼紙</p>
+                          <p className="text-xs font-semibold text-stone-600">{t("球桿／貼紙")}</p>
                           <div className="flex flex-wrap items-center gap-2 mt-0.5">
                             {item.tag_name ? (
                               <>
@@ -408,18 +412,18 @@ export default function EventsList() {
                                 </p>
                                 {item.tag_disabled && (
                                   <span className="text-xs font-bold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
-                                    已停用
+                                    {t("已停用")}
                                   </span>
                                 )}
                               </>
                             ) : (
                               <>
-                                <p className="text-lg font-bold text-stone-700">未綁定</p>
+                                <p className="text-lg font-bold text-stone-700">{t("未綁定")}</p>
                                 <Link
                                   href={`/clubs?tag=${encodeURIComponent(item.tag_uid)}`}
                                   className="px-2.5 py-0.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
                                 >
-                                  前往綁定
+                                  {t("前往綁定")}
                                 </Link>
                               </>
                             )}
@@ -429,13 +433,13 @@ export default function EventsList() {
                           </p>
                         </div>
                         <div className="bg-stone-50 rounded-xl px-3 py-2 border border-stone-200">
-                          <p className="text-xs font-semibold text-stone-600">位置與誤差</p>
+                          <p className="text-xs font-semibold text-stone-600">{t("位置與誤差")}</p>
                           {hasLocation ? (
                             <p className="font-mono text-base font-semibold text-stone-900">
                               {item.lat!.toFixed(5)}, {item.lon!.toFixed(5)}
                               {item.accuracy_m !== null && (
                                 <span className="ml-2 text-emerald-900 font-sans text-sm font-bold">
-                                  (±{formatAccuracyMeters(item.accuracy_m)} 公尺)
+                                  ({t("±{n} 公尺", { n: formatAccuracyMeters(item.accuracy_m) })})
                                 </span>
                               )}
                               {item.accuracy_m === null && item.hdop !== null && (
@@ -445,14 +449,14 @@ export default function EventsList() {
                               )}
                             </p>
                           ) : (
-                            <p className="text-base font-bold text-amber-800">無定位</p>
+                            <p className="text-base font-bold text-amber-800">{t("無定位")}</p>
                           )}
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 pt-0.5">
-                        <span className="font-mono break-all">來源：{item.device_id}</span>
-                        <span>收到時間：{formatLocalDateTime(item.received_at)}</span>
+                        <span className="font-mono break-all">{t("來源：{id}", { id: item.device_id })}</span>
+                        <span>{t("收到時間：{time}", { time: t(formatLocalDateTime(item.received_at)) })}</span>
                       </div>
                     </li>
                   );
@@ -468,7 +472,7 @@ export default function EventsList() {
                   disabled={loadingMore}
                   className="w-full min-h-[52px] rounded-2xl bg-white border-2 border-emerald-700 text-emerald-900 text-lg font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {loadingMore ? "載入中…" : "載入更早紀錄"}
+                  {loadingMore ? t("載入中…") : t("載入更早紀錄")}
                 </button>
               </div>
             )}
