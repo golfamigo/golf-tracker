@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   CourseOutlineShape,
   ScorecardEventItem,
@@ -14,6 +14,8 @@ import {
   OUTLINE_LEGEND_META,
   PHOTO2_ATTRIBUTION,
 } from "../lib/scorecard-logic.mjs";
+import { placeDistanceLabels, roundedPath } from "../lib/hole-map-art.mjs";
+import { formatDistance, getUnit } from "../lib/units.mjs";
 import { useLang } from "./useLang";
 
 export type HoleMapHoleInput = Pick<
@@ -32,6 +34,19 @@ interface HoleMapPanelProps {
   browseOnly?: boolean;
   /** 回放用：只畫出前幾個落點；null 代表全部。 */
   revealCount?: number | null;
+  /** 距離單位；沒給就用使用者上次的選擇。 */
+  unit?: "yd" | "m";
+}
+
+/** 果嶺旗桿：旗子立在果嶺中心。 */
+function Flag({ x, y }: { x: number; y: number }) {
+  return (
+    <g aria-hidden="true">
+      <ellipse cx={x} cy={y} rx="3.4" ry="1.8" fill="#0f2a1c" />
+      <line x1={x} y1={y} x2={x} y2={y - 17} stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+      <path d={`M${x + 0.6},${y - 17} L${x + 11},${y - 13.6} L${x + 0.6},${y - 10.2} Z`} fill="#ef4444" />
+    </g>
+  );
 }
 
 function formatClusterOrders(orders: number[]): string {
@@ -54,8 +69,13 @@ export default function HoleMapPanel({
   courseAttribution = null,
   browseOnly = false,
   revealCount = null,
+  unit,
 }: HoleMapPanelProps) {
   const { t } = useLang();
+  // 繪製後才讀瀏覽器設定，伺服器與瀏覽器第一次畫出的內容才會一致
+  const [savedUnit, setSavedUnit] = useState<"yd" | "m">("yd");
+  useEffect(() => setSavedUnit(getUnit()), []);
+  const shownUnit = unit ?? savedUnit;
   const outlineProjection = useMemo(
     () =>
       computeHoleOutlineProjection(hole as ScorecardHole, holeOutlines, holeEvents, {
@@ -119,8 +139,13 @@ export default function HoleMapPanel({
     return aSel - bSel || a.order - b.order;
   });
 
-  const treePatternId = `holeMapTrees-${hole.hole_number}`;
-  const gridPatternId = `fairwayGrid-${hole.hole_number}`;
+  const distanceLabels = placeDistanceLabels(
+    shownPoints,
+    (yards) => t(formatDistance(yards, shownUnit)),
+    activeProjection,
+  );
+
+  const id = (name: string) => `holeMap-${name}-${hole.hole_number}`;
   const headingText = isOutlineMode
     ? browseOnly
       ? t("第 {n} 洞球道圖", { n: hole.hole_number })
@@ -158,7 +183,7 @@ export default function HoleMapPanel({
       <div className="p-2 bg-emerald-950">
         <svg
           viewBox={`0 0 ${activeProjection.width} ${activeProjection.height}`}
-          className="w-full h-auto block rounded-xl bg-emerald-900/80"
+          className="w-full h-auto block rounded-xl"
           role="img"
           aria-label={
             isOutlineMode
@@ -168,91 +193,107 @@ export default function HoleMapPanel({
           data-testid="hole-map-svg"
           data-map-mode={isOutlineMode ? "outline" : "schematic"}
         >
+          <defs>
+            {/* 深草區：大小不一的樹冠，對比放低才不會像圓點 */}
+            <pattern id={id("rough")} width="72" height="68" patternUnits="userSpaceOnUse">
+              <rect width="72" height="68" fill="#1c4731" />
+              <circle cx="9" cy="11" r="9" fill="#1f4c35" />
+              <circle cx="7" cy="9" r="4" fill="#224f37" />
+              <circle cx="36" cy="6" r="6" fill="#1f4c35" />
+              <circle cx="35" cy="5" r="3" fill="#224f37" />
+              <circle cx="58" cy="19" r="10" fill="#1f4c35" />
+              <circle cx="56" cy="17" r="5" fill="#224f37" />
+              <circle cx="24" cy="31" r="7" fill="#1f4c35" />
+              <circle cx="23" cy="30" r="3" fill="#224f37" />
+              <circle cx="47" cy="40" r="11" fill="#1f4c35" />
+              <circle cx="45" cy="38" r="5" fill="#224f37" />
+              <circle cx="7" cy="49" r="8" fill="#1f4c35" />
+              <circle cx="5" cy="47" r="4" fill="#224f37" />
+              <circle cx="30" cy="58" r="9" fill="#1f4c35" />
+              <circle cx="28" cy="56" r="4" fill="#224f37" />
+              <circle cx="63" cy="57" r="7" fill="#1f4c35" />
+              <circle cx="62" cy="56" r="3" fill="#224f37" />
+            </pattern>
+            {/* 球道割草紋 */}
+            <pattern id={id("mow")} width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+              <rect width="22" height="22" fill="#7fc457" />
+              <rect width="11" height="22" fill="#76bb50" />
+            </pattern>
+            <pattern id={id("trees")} width="13" height="13" patternUnits="userSpaceOnUse">
+              <rect width="13" height="13" fill="#17432c" />
+              <circle cx="4" cy="4.4" r="3.8" fill="#2b6842" />
+              <circle cx="3" cy="3.2" r="1.7" fill="#3c7f52" />
+              <circle cx="10" cy="10" r="3.2" fill="#255c3b" />
+            </pattern>
+            <linearGradient id={id("water")} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#62bfe6" />
+              <stop offset="1" stopColor="#2a7fbd" />
+            </linearGradient>
+            <linearGradient id={id("sand")} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#e6cb86" />
+              <stop offset="1" stopColor="#f8e8ba" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width={activeProjection.width} height={activeProjection.height} fill={`url(#${id("rough")})`} />
+
           {isOutlineMode && outlineProjection ? (
             <>
-              <defs>
-                <pattern
-                  id={treePatternId}
-                  width="12"
-                  height="12"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <rect width="12" height="12" fill="#2f6240" />
-                  <circle cx="3.2" cy="3.4" r="2.6" fill="#3b7550" />
-                  <circle cx="9.1" cy="8.8" r="2.8" fill="#37704b" />
-                </pattern>
-              </defs>
-
-              {/* 樹林底圖 */}
-              <rect
-                x="0"
-                y="0"
-                width={outlineProjection.width}
-                height={outlineProjection.height}
-                fill={`url(#${treePatternId})`}
-              />
-
-              {/* 依圖層順序繪製球道圖外框 */}
+              {/* 依圖層順序繪製球道圖外框，轉角修成曲線 */}
               {outlineProjection.shapes.map((shape, idx) => {
                 const meta = OUTLINE_LEGEND_META[shape.kind];
+                const d = roundedPath(shape.points, { closed: !shape.isLine });
+                const unsureEdge = (
+                  <path
+                    data-outline-certain="false"
+                    d={d}
+                    fill="none"
+                    stroke="#ff8a7a"
+                    strokeWidth="1.5"
+                    strokeDasharray="5 4"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                );
                 if (shape.kind === "unsure") {
                   return (
-                    <path
-                      key={`outline-${idx}`}
-                      data-outline-kind="unsure"
-                      data-outline-certain="false"
-                      d={shape.d}
-                      fill="none"
-                      stroke="#ff5a4d"
-                      strokeWidth="2.2"
-                      strokeDasharray="6 4"
-                      strokeLinecap="round"
-                    />
+                    <g key={`outline-${idx}`} data-outline-kind="unsure">
+                      {unsureEdge}
+                    </g>
                   );
                 }
                 if (shape.kind === "path") {
                   return (
                     <g key={`outline-${idx}`} data-outline-kind="path">
                       <path
-                        d={shape.d}
+                        d={d}
                         fill="none"
-                        stroke="#d9d6cc"
+                        stroke="#e4dcc6"
+                        strokeOpacity="0.85"
                         strokeWidth={shape.strokeWidthPx}
                         strokeLinejoin="round"
                         strokeLinecap="round"
                       />
-                      {!shape.certain && (
-                        <path
-                          data-outline-certain="false"
-                          d={shape.d}
-                          fill="none"
-                          stroke="#ff5a4d"
-                          strokeWidth="2"
-                          strokeDasharray="6 4"
-                          strokeLinecap="round"
-                        />
-                      )}
+                      {!shape.certain && unsureEdge}
                     </g>
                   );
                 }
 
                 const fill =
-                  shape.kind === "trees"
-                    ? `url(#${treePatternId})`
-                    : (meta?.fill ?? "#8fc265");
-                const stroke =
-                  shape.kind === "trees" || shape.kind === "patharea"
-                    ? "none"
-                    : (meta?.stroke ?? "none");
-                const strokeWidth =
-                  shape.kind === "green"
-                    ? 1.8
-                    : shape.kind === "green2" ||
-                        shape.kind === "bunker" ||
-                        shape.kind === "water" ||
-                        shape.kind === "tee"
-                      ? 1.2
-                      : 0.9;
+                  shape.kind === "fairway"
+                    ? `url(#${id("mow")})`
+                    : shape.kind === "trees" || shape.kind === "water"
+                      ? `url(#${id(shape.kind)})`
+                      : shape.kind === "bunker"
+                        ? `url(#${id("sand")})`
+                        : (meta?.fill ?? "#569848");
+                const outline = shape.kind === "patharea" ? "none" : (meta?.stroke ?? "none");
+                // 草地與果嶺外圍多一圈過渡色，層次才分得出來
+                const rim =
+                  shape.kind === "grass"
+                    ? { color: "#3f7f3f", width: 9 }
+                    : shape.kind === "green" || shape.kind === "green2"
+                      ? { color: "#8bcb62", width: 8 }
+                      : null;
 
                 return (
                   <g
@@ -260,247 +301,150 @@ export default function HoleMapPanel({
                     data-outline-kind={shape.kind}
                     data-outline-certain={shape.certain ? "true" : "false"}
                   >
+                    {shape.kind === "grass" && (
+                      <path d={d} transform="translate(0 4)" fill="#000000" fillOpacity="0.22" />
+                    )}
+                    {rim && <path d={d} fill="none" stroke={rim.color} strokeWidth={rim.width} strokeLinejoin="round" />}
                     <path
-                      d={shape.d}
+                      d={d}
                       fill={fill}
-                      stroke={stroke}
-                      strokeWidth={stroke === "none" ? 0 : strokeWidth}
+                      stroke={outline}
+                      strokeWidth={outline === "none" ? 0 : shape.kind === "green" ? 1.4 : 1.1}
                       strokeLinejoin="round"
                     />
-                    {!shape.certain && (
-                      <path
-                        d={shape.d}
-                        fill="none"
-                        stroke="#ff5a4d"
-                        strokeWidth="2"
-                        strokeDasharray="6 4"
-                        strokeLinejoin="round"
-                      />
-                    )}
+                    {!shape.certain && unsureEdge}
                   </g>
                 );
               })}
 
-              {/* 淡色參考路線與果嶺中心點 */}
+              {/* 淡色參考路線 */}
               {routePath && (
                 <path
-                  d={routePath}
+                  d={roundedPath(outlineProjection.routePoints, { closed: false, radius: 30 })}
                   fill="none"
-                  stroke="rgba(15,23,42,0.22)"
-                  strokeWidth="1.6"
-                  strokeDasharray="4 4"
+                  stroke="#ffffff"
+                  strokeOpacity="0.35"
+                  strokeWidth="1.4"
+                  strokeDasharray="1 6"
                   strokeLinecap="round"
                 />
               )}
-
-              {outlineProjection.greenPoints.map((g, idx) => (
-                <g key={`green-pin-${g.label}-${idx}`}>
-                  <circle
-                    cx={g.x}
-                    cy={g.y}
-                    r="3.2"
-                    fill="#dc2626"
-                    stroke="#ffffff"
-                    strokeWidth="1.2"
-                  />
-                  {outlineProjection.greenPoints.length > 1 && (
-                    <text
-                      x={g.x}
-                      y={g.y - 6}
-                      textAnchor="middle"
-                      fontSize="9"
-                      fontWeight="bold"
-                      fill="#0f172a"
-                      stroke="#ffffff"
-                      strokeWidth="2.8"
-                      paintOrder="stroke"
-                    >
-                      {t(g.label === "left" ? "左" : g.label === "right" ? "右" : "主")}
-                    </text>
-                  )}
-                </g>
-              ))}
             </>
           ) : (
             <>
-              <defs>
-                <pattern id={gridPatternId} width="32" height="32" patternUnits="userSpaceOnUse">
-                  <path
-                    d="M 32 0 L 0 0 0 32"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.06)"
-                    strokeWidth="1"
-                  />
-                </pattern>
-              </defs>
-              <rect
-                x="0"
-                y="0"
-                width={activeProjection.width}
-                height={activeProjection.height}
-                fill={`url(#${gridPatternId})`}
-              />
-
-              {/* 球道中心路線（發球台 → 果嶺） */}
+              {/* 沒有外框時：沿路線畫出簡化球道與果嶺 */}
               {routePath && (
-                <path
-                  d={routePath}
-                  fill="none"
-                  stroke="rgba(167,243,208,0.45)"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray="6 6"
-                />
+                <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={roundedPath(activeProjection.routePoints, { closed: false, radius: 30 })} stroke="#3f7f3f" strokeWidth="44" />
+                  <path d={roundedPath(activeProjection.routePoints, { closed: false, radius: 30 })} stroke="#569848" strokeWidth="36" />
+                  <path d={roundedPath(activeProjection.routePoints, { closed: false, radius: 30 })} stroke="#76bb50" strokeWidth="20" />
+                </g>
               )}
-
-              {/* 發球台標記 */}
+              {activeProjection.greenPoints.map((g, idx) => (
+                <circle key={`ground-${g.label}-${idx}`} cx={g.x} cy={g.y} r="14" fill="#bdec8c" stroke="#8bcb62" strokeWidth="4" />
+              ))}
               {activeProjection.routePoints.length > 0 && (
                 <g>
                   <rect
-                    x={activeProjection.routePoints[0].x - 7}
-                    y={activeProjection.routePoints[0].y - 7}
-                    width="14"
-                    height="14"
-                    rx="3"
-                    fill="#065f46"
-                    stroke="#a7f3d0"
+                    x={activeProjection.routePoints[0].x - 8}
+                    y={activeProjection.routePoints[0].y - 8}
+                    width="16"
+                    height="16"
+                    rx="5"
+                    fill="#a9dc78"
+                    stroke="#eafbd6"
                     strokeWidth="1.5"
                   />
                   <text
                     x={activeProjection.routePoints[0].x}
                     y={activeProjection.routePoints[0].y + 3.5}
                     textAnchor="middle"
-                    fontSize="9"
+                    fontSize="9.5"
                     fontWeight="bold"
-                    fill="#ecfdf5"
+                    fill="#14432b"
                   >
                     T
                   </text>
                 </g>
               )}
-
-              {/* 果嶺中心（單果嶺或左右雙果嶺） */}
-              {activeProjection.greenPoints.map((g, idx) => (
-                <g key={`${g.label}-${idx}`}>
-                  <circle
-                    cx={g.x}
-                    cy={g.y}
-                    r="11"
-                    fill="rgba(52,211,153,0.28)"
-                    stroke="#34d399"
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x={g.x}
-                    y={g.y + 3.5}
-                    textAnchor="middle"
-                    fontSize="8.5"
-                    fontWeight="bold"
-                    fill="#d1fae5"
-                  >
-                    {g.label === "left" ? "L" : g.label === "right" ? "R" : "G"}
-                  </text>
-                </g>
-              ))}
             </>
           )}
 
-          {/* 實際擊球連線（沿原始投影位置連接；球道圖模式下加暗色外框提升對比） */}
-          {shownPoints.length >= 2 && (
-            <>
-              {isOutlineMode && (
-                <path
-                  d={shotPath}
-                  fill="none"
-                  stroke="#0f172a"
-                  strokeOpacity="0.8"
-                  strokeWidth="4.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+          {activeProjection.greenPoints.map((g, idx) => (
+            <g key={`green-pin-${g.label}-${idx}`}>
+              <Flag x={g.x} y={g.y} />
+              {activeProjection.greenPoints.length > 1 && (
+                <text
+                  x={g.x}
+                  y={g.y - 21}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fontWeight="bold"
+                  fill="#ffffff"
+                  stroke="#0f2a1c"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                >
+                  {t(g.label === "left" ? "左" : g.label === "right" ? "右" : "主")}
+                </text>
               )}
-              <path
-                d={shotPath}
-                fill="none"
-                stroke="#fbbf24"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </>
+            </g>
+          ))}
+
+          {/* 實際擊球連線（沿原始投影位置連接） */}
+          {shownPoints.length >= 2 && (
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <path d={shotPath} stroke="#0b1f17" strokeOpacity="0.45" strokeWidth="4.6" />
+              <path d={shotPath} stroke="#ffffff" strokeWidth="2" />
+            </g>
           )}
 
           {/* 重疊群組的真實落點錨點與指引線 */}
           {activeProjection.shotPoints
             .filter((pt) => pt.isOffset && shownIds.has(pt.event.id))
             .map((pt) => (
-              <g key={`leader-${pt.event.id}`}>
-                {isOutlineMode && (
-                  <line
-                    x1={pt.rawX}
-                    y1={pt.rawY}
-                    x2={pt.x}
-                    y2={pt.y}
-                    stroke="#0f172a"
-                    strokeOpacity="0.75"
-                    strokeWidth="3.2"
-                  />
-                )}
-                <line
-                  x1={pt.rawX}
-                  y1={pt.rawY}
-                  x2={pt.x}
-                  y2={pt.y}
-                  stroke={pt.event.id === selectedEventId ? "#fef08a" : "#ffffff"}
-                  strokeWidth={pt.event.id === selectedEventId ? "1.8" : "1.4"}
-                  strokeDasharray="2 2"
-                />
-              </g>
+              <line
+                key={`leader-${pt.event.id}`}
+                x1={pt.rawX}
+                y1={pt.rawY}
+                x2={pt.x}
+                y2={pt.y}
+                stroke={pt.event.id === selectedEventId ? "#fde047" : "#ffffff"}
+                strokeWidth="1.4"
+                strokeDasharray="2 2"
+              />
             ))}
           {shownClusters.map((cluster, idx) => (
             <circle
               key={`cluster-anchor-${idx}`}
               cx={cluster.anchorX}
               cy={cluster.anchorY}
-              r="3.4"
-              fill="#fbbf24"
-              stroke="#0f172a"
+              r="3"
+              fill="#ffffff"
+              stroke="#0b1f17"
               strokeWidth="1.2"
             />
           ))}
 
-          {/* 每一桿落點標記（高對比配色，確保在淺綠、藍、沙色上皆清楚可辨） */}
+          {/* 落點之間的距離 */}
+          {distanceLabels.map((label) => (
+            <g key={`distance-${label.key}`} data-testid={`hole-map-distance-${label.order}`} aria-hidden="true">
+              <rect x={label.x} y={label.y} width={label.w} height={label.h} rx="7.5" fill="#0b1f17" fillOpacity="0.82" />
+              <text x={label.cx} y={label.cy + 3.4} textAnchor="middle" fontSize="9.5" fontWeight="bold" fill="#ffffff">
+                {label.text}
+              </text>
+            </g>
+          ))}
+
+          {/* 每一桿落點標記（白底深字，在草地、水、沙上都看得清楚） */}
           {orderedShotPoints.map((pt) => {
             const isSelected = pt.event.id === selectedEventId;
             const isPenalty = pt.event.tag_kind === "penalty";
             const isUnbound = pt.event.tag_kind === null;
 
-            const fill = isSelected
-              ? "#f59e0b"
-              : isPenalty
-                ? "#dc2626"
-                : isUnbound
-                  ? "#57534e"
-                  : isOutlineMode
-                    ? "#0f172a"
-                    : "#ffffff";
-            const stroke = isSelected
-              ? isOutlineMode
-                ? "#0f172a"
-                : "#ffffff"
-              : isOutlineMode
-                ? "#ffffff"
-                : isPenalty
-                  ? "#fecaca"
-                  : "#022c22";
-            const textColor = isSelected
-              ? isOutlineMode
-                ? "#0f172a"
-                : "#ffffff"
-              : isPenalty || isOutlineMode || isUnbound
-                ? "#ffffff"
-                : "#064e3b";
+            const fill = isSelected ? "#fde047" : isPenalty ? "#dc2626" : isUnbound ? "#78716c" : "#ffffff";
+            const stroke = isSelected || isPenalty || isUnbound ? "#ffffff" : "#0b1f17";
+            const textColor = !isSelected && (isPenalty || isUnbound) ? "#ffffff" : "#0b1f17";
 
             return (
               <g
@@ -520,41 +464,21 @@ export default function HoleMapPanel({
                   }
                 }}
               >
-                {isSelected && (
-                  <>
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r="16"
-                      fill="none"
-                      stroke={isOutlineMode ? "#ffffff" : "#fef08a"}
-                      strokeWidth={isOutlineMode ? "3.5" : "2.5"}
-                    />
-                    {isOutlineMode && (
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="14.5"
-                        fill="none"
-                        stroke="#0f172a"
-                        strokeWidth="1.6"
-                      />
-                    )}
-                  </>
-                )}
+                {isSelected && <circle cx={pt.x} cy={pt.y} r="17" fill="#fde047" fillOpacity="0.35" />}
+                <circle cx={pt.x} cy={pt.y + 2} r="11" fill="#000000" fillOpacity="0.3" />
                 <circle
                   cx={pt.x}
                   cy={pt.y}
                   r={isSelected ? 11.5 : 10.5}
                   fill={fill}
                   stroke={stroke}
-                  strokeWidth={isOutlineMode ? 2.2 : isSelected ? 2 : 1.5}
+                  strokeWidth={isSelected ? 2.5 : 1.8}
                 />
                 <text
                   x={pt.x}
                   y={pt.y + 3.5}
                   textAnchor="middle"
-                  fontSize="9.5"
+                  fontSize="10.5"
                   fontWeight="bold"
                   fill={textColor}
                 >
@@ -610,7 +534,7 @@ export default function HoleMapPanel({
           </div>
           {!browseOnly && outlineProjection.shotPoints.length > 0 && (
             <p className="text-emerald-200/90">
-              {t("深圈 球桿 · 紅圈 罰桿 · 橘圈 已選取")}
+              {t("白圈 球桿 · 紅圈 罰桿 · 黃圈 已選取")}
             </p>
           )}
         </div>
@@ -621,7 +545,7 @@ export default function HoleMapPanel({
         className="px-3.5 py-2 bg-emerald-950/90 border-t border-emerald-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/90"
       >
         {!isOutlineMode && !browseOnly && (
-          <span>{t("T 發球台 · G/L/R 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 橘圈 已選取")}</span>
+          <span>{t("T 發球台 · 紅旗 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 黃圈 已選取")}</span>
         )}
         <span>
           <a

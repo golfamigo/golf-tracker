@@ -233,9 +233,8 @@ export const EN = {
   "第 {n} 筆：{name}": "{n}: {name}",
   "近距離桿次已自動錯開顯示（{list}），每桿皆可直接點選": "Close shots are spread out ({list}). Each one can be tapped.",
   "球道圖暫時無法讀取，已改顯示路線示意圖，成績與點選照常可用。": "The course map cannot be loaded. Showing the route instead.",
-  "深圈 球桿 · 紅圈 罰桿 · 橘圈 已選取": "Dark: shot · Red: penalty · Orange: selected",
-  "T 發球台 · G/L/R 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 橘圈 已選取":
-    "T tee · G/L/R green · White: shot · Red: penalty · Orange: selected",
+  "白圈 球桿 · 紅圈 罰桿 · 黃圈 已選取": "White: shot · Red: penalty · Yellow: selected",
+  "T 發球台 · 紅旗 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 黃圈 已選取": "T: tee · Flag: green · White: shot · Red: penalty · Yellow: selected",
 
   // 定位與上傳訊息
   "這個瀏覽器不支援定位，記桿時仍會存檔並標記為「無定位」。": "This browser has no location. Shots are saved without a position.",
