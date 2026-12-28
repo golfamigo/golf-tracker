@@ -7,6 +7,8 @@ import { sphericalDistanceMeters, sphericalDistanceYards } from "./map-geometry.
 
 export const MIN_SHOTS_FOR_ADVICE = 3;
 export const ON_GREEN_YARDS = 15;
+/** 離所有球洞路線超過此距離，視為不在這座球場。 */
+export const OFF_COURSE_METERS = 250;
 const SHORT_GAME_RATIO = 0.6;
 const LONG_MARGIN_YARDS = 15;
 
@@ -21,7 +23,9 @@ function distanceToSegment(point, a, b) {
   return sphericalDistanceMeters(point[0], point[1], a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]));
 }
 
-/** 路線離目前位置最近的球洞；沒有路線資料回傳 null。 */
+/**
+ * 路線離目前位置最近的球洞；沒有路線資料，或離所有球洞太遠（人不在這座球場）回傳 null。
+ */
 export function nearestHole(holes, lat, lon) {
   let best = null;
   let bestDistance = Infinity;
@@ -35,7 +39,13 @@ export function nearestHole(holes, lat, lon) {
       }
     }
   }
-  return best;
+  return bestDistance <= OFF_COURSE_METERS ? best : null;
+}
+
+export function offCourseMessage(courseCount) {
+  return courseCount > 1
+    ? "目前位置不在這座球場，請改選球場。"
+    : "目前位置不在這座球場，所以不算距離，也不建議球桿。";
 }
 
 export function greenDistances(hole, lat, lon) {

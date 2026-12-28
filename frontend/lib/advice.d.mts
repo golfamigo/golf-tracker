@@ -2,6 +2,8 @@ import type { ClubStat } from "./stats-client.mjs";
 
 export const MIN_SHOTS_FOR_ADVICE: number;
 export const ON_GREEN_YARDS: number;
+export const OFF_COURSE_METERS: number;
+export function offCourseMessage(courseCount: number): string;
 
 export function nearestHole(
   holes: { hole: number; route: [number, number][] }[],

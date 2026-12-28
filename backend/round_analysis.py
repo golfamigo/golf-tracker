@@ -16,6 +16,8 @@ MAX_ACCURACY_M = 30.0
 MIN_SIDE_DISTANCE_YD = 50
 SIDE_MARGIN_YD = 10
 AIM_AHEAD_M = 30.0
+# 雙果嶺：落點離某個果嶺中心在此距離內，就以那個果嶺為目標
+REACHED_GREEN_YD = 40
 FAIRWAY_KINDS = frozenset({"fairway"})
 GREEN_KINDS = frozenset({"green", "green2"})
 
@@ -37,26 +39,10 @@ def _located(event: Mapping[str, Any]) -> bool:
     )
 
 
-def _green_center(hole: Mapping[str, Any]) -> tuple[float, float] | None:
-    greens = hole.get("greens") or []
-    if not greens:
-        return None
-    return (
-        sum(g["lat"] for g in greens) / len(greens),
-        sum(g["lon"] for g in greens) / len(greens),
-    )
-
-
-def _aim_point(
-    hole: Mapping[str, Any], plane: LocalTangentPlane, start: tuple[float, float]
+def _turn_point(
+    route: list[tuple[float, float]], start: tuple[float, float]
 ) -> tuple[float, float] | None:
-    """瞄準點：路線上位於擊球點前方的下一個轉折點，沒有就用果嶺中心。"""
-    route = [plane.to_xy(lat, lon) for lat, lon in (hole.get("route") or [])]
-    green = _green_center(hole)
-    green_xy = None if green is None else plane.to_xy(*green)
-    if len(route) < 2:
-        return green_xy
-
+    """路線上位於擊球點前方的下一個轉折點（不含起點與終點）。"""
     # 擊球點投影到路線上的累積距離
     best_d, best_along, travelled = float("inf"), 0.0, 0.0
     cumulative = [0.0]
@@ -74,7 +60,32 @@ def _aim_point(
     for index in range(1, len(route) - 1):
         if cumulative[index] > best_along + AIM_AHEAD_M:
             return route[index]
-    return green_xy or route[-1]
+    return None
+
+
+def _aim_points(
+    hole: Mapping[str, Any],
+    plane: LocalTangentPlane,
+    start: tuple[float, float],
+    landing: tuple[float, float],
+) -> list[tuple[float, float]]:
+    """可能的瞄準點。雙果嶺且球沒打到果嶺附近時，兩個果嶺都算。"""
+    route = [plane.to_xy(lat, lon) for lat, lon in (hole.get("route") or [])]
+    greens = [plane.to_xy(g["lat"], g["lon"]) for g in (hole.get("greens") or [])]
+    if len(greens) > 1:
+        def gap(green: tuple[float, float]) -> float:
+            return ((green[0] - landing[0]) ** 2 + (green[1] - landing[1]) ** 2) ** 0.5
+
+        nearest = min(greens, key=gap)
+        if meters_to_display_yards(gap(nearest)) <= REACHED_GREEN_YD:
+            return [nearest]
+    if len(route) >= 2:
+        turn = _turn_point(route, start)
+        if turn is not None:
+            return [turn]
+    if greens:
+        return greens
+    return [route[-1]] if len(route) >= 2 else []
 
 
 def side_offset_yards(
@@ -85,16 +96,21 @@ def side_offset_yards(
         return None
     plane = LocalTangentPlane.from_origin(start[0], start[1])
     origin = plane.to_xy(*start)
-    aim = _aim_point(hole, plane, origin)
-    if aim is None:
-        return None
-    ax, ay = aim[0] - origin[0], aim[1] - origin[1]
-    length = (ax * ax + ay * ay) ** 0.5
-    if length < 1.0:
-        return None
     lx, ly = plane.to_xy(*end)
-    # 以 x 向東、y 向北：叉積為負代表落在瞄準線右側
-    right_m = -(ax * (ly - origin[1]) - ay * (lx - origin[0])) / length
+    offsets = []
+    for aim in _aim_points(hole, plane, origin, (lx, ly)):
+        ax, ay = aim[0] - origin[0], aim[1] - origin[1]
+        length = (ax * ax + ay * ay) ** 0.5
+        if length < 1.0:
+            continue
+        # 以 x 向東、y 向北：叉積為負代表落在瞄準線右側
+        offsets.append(-(ax * (ly - origin[1]) - ay * (lx - origin[0])) / length)
+    if not offsets:
+        return None
+    # 落在兩條瞄準線中間，不算偏
+    if len(offsets) > 1 and min(offsets) <= 0 <= max(offsets):
+        return 0
+    right_m = min(offsets, key=abs)
     yards = meters_to_display_yards(abs(right_m))
     return yards if right_m >= 0 else -yards
 

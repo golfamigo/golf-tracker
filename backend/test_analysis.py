@@ -1,6 +1,6 @@
 """球桿距離、偏左偏右與賽後分析（虛構的 Null Island 座標）。"""
 
-from round_analysis import analyze_round, point_in_polygon, summarize_clubs
+from round_analysis import analyze_round, point_in_polygon, side_offset_yards, summarize_clubs
 
 YD_PER_DEG = 111_194.93 / 0.9144
 
@@ -110,3 +110,33 @@ def test_point_in_polygon():
 
     assert point_in_polygon(deg(5), deg(5), square)
     assert not point_in_polygon(deg(5), deg(15), square)
+
+
+def _double_green_hole():
+    return {
+        "hole_number": 1,
+        "route": [[0.0, 0.0], [deg(400), 0.0]],
+        "greens": [
+            {"label": "left", "lat": deg(400), "lon": deg(-20)},
+            {"label": "right", "lat": deg(400), "lon": deg(20)},
+        ],
+    }
+
+
+def test_straight_to_either_green_is_not_off_line():
+    hole = _double_green_hole()
+    start = (deg(270), 0.0)
+    for side in (-20, 20):
+        assert side_offset_yards(hole, start, (deg(400), deg(side))) == 0
+
+
+def test_real_misses_on_double_green_are_still_counted():
+    hole = _double_green_hole()
+    start = (deg(270), 0.0)
+    assert side_offset_yards(hole, start, (deg(400), deg(45))) > 15
+    assert side_offset_yards(hole, start, (deg(400), deg(-45))) < -15
+    # 開球遠遠打偏
+    assert side_offset_yards(hole, (0.0, 0.0), (deg(230), deg(60))) > 30
+    assert side_offset_yards(hole, (0.0, 0.0), (deg(230), deg(-60))) < -30
+    # 開球打在兩個果嶺的方向之間
+    assert side_offset_yards(hole, (0.0, 0.0), (deg(230), deg(3))) == 0

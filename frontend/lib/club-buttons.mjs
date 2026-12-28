@@ -222,7 +222,7 @@ export async function syncUndoState({
   undoState,
   fetchPage,
   postAdjustment,
-  maxPages = 5,
+  maxPages = 1000,
 }) {
   const pending = pendingUndoSync(records, uploadStates, undoState);
   const acks = [];
@@ -235,6 +235,7 @@ export async function syncUndoState({
   );
   const eventIds = new Map();
   let beforeId = null;
+  let reachedEnd = false;
   for (let page = 0; page < maxPages && eventIds.size < wanted.size; page += 1) {
     const result = await fetchPage({ limit: 100, beforeId });
     if (result.kind !== "ok") {
@@ -248,6 +249,7 @@ export async function syncUndoState({
     }
     beforeId = result.data.next_before_id;
     if (beforeId === null || beforeId === undefined) {
+      reachedEnd = true;
       break;
     }
   }
@@ -263,7 +265,27 @@ export async function syncUndoState({
       acks.push({ key: recordKey(record), want });
     }
   }
-  return { acks, needsLogin: false };
+  // 整份清單都找過仍沒有：回報給畫面，不要默默一直重試
+  const missing = reachedEnd
+    ? [...wanted].filter(([key]) => !eventIds.has(key)).map(([, record]) => recordKey(record))
+    : [];
+  return { acks, needsLogin: false, missing };
+}
+
+export const UNDO_RETRY_MS = 30_000;
+
+/** 失敗後至少隔一段時間才再送；reset() 讓下一次立刻送。 */
+export function createRetryGate(minMs = UNDO_RETRY_MS) {
+  let blockedUntil = 0;
+  return {
+    waitMs: (nowMs) => Math.max(0, blockedUntil - nowMs),
+    failed: (nowMs) => {
+      blockedUntil = nowMs + minMs;
+    },
+    reset: () => {
+      blockedUntil = 0;
+    },
+  };
 }
 
 /** 傳送期間使用者又改了主意時，保留新的決定等下次傳。 */

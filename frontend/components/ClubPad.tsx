@@ -5,8 +5,11 @@ import {
   applyUndoAcks,
   BUTTON_CLUBS,
   createRepeatGuard,
+  createRetryGate,
   loadBag,
   PENALTY_BUTTON,
+  pendingUndoSync,
+  recordKey,
   saveBag,
   saveUndoState,
   setUndone,
@@ -50,10 +53,17 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
   const guardRef = useRef(createRepeatGuard());
   const syncingRef = useRef(false);
   const syncAgainRef = useRef(false);
+  const retryGateRef = useRef(createRetryGate());
+  const missingRef = useRef(new Set<string>());
+  const [missingCount, setMissingCount] = useState(0);
 
   useEffect(() => {
     setBag(loadBag(safeLocalStorage()));
-    const retry = () => setSyncTick((tick) => tick + 1);
+    // 恢復連線、回到頁面時不用等間隔，立刻再送
+    const retry = () => {
+      retryGateRef.current.reset();
+      setSyncTick((tick) => tick + 1);
+    };
     window.addEventListener("online", retry);
     window.addEventListener("focus", retry);
     return () => {
@@ -62,22 +72,48 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
     };
   }, []);
 
+  // 重新登入後立刻再送，找不到的紀錄也重新找一次
+  useEffect(() => {
+    retryGateRef.current.reset();
+    missingRef.current.clear();
+    setMissingCount(0);
+  }, [state.authStatus]);
+
   // 撤銷／恢復：原始紀錄照常上傳，上傳後再把隱藏狀態告訴伺服器
   useEffect(() => {
     if (syncingRef.current) {
       syncAgainRef.current = true;
       return;
     }
+    const waitMs = retryGateRef.current.waitMs(Date.now());
+    if (waitMs > 0) {
+      const timer = window.setTimeout(() => setSyncTick((tick) => tick + 1), waitMs);
+      return () => window.clearTimeout(timer);
+    }
+    const toSync = Object.fromEntries(
+      Object.entries(undoState).filter(([key]) => !missingRef.current.has(key)),
+    );
+    const wanted = pendingUndoSync(state.records, state.uploadStates, toSync).length;
+    if (wanted === 0) return;
+    const failed = () => {
+      retryGateRef.current.failed(Date.now());
+      syncAgainRef.current = true;
+    };
     syncingRef.current = true;
     void syncUndoState({
       records: state.records,
       uploadStates: state.uploadStates,
-      undoState,
+      undoState: toSync,
       fetchPage: (options) => fetchEventsPage(options),
       postAdjustment: ({ eventId, payload }) =>
         postEventAdjustment({ eventId, payload: payload as { action: "hide" | "show" } }),
     })
-      .then(({ acks }) => {
+      .then(({ acks, missing = [] }) => {
+        if (missing.length > 0) {
+          for (const key of missing) missingRef.current.add(key);
+          setMissingCount(missingRef.current.size);
+        }
+        if (acks.length + missing.length < wanted) failed();
         if (acks.length > 0) {
           setUndoState((previous) => {
             const next = applyUndoAcks(previous, acks);
@@ -87,7 +123,8 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
         }
       })
       .catch(() => {
-        // 下次上傳、連上網路或回到頁面時再試
+        // 隔一段時間、連上網路或回到頁面時再試
+        failed();
       })
       .finally(() => {
         syncingRef.current = false;
@@ -123,6 +160,10 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
   };
 
   const changeUndone = (entry: RoundEntry, undone: boolean) => {
+    retryGateRef.current.reset();
+    if (missingRef.current.delete(recordKey(entry.record))) {
+      setMissingCount(missingRef.current.size);
+    }
     setHint(undone ? `已撤銷：${describeEntry(entry)}` : `已恢復：${describeEntry(entry)}`);
     setUndoState((previous) => {
       const next = setUndone(previous, entry.record, undone);
@@ -246,6 +287,11 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
           {summary.unbound > 0 && (
             <p className="text-sm text-amber-900">
               另有 {summary.unbound} 筆未綁定貼紙，沒有算進桿數。
+            </p>
+          )}
+          {missingCount > 0 && (
+            <p className="text-sm font-medium text-amber-900" role="status">
+              有 {missingCount} 筆撤銷在伺服器找不到對應紀錄，成績頁可能還是會算進去。請到事件清單確認。
             </p>
           )}
 

@@ -2054,7 +2054,7 @@
       "method": "GET",
       "path": "/api/v1/stats/clubs",
       "auth": "Requires valid web session cookie only; hardware API keys (X-API-Key / Authorization Bearer) return HTTP 401.",
-      "description": "Per-club distances over all rounds. A shot is measured from one located club record to the next located club record on the same hole; putter records, records followed by a penalty and points with accuracy worse than 30 m are excluded. side_yards is the lateral miss against the line to the next route point or the green centre (positive = right); left_count/right_count count misses beyond 10 yards. Sorted by median_yards descending.",
+      "description": "Per-club distances over all rounds. A shot is measured from one located club record to the next located club record on the same hole; putter records, records followed by a penalty and points with accuracy worse than 30 m are excluded. side_yards is the lateral miss against the line to the next route point or the green centre (positive = right). With two greens, the green the ball finished within 40 yards of is the target; otherwise a ball finishing between the lines to both greens counts as 0 and any other is measured against the nearer line; left_count/right_count count misses beyond 10 yards. Sorted by median_yards descending.",
       "response_200": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

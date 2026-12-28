@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { adviseClub, greenDistances, isOnGreen, nearestHole, sideTendency } from "../lib/advice.mjs";
+import { adviseClub, greenDistances, isOnGreen, nearestHole, offCourseMessage, sideTendency } from "../lib/advice.mjs";
 import { buildShareModel, fitPaths } from "../lib/share-card.mjs";
 import { fetchClubStats, loadClubStats, saveClubStats } from "../lib/stats-client.mjs";
 
@@ -94,4 +94,18 @@ test("club stats are cached without coordinates and 401 is reported", async () =
   });
   assert.equal(result.kind, "error");
   assert.equal(result.status, 401);
+});
+
+test("on-course advice only when standing on that course, even with a single course", () => {
+  const holes = [
+    { hole: 1, route: [[0, 0], [0.003, 0]] },
+    { hole: 14, route: [[0, 0.002], [0.003, 0.002]] },
+  ];
+  // 球場內（球道旁約 55 公尺）
+  assert.equal(nearestHole(holes, 0.0015, -0.0005), 1);
+  // 球場外：不給洞號
+  assert.equal(nearestHole(holes, 0.3, 0.3), null);
+  assert.equal(nearestHole(holes, 0.0015, -0.004), null);
+  assert.match(offCourseMessage(1), /目前位置不在這座球場/);
+  assert.match(offCourseMessage(2), /改選球場/);
 });

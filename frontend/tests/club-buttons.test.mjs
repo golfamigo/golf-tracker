@@ -6,6 +6,7 @@ import {
   BUTTON_CLUBS,
   buttonBinding,
   createRepeatGuard,
+  createRetryGate,
   DEFAULT_BAG_CODES,
   loadBag,
   PENALTY_BUTTON,
@@ -154,4 +155,43 @@ test("不用 NFC 也能按鍵記桿：先存手機、帶當下定位，停止 NF
   assert.equal(watching, 1);
   controller.stopManualRecording();
   assert.equal(watching, 0);
+});
+
+test("較舊紀錄的撤銷也找得到；整份清單都沒有就回報", async () => {
+  const records = [record(2, uidOf("7I"), 1), record(1, uidOf("1W"), 3)];
+  const undoState = setUndone(setUndone({}, records[0], true), records[1], true);
+  const uploadStates = {
+    1: { seq: 1, status: "uploaded", device_id: "phone-a" },
+    2: { seq: 2, status: "uploaded", device_id: "phone-a" },
+  };
+  // 要找的紀錄在第 8 頁，另一筆不在清單裡
+  const result = await syncUndoState({
+    records,
+    undoState,
+    uploadStates,
+    fetchPage: async ({ beforeId }) => {
+      const page = beforeId === null ? 1 : beforeId;
+      return {
+        kind: "ok",
+        data: {
+          items: page === 8 ? [{ id: 5, device_id: "phone-a", boot_id: 0, seq: 1 }] : [],
+          next_before_id: page < 9 ? page + 1 : null,
+        },
+      };
+    },
+    postAdjustment: async () => ({ kind: "ok" }),
+  });
+  assert.deepEqual(result.acks.map((a) => a.key), [recordKey(records[1])]);
+  assert.deepEqual(result.missing, [recordKey(records[0])]);
+});
+
+test("撤銷送不出去時隔一段時間才重試，重設後立刻重試", () => {
+  const gate = createRetryGate(30_000);
+  assert.equal(gate.waitMs(0), 0);
+  gate.failed(1_000);
+  assert.equal(gate.waitMs(2_000), 29_000);
+  assert.equal(gate.waitMs(31_000), 0);
+  gate.failed(40_000);
+  gate.reset();
+  assert.equal(gate.waitMs(40_001), 0);
 });

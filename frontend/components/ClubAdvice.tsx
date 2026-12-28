@@ -7,6 +7,7 @@ import {
   isOnGreen,
   MIN_SHOTS_FOR_ADVICE,
   nearestHole,
+  offCourseMessage,
   sideTendency,
   type ClubAdvice as Advice,
 } from "../lib/advice.mjs";
@@ -135,8 +136,12 @@ export default function ClubAdvice() {
     setMessage(null);
     try {
       const next = await currentFix();
+      const nearestNumber = nearestHole(courseMap.holes, next.lat, next.lon);
       setFix(next);
-      setHoleNumber(nearestHole(courseMap.holes, next.lat, next.lon));
+      setHoleNumber(nearestNumber);
+      if (nearestNumber === null) {
+        setMessage(offCourseMessage(courses.length));
+      }
     } catch {
       setFix(null);
       setMessage("拿不到目前位置，請確認定位權限後再試。");
@@ -188,6 +193,10 @@ export default function ClubAdvice() {
             ))}
           </select>
         </label>
+      )}
+
+      {courseMap && (
+        <p className="text-base font-bold text-stone-950">目前使用的球場：{courseMap.name}</p>
       )}
 
       <button
