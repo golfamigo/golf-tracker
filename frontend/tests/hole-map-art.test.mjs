@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { placeDistanceLabels, roundedPath } from "../lib/hole-map-art.mjs";
+import { computeHoleOutlineProjection } from "../lib/scorecard-logic.mjs";
 
 const square = [
   { x: 0, y: 0 },
@@ -57,4 +58,19 @@ test("no distance across penalties, gaps in the order, or very short strokes", (
   assert.deepEqual(placeDistanceLabels(gap, format, bounds), []);
   const putt = [shot(1, 160, 100, 0.001), shot(2, 160, 80, 0.00102)];
   assert.deepEqual(placeDistanceLabels(putt, format, bounds), []);
+});
+
+test("cart paths are kept in the data but not drawn, listed or framed", () => {
+  const hole = { hole_number: 1, par: 4, route: [[0, 0], [0.003, 0]], greens: [{ label: "main", lat: 0.003, lon: 0 }] };
+  const square = (lat, lon) => [[lat, lon], [lat, lon + 0.0001], [lat + 0.0001, lon + 0.0001]];
+  const grass = { hole: 1, kind: "grass", certain: true, points: square(0.001, 0) };
+  // 很遠、又標成不確定的車道
+  const paths = ["path", "patharea"].map((kind) => ({ hole: 1, kind, certain: false, points: square(0.001, 0.01) }));
+  const outlines = [grass, ...paths];
+  const projection = computeHoleOutlineProjection(hole, outlines);
+  assert.deepEqual(projection.shapes.map((s) => s.kind), ["grass"]);
+  assert.deepEqual(projection.legendItems.map((i) => i.key), ["grass"]);
+  assert.deepEqual(projection, computeHoleOutlineProjection(hole, [grass]));
+  assert.equal(computeHoleOutlineProjection(hole, paths), null);
+  assert.equal(outlines.length, 3);
 });
