@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from geoalchemy2 import Geometry
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -272,6 +272,20 @@ async def auth_login(request: Request):
     return response
 
 
+def _account_deleted(owner: str) -> bool:
+    """006 尚未套用時一律視為未刪除。"""
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return False
+    try:
+        with read_only(url) as conn:
+            if conn.execute(text("SELECT to_regprocedure('public.is_account_deleted(text)')")).scalar_one() is None:
+                return False
+            return conn.execute(text("SELECT is_account_deleted(:owner)"), {"owner": owner}).scalar_one() is True
+    except (SQLAlchemyError, ValueError):
+        return False
+
+
 @app.post("/api/v1/auth/anonymous")
 def auth_anonymous(request: Request):
     """免登入：已有密碼登入就維持；匿名帳號續期；否則建立新的匿名帳號。"""
@@ -288,7 +302,7 @@ def auth_anonymous(request: Request):
         return JSONResponse({"detail": "anonymous use disabled"}, status_code=404)
 
     owner = None if claims is None else claims.get("sub")
-    if not (isinstance(owner, str) and OWNER_RE.match(owner)):
+    if not (isinstance(owner, str) and OWNER_RE.match(owner)) or _account_deleted(owner):
         client_key = _client_key(request)
         if anonymous_signup_limiter.is_limited(client_key) or anonymous_daily_limiter.is_limited("all"):
             return JSONResponse({"detail": "too many new accounts"}, status_code=429)
@@ -317,6 +331,11 @@ def auth_logout(request: Request):
         return JSONResponse({"detail": "invalid origin"}, status_code=403)
 
     response = JSONResponse({"authenticated": False}, status_code=200)
+    _clear_session_cookie(response)
+    return response
+
+
+def _clear_session_cookie(response: JSONResponse) -> None:
     response.set_cookie(
         key=COOKIE_NAME,
         value="",
@@ -326,6 +345,46 @@ def auth_logout(request: Request):
         samesite="strict",
         path="/",
     )
+
+
+def _purge_account(url: str, owner: str) -> dict:
+    with read_write(url) as conn:
+        conn.exec_driver_sql("SET LOCAL statement_timeout = '60s'")
+        counts = conn.execute(text("SELECT purge_account(:owner)"), {"owner": owner}).scalar_one()
+        conn.commit()
+    return counts
+
+
+@app.post("/api/v1/account/delete")
+async def post_account_delete(request: Request):
+    """免登入帳號刪除自己的全部資料（006_account_deletion.sql）。密碼登入者與硬體的資料不可由此刪除。"""
+    if _has_hardware_auth_headers(request):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    owner = current_owner()
+    if owner is None:
+        if _is_web_authenticated(request):
+            return JSONResponse({"detail": "this account cannot be deleted"}, status_code=403)
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+
+    raw_body = await request.body()
+    try:
+        if len(raw_body) > 256 or json.loads(raw_body.decode("utf-8")) != {"confirm": "delete"}:
+            raise ValueError("not confirmed")
+    except (UnicodeDecodeError, ValueError):
+        return JSONResponse({"detail": "invalid request"}, status_code=400)
+
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+    try:
+        counts = await run_in_threadpool(_purge_account, url, owner)
+    except (SQLAlchemyError, ValueError):
+        return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    response = JSONResponse({"deleted": counts}, status_code=200)
+    _clear_session_cookie(response)
     return response
 
 

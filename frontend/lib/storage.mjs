@@ -643,6 +643,47 @@ export function createIndexedDbTagCache(idb = globalThis.indexedDB) {
 }
 
 /**
+ * 使用者要求刪除全部資料時清掉本機兩個資料庫的內容（保留資料庫與表結構，其他分頁開著也清得掉）。
+ */
+export async function clearLocalData(idb = globalThis.indexedDB) {
+  if (!idb) return;
+  await clearDatabase(idb, DB_NAME, DB_VERSION, {
+    [STORE_NAME]: "seq",
+    [DEVICE_META_STORE]: "key",
+    [UPLOAD_STATE_STORE]: "seq",
+  });
+  await clearDatabase(idb, TAG_CACHE_DB_NAME, TAG_CACHE_DB_VERSION, { [TAG_BINDINGS_STORE]: "tag_uid" });
+}
+
+function clearDatabase(idb, name, version, stores) {
+  return new Promise((resolve, reject) => {
+    const request = idb.open(name, version);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      for (const [store, keyPath] of Object.entries(stores)) {
+        if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath });
+      }
+    };
+    request.onblocked = () => reject(makeUpgradeBlockedError());
+    request.onerror = () => reject(request.error ?? new Error("Failed to open IndexedDB"));
+    request.onsuccess = () => {
+      const db = request.result;
+      const names = Object.keys(stores);
+      const tx = db.transaction(names, "readwrite");
+      for (const store of names) tx.objectStore(store).clear();
+      tx.oncomplete = () => {
+        db.close?.();
+        resolve();
+      };
+      tx.onerror = tx.onabort = () => {
+        db.close?.();
+        reject(tx.error ?? new Error("Clear transaction failed"));
+      };
+    };
+  });
+}
+
+/**
  * 測試用記憶體球桿名稱快取（與 createMemoryTapStore 隔離）。
  *
  * @param {Record<string, any>} [initialBindings]

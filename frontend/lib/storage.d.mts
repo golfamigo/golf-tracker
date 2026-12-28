@@ -70,6 +70,8 @@ export declare function createIndexedDbTapStore(
   options?: { generateUuid?: () => string },
 ): TapRecordStore;
 
+export declare function clearLocalData(idb?: IDBFactory | null): Promise<void>;
+
 export declare function createIndexedDbTagCache(
   idb?: IDBFactory | null,
 ): TagBindingsCache;
