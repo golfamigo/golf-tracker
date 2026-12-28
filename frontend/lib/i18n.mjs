@@ -73,7 +73,8 @@ function buildPatterns() {
 }
 
 // 同一個中文詞在英文有兩種說法時，鍵值加「#用途」區分；中文顯示時去掉
-const CONTEXT = /#[a-z]+$/;
+// 只認得下面兩種用途，球桿自訂名稱裡的「#」不受影響
+const CONTEXT = /#(?:total|column)$/;
 
 export function translate(lang, source, values) {
   if (source === null || source === undefined) return source;

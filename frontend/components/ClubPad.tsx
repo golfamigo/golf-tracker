@@ -212,7 +212,7 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
           <h2 className="text-2xl font-bold text-stone-950">{t("按球桿記桿")}</h2>
           <p className="text-sm text-stone-600 mt-0.5">{t("iPhone、Android 都能用，不需要標籤")}</p>
         </div>
-        <p className="text-right max-w-[45%]" aria-live="polite">
+        <p className={`text-right ${lang === "zh" ? "shrink-0" : "max-w-[45%]"}`} aria-live="polite">
           <span className="text-4xl font-extrabold text-emerald-900">{summary.strokes}</span>
           <span className="text-base font-semibold ml-1">{t("桿")}</span>
           <span className="block text-sm text-stone-600">
