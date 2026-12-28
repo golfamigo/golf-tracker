@@ -85,12 +85,12 @@ export function getTaipeiDateString(isoUtc) {
 }
 
 /**
- * 格式化 UTC ISO 時間為 Asia/Taipei 時分秒（HH:mm:ss）。
+ * 格式化 UTC ISO 時間為手機所在時區的時分秒（HH:mm:ss）。
  *
  * @param {string | null | undefined} isoUtc
  * @returns {string}
  */
-export function formatTaipeiTime(isoUtc) {
+export function formatLocalTime(isoUtc) {
   if (!isoUtc) {
     return "時間不明";
   }
@@ -99,7 +99,6 @@ export function formatTaipeiTime(isoUtc) {
     return isoUtc;
   }
   return new Intl.DateTimeFormat("zh-TW", {
-    timeZone: TAIPEI_TIMEZONE,
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

@@ -55,7 +55,7 @@ export interface RoundSummary {
 }
 
 export interface RoundsListResponse {
-  timezone: "Asia/Taipei";
+  timezone: string;
   session_gap_seconds: 10800;
   unknown_time_event_count: number;
   rounds: RoundSummary[];
@@ -159,7 +159,7 @@ export interface UnboundTagNotice {
 
 export interface RoundScorecard {
   round_id: string;
-  timezone: "Asia/Taipei";
+  timezone: string;
   session_gap_seconds: 10800;
   started_at: string;
   ended_at: string;

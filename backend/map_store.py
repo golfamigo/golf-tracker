@@ -4,7 +4,7 @@
 - event_adjustments 只增不改、不刪、不清空，參考 raw_events(id)。
 - 位置以最新一筆 move / reset 為準；顯示以最新一筆 hide / show 為準；兩者互不影響。
 - 寫入前以 pg_advisory_xact_lock 鎖定同一 event_id，避免並發競態。
-- 日期以 Asia/Taipei 計算：utc_time 非空者依 utc_time 歸日並依 (utc_time ASC, id ASC) 排序；
+- 日期依使用者時區計算（local_time，預設 Asia/Taipei）：utc_time 非空者依 utc_time 歸日並依 (utc_time ASC, id ASC) 排序；
   utc_time 為空者依 received_at 歸日，僅列在 unknown_time_events，不連線。
 - 碼數採球面 Haversine 距離（地球平均半徑 6371008.8 公尺，1 碼 = 0.9144 公尺），
   以 floor(yards + 0.5) 四捨五入為整數，與前端保持一致。
@@ -15,16 +15,14 @@ from datetime import date, datetime, timedelta, timezone
 import math
 import re
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from local_time import tz, tz_name
 from tags_store import button_binding
 from validation import MAX_SAFE_INT, classify_device_source, format_utc_time
 
-TAIPEI_TZ_NAME = "Asia/Taipei"
-TAIPEI_TZ = ZoneInfo(TAIPEI_TZ_NAME)
 
 EARTH_RADIUS_M = 6_371_008.8
 METERS_PER_YARD = 0.9144
@@ -56,7 +54,7 @@ class ParsedAdjustmentRequest:
 
 
 def parse_map_date(raw_date: Any) -> tuple[str, datetime, datetime]:
-    """驗證 YYYY-MM-DD 日曆日期，回傳 (標準字串, 台北 00:00 對應 UTC, 次日 00:00 對應 UTC)。"""
+    """驗證 YYYY-MM-DD 日曆日期，回傳 (標準字串, 當地 00:00 對應 UTC, 次日 00:00 對應 UTC)。"""
     if not isinstance(raw_date, str):
         raise MapValidationError("date must be a string")
     m = _DATE_RE.match(raw_date)
@@ -65,7 +63,7 @@ def parse_map_date(raw_date: Any) -> tuple[str, datetime, datetime]:
     year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
     try:
         parsed = date(year, month, day)
-        start_local = datetime(parsed.year, parsed.month, parsed.day, 0, 0, 0, tzinfo=TAIPEI_TZ)
+        start_local = datetime(parsed.year, parsed.month, parsed.day, 0, 0, 0, tzinfo=tz())
         end_local = start_local + timedelta(days=1)
         start_utc = start_local.astimezone(timezone.utc)
         end_utc = end_local.astimezone(timezone.utc)
@@ -199,7 +197,7 @@ _LIST_MAP_DAYS_SQL = text(
     classified AS (
         SELECT
             to_char(
-                COALESCE(e.utc_time, e.received_at) AT TIME ZONE 'Asia/Taipei',
+                COALESCE(e.utc_time, e.received_at) AT TIME ZONE CAST(:tz AS text),
                 'YYYY-MM-DD'
             ) AS day_date,
             (e.utc_time IS NULL) AS is_unknown_time,
@@ -390,7 +388,7 @@ def _row_to_map_event(row: Any) -> dict[str, Any]:
 
 
 def list_map_days_in_tx(conn: Connection) -> dict[str, Any]:
-    rows = conn.execute(_LIST_MAP_DAYS_SQL).all()
+    rows = conn.execute(_LIST_MAP_DAYS_SQL, {"tz": tz_name()}).all()
     days = [
         {
             "date": str(row.day_date),
@@ -403,7 +401,7 @@ def list_map_days_in_tx(conn: Connection) -> dict[str, Any]:
         for row in rows
     ]
     return {
-        "timezone": TAIPEI_TZ_NAME,
+        "timezone": tz_name(),
         "days": days,
     }
 
@@ -421,7 +419,7 @@ def get_map_day_in_tx(conn: Connection, raw_date: str) -> dict[str, Any]:
 
     return {
         "date": normalized_date,
-        "timezone": TAIPEI_TZ_NAME,
+        "timezone": tz_name(),
         "events": events,
         "unknown_time_events": unknown_time_events,
         "segments": segments,

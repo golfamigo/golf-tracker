@@ -6,7 +6,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import HoleMapPanel from "./HoleMapPanel";
 import { penaltyStrokes } from "../lib/club-buttons.mjs";
 import { MAP_ADJUST_TIMEOUT_MS, postEventAdjustment } from "../lib/map-client.mjs";
-import { formatTaipeiTime } from "../lib/map-geometry.mjs";
+import { formatLocalTime } from "../lib/map-geometry.mjs";
 import {
   fetchCourseMapDetail,
   fetchCourseMapsList,
@@ -2032,7 +2032,7 @@ export default function ScorecardWorkspace() {
                                 #{idx + 1} · {getShotDisplayName(ev)}
                               </p>
                               <p className="text-xs text-stone-500 mt-0.5">
-                                {formatTaipeiTime(ev.utc_time)} ·{" "}
+                                {formatLocalTime(ev.utc_time)} ·{" "}
                                 {ev.is_hole_overridden
                                   ? "已手動指定洞號"
                                   : ev.inferred_without_location
@@ -2217,7 +2217,7 @@ export default function ScorecardWorkspace() {
                               {getShotDisplayName(ev)}
                             </p>
                             <p className="text-xs text-stone-500 mt-0.5">
-                              {formatTaipeiTime(ev.utc_time)} · {statusLabel}
+                              {formatLocalTime(ev.utc_time)} · {statusLabel}
                             </p>
                           </div>
                           <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 text-xs font-bold shrink-0">
@@ -2350,7 +2350,7 @@ export default function ScorecardWorkspace() {
                             {getShotDisplayName(ev)}
                           </p>
                           <p className="text-xs text-stone-500">
-                            {formatTaipeiTime(ev.utc_time)}
+                            {formatLocalTime(ev.utc_time)}
                           </p>
                         </div>
                         <button

@@ -29,7 +29,7 @@
   },
   "map_rules": {
     "timezone": "Asia/Taipei",
-    "day_bucketing": "Events with non-null utc_time are grouped by Asia/Taipei calendar date of utc_time and ordered by utc_time ASC, id ASC. Events with null utc_time are grouped by Asia/Taipei calendar date of received_at, listed in unknown_time_events ordered by received_at ASC, id ASC, and never plotted or connected.",
+    "day_bucketing": "The calendar time zone comes from the golf_tz cookie (IANA name set by the browser; Asia/Taipei when missing or invalid). Events with non-null utc_time are grouped by that zone's calendar date of utc_time and ordered by utc_time ASC, id ASC. Events with null utc_time are grouped by that zone's calendar date of received_at, listed in unknown_time_events ordered by received_at ASC, id ASC, and never plotted or connected.",
     "distance_formula": "Spherical Haversine distance with mean Earth radius 6371008.8 m and 1 yard = 0.9144 m; integer display yards use floor(yards + 0.5) for non-negative values so backend and frontend match identically.",
     "segment_connection": "Visible timed events with original coordinates (utc_time != null, has_location == true, is_hidden == false) are connected consecutively in (utc_time ASC, id ASC) order, including penalty stickers and unbound tags, and across green-to-next-tee transitions. Hidden events and no-location events are excluded from segments.",
     "append_only_adjustments": "Event adjustments in event_adjustments are append-only and reference raw_events(id). Position is determined by the latest row with action in ('move', 'reset'); visibility is determined by the latest row with action in ('hide', 'show'). Position and visibility are independent. Moving an event with null original lat/lon returns HTTP 409. Concurrent writes for the same event_id are serialized with pg_advisory_xact_lock. Submitting an identical effective state does not insert a duplicate row (changed=false, adjustment_id=null).",
@@ -929,7 +929,7 @@
         ],
         "properties": {
           "timezone": {
-            "const": "Asia/Taipei"
+            "type": "string", "minLength": 1, "maxLength": 64
           },
           "days": {
             "type": "array",
@@ -990,7 +990,7 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "timezone": {
-            "const": "Asia/Taipei"
+            "type": "string", "minLength": 1, "maxLength": 64
           },
           "events": {
             "type": "array",
@@ -1266,7 +1266,7 @@
           "rounds"
         ],
         "properties": {
-          "timezone": { "const": "Asia/Taipei" },
+          "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
           "session_gap_seconds": { "const": 10800 },
           "unknown_time_event_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           "rounds": {
@@ -1401,7 +1401,7 @@
         ],
         "properties": {
           "round_id": { "type": "string", "pattern": "^e[1-9][0-9]*$" },
-          "timezone": { "const": "Asia/Taipei" },
+          "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
           "session_gap_seconds": { "const": 10800 },
           "started_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
           "ended_at": { "type": "string", "format": "date-time", "pattern": "Z$" },

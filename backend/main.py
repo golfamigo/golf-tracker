@@ -43,6 +43,7 @@ from scorecard_store import (
     set_round_hole_strokes_in_tx,
 )
 from coach import coach_report
+from local_time import TZ_COOKIE_NAME, reset_tz, use_tz
 from import_courses import import_courses_in_tx
 from osm_courses import QueryGate, fetch_overpass, locate_course
 from round_analysis import analyze_round, summarize_clubs
@@ -80,6 +81,15 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.middleware("http")
+async def apply_user_timezone(request: Request, call_next):
+    token = use_tz(request.cookies.get(TZ_COOKIE_NAME))
+    try:
+        return await call_next(request)
+    finally:
+        reset_tz(token)
 
 login_rate_limiter = LoginRateLimiter(max_attempts=5, window_seconds=300)
 

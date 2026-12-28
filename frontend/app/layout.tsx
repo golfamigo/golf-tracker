@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import TimeZoneCookie from "../components/TimeZoneCookie";
 
 export const metadata: Metadata = {
   title: "Golf Tracker · NFC 刷標籤紀錄",
@@ -15,7 +16,10 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hant">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <TimeZoneCookie />
+        {children}
+      </body>
     </html>
   );
 }
