@@ -39,8 +39,8 @@
     "compatibility": "Strictly additive over v1.2. All v1.0, v1.1, and v1.2 endpoints and payloads remain unchanged. Hardware API keys (Authorization Bearer / X-API-Key) are rejected with HTTP 401 on all scorecard endpoints.",
     "round_splitting": "Rounds are computed dynamically from all raw_events with utc_time != null ordered strictly by (utc_time ASC, id ASC). A gap strictly greater than 10800 seconds (3 hours) between consecutive timed events starts a new round; rounds may span midnight. Map day bucketing (/api/v1/map/days) is unchanged. Events with utc_time == null do not enter rounds and are counted in unknown_time_event_count.",
     "backfill_stability": "Because late-arriving event uploads can expand or merge rounds, no user action is keyed by ephemeral round boundaries or timestamps. All persisted user decisions reference immutable raw_events(id): event_hole_overrides keys on event_id; suggestion_resolutions keys on (suggestion_type, target_event_id, paired_event_id); hole_stroke_adjustments anchors to an immutable anchor_event_id belonging to the round. When late backfill merges two partial rounds that both have hole_stroke_adjustments anchors for the same hole_number, the effective manual_delta is resolved by Last-Write-Wins (the single row with the largest id among all anchors in the merged round). round_id has format e<event_id> (canonically the chronologically first timed event of the round), and GET/POST round endpoints resolve any event_id currently belonging to the round so stale round_ids remain valid after backfill.",
-    "hole_assignment": "Computed on the fly without mutating raw_events. Uses post-drag effective coordinates (current_lat, current_lon) and excludes hidden events. Outputs 1..18 (assigned), 0 (off_course / not belonging to any hole), or null (uncertain). Uncertain points are never guessed; no-location events never fabricate coordinates. If no known course matches nearby, course_status='unknown_course' with message '沒有這座球場的資料' and no forced hole assignment. Manual hole overrides (event_hole_overrides) always take precedence over automatic assignment and are never overwritten by recomputation.",
-    "scoring_formula": "For each hole h in 1..18: strokes = non-hidden bound club taps + penalty taps (+1 per tap) + effective target manual_delta (from latest set/reset row across the round's anchors for hole h). Putts count non-hidden club taps with club_category == 'putter'. Unbound tags do not count as strokes and mark the round provisional. Holes with zero taps and manual_delta == 0 have has_record=false and strokes=null (displayed as '—', never 0). Manual stroke adjustments are idempotent (sending the current target manual_delta returns changed=false without inserting a row) and reject target values that make raw_strokes + manual_delta < 1 with HTTP 409.",
+    "hole_assignment": "Computed on the fly without mutating raw_events. Uses post-drag effective coordinates (current_lat, current_lon) and excludes hidden events. Outputs 1..18 (assigned), 0 (off_course / not belonging to any hole), or null (uncertain). Uncertain points are never guessed; no-location events never fabricate coordinates. If no known course matches nearby, course_status='unknown_course' with message '沒有這座球場的資料'; events keep auto_status 'unknown_course' and holes are numbered in recording order, advancing on the first non-putter club record after a putt (a manual hole override resets the counter; nothing is assigned past hole 18). par and to_par stay null. Manual hole overrides (event_hole_overrides) always take precedence over automatic assignment and are never overwritten by recomputation.",
+    "scoring_formula": "For each hole h in 1..18: strokes = non-hidden bound club taps + penalty strokes (+1 per penalty tap, or the strokes of the penalty button in club_catalog.json penalty_types) + effective target manual_delta (from latest set/reset row across the round's anchors for hole h). Putts count non-hidden club taps with club_category == 'putter'. Unbound tags do not count as strokes and mark the round provisional. Holes with zero taps and manual_delta == 0 have has_record=false and strokes=null (displayed as '—', never 0). Manual stroke adjustments are idempotent (sending the current target manual_delta returns changed=false without inserting a row) and reject target values that make raw_strokes + manual_delta < 1 with HTTP 409.",
     "suggestions": "Suggestions are advisory only and require explicit user confirmation (accept/reject/reset). club_switch: consecutive non-hidden bound club events within 120 seconds and <= 15 meters using different clubs (recommends hiding the earlier target_event_id). provisional_merge (AGENTS.md Red Line 3): requires matched course with hole route geometry; e_first must be the first non-hidden event on hole h in 1..18 (and the immediately preceding non-hidden round event must not be uncertain), must have valid effective coordinates within min(80.0, 0.35 * route_length_m) meters of hole h's tee start route[0] (accommodating multi-color tee boxes while rejecting fairway re-hits after missed tee taps; never suggested when location or course tee is unknown), club_category in ('wood', 'hybrid', 'iron'); e_second must be the immediately following non-hidden event in round-wide chronological order (utc_time ASC, id ASC) on hole h with the same club within 15 meters and 900 seconds; and scanning forward in round-wide chronological order from e_second to the next non-hidden club shot on hole h, zero penalty stickers or unbound tags may appear anywhere in between—even if that penalty/unbound tap drifted to uncertain (null) or off_course (0). Effective suggestion status combines suggestion_resolutions and target_event_id visibility: if latest resolution is 'accept' while target_event_id is currently visible (e.g. unhidden on the map page), effective status is 'rejected' (user chose to keep it) and it is never re-prompted. resolved_suggestions is always generated directly from persisted suggestion_resolutions rows belonging to the round so accepted/rejected items never disappear after recomputation or late backfill and remain revertible.",
     "provisional_status": "is_provisional is true whenever any of unknown_course, uncertain_events, pending_suggestions, unbound_tags, missing_holes, repeated_holes, or invalid_hole_strokes is present; all active reasons are returned in provisional_reasons. repeated_holes detects holes played in multiple loops within the same round (e.g., 9-hole course played twice): a hole h in 1..18 is flagged when non-hidden events with effective_hole in 1..18 contain at least two separate visits to h each with >= 2 events, separated by either >= 2 distinct other holes or >= 3 events on other holes (preventing single misassigned points from triggering false positives).",
     "attribution": "Scorecard and hole-map views using OSM course geometry must display '© OpenStreetMap 貢獻者'.",
@@ -2144,7 +2144,7 @@
       "method": "GET",
       "path": "/api/v1/rounds/{round_id}/analysis",
       "auth": "Requires valid web session cookie only; hardware API keys (X-API-Key / Authorization Bearer) return HTTP 401.",
-      "description": "Post-round analysis derived from the scorecard and the course outlines. fairway is judged on par 4/5 tee shots only when a fairway outline exists; gir is null when it cannot be judged.",
+      "description": "Post-round analysis derived from the scorecard and the course outlines. fairway is judged on par 4/5 tee shots only when a fairway outline exists; gir is null when it cannot be judged. penalty_types counts penalty records by type; penalties counts penalty strokes. Without a course map, holes advance after the last putt.",
       "response_200": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2158,7 +2158,8 @@
           "three_putt_holes",
           "penalties",
           "worst_holes",
-          "shots"
+          "shots",
+          "penalty_types"
         ],
         "properties": {
           "round_id": {
@@ -2365,6 +2366,39 @@
                 }
               }
             }
+          },
+          "penalty_types": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "water",
+              "ob",
+              "lost",
+              "hazard",
+              "other"
+            ],
+            "properties": {
+              "water": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ob": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hazard": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "other": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       },
@@ -2372,6 +2406,80 @@
         "400": "invalid round_id or query parameters",
         "401": "unauthenticated",
         "404": "round not found",
+        "503": "database unavailable"
+      }
+    },
+    "course_locate": {
+      "method": "POST",
+      "path": "/api/v1/courses/locate",
+      "auth": "Requires valid web session cookie and allowed Origin; hardware API keys return HTTP 401.",
+      "description": "Finds courses within 800 m of a position. Unless a stored course has a hole within 250 m, queries OpenStreetMap (position rounded to 2 decimals, rate limited, daily cap, one query per rounded cell per day) and stores as new course_revisions rows (ODbL attribution) only the complete 9/18-hole courses near the position that are not already stored (compared by hole route positions). status: ready, not_found (no complete hole map in OpenStreetMap), unavailable (try later).",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "courses"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ready",
+              "not_found",
+              "unavailable"
+            ]
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "course_id",
+                "name",
+                "attribution"
+              ],
+              "properties": {
+                "course_id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "attribution": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid request",
+        "401": "unauthenticated",
+        "403": "invalid origin",
         "503": "database unavailable"
       }
     }

@@ -11,6 +11,7 @@ from typing import Any, Mapping, Sequence
 
 from hole_assigner import LocalTangentPlane
 from map_store import meters_to_display_yards, spherical_distance_meters
+from tags_store import penalty_info
 
 MAX_ACCURACY_M = 30.0
 MIN_SIDE_DISTANCE_YD = 50
@@ -237,12 +238,16 @@ def _green_in_regulation(hole, events, outlines) -> bool | None:
     if hole["par"] is None or not events or hole.get("has_manual_adjustment"):
         return None
     allowed = hole["par"] - 2
-    for index, event in enumerate(events):
+    used = 0
+    for event in events:
         if event["tag_kind"] == "club" and event["club_category"] == "putter":
-            return index <= allowed
+            return used <= allowed
+        used += penalty_info(event["tag_uid"])[1] if event["tag_kind"] == "penalty" else 1
     # 沒有推桿紀錄：看用完 allowed 桿之後球在哪裡；紀錄不足就不判定
     if len(events) <= allowed:
         return None
+    if any(e["tag_kind"] == "penalty" for e in events[: allowed + 1]):
+        return False
     lie = events[allowed]
     shapes = _shapes(outlines, hole["hole_number"], GREEN_KINDS)
     if not shapes or not _located(lie):
@@ -254,9 +259,13 @@ def analyze_round(
     scorecard: Mapping[str, Any], outlines: Sequence[Mapping[str, Any]]
 ) -> dict[str, Any]:
     holes_out = []
+    penalty_types = {"water": 0, "ob": 0, "lost": 0, "hazard": 0, "other": 0}
     for hole, events in _hole_events(scorecard):
         if hole["strokes"] is None:
             continue
+        for event in events:
+            if event["tag_kind"] == "penalty":
+                penalty_types[penalty_info(event["tag_uid"])[0]] += 1
         holes_out.append(
             {
                 "hole_number": hole["hole_number"],
@@ -289,6 +298,7 @@ def analyze_round(
         "putts": sum(h["putts"] or 0 for h in holes_out),
         "three_putt_holes": [h["hole_number"] for h in holes_out if (h["putts"] or 0) >= 3],
         "penalties": sum(h["penalties"] for h in holes_out),
+        "penalty_types": penalty_types,
         "worst_holes": [
             {"hole_number": h["hole_number"], "to_par": h["to_par"]} for h in over[:3]
         ],

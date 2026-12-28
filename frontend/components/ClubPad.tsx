@@ -10,6 +10,7 @@ import {
   PENALTY_BUTTON,
   pendingUndoSync,
   recordKey,
+  PENALTY_TYPES,
   saveBag,
   saveUndoState,
   setUndone,
@@ -19,6 +20,7 @@ import {
   type RoundEntry,
   type UndoState,
 } from "../lib/club-buttons.mjs";
+import { createCourseLocator, type LocatedCourses } from "../lib/course-locator.mjs";
 import { formatAccuracyMeters } from "../lib/location.mjs";
 import { postEventAdjustment } from "../lib/map-client.mjs";
 import type { TapController, TapControllerState } from "../lib/tap-controller.mjs";
@@ -50,6 +52,8 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
   const [bag, setBag] = useState<string[]>([]);
   const [hint, setHint] = useState<string | null>(null);
   const [syncTick, setSyncTick] = useState(0);
+  const [located, setLocated] = useState<LocatedCourses | null>(null);
+  const locatorRef = useRef<ReturnType<typeof createCourseLocator> | null>(null);
   const guardRef = useRef(createRepeatGuard());
   const syncingRef = useRef(false);
   const syncAgainRef = useRef(false);
@@ -137,6 +141,17 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
 
   const summary = summarizeRound(state.records, state.tagBindings, undoState, Date.now());
   const ready = state.isLoaded && !state.loadError;
+  const lastLat = summary.lastCounted?.record.lat ?? null;
+  const lastLon = summary.lastCounted?.record.lon ?? null;
+
+  // 記到第一桿的位置就自動把這座球場載入；離線時連上網路後再試
+  useEffect(() => {
+    if (lastLat === null || lastLon === null) return;
+    locatorRef.current ??= createCourseLocator({ storage: safeLocalStorage() });
+    void locatorRef.current.ensure(lastLat, lastLon).then((result) => {
+      if (result.status !== "unavailable") setLocated(result);
+    });
+  }, [lastLat, lastLon, syncTick, state.authStatus]);
 
   const start = () => {
     controllerRef.current?.startManualRecording();
@@ -227,6 +242,27 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
             </p>
           )}
 
+          {located && (
+            <p className="text-sm text-stone-700">
+              {located.status === "ready" ? (
+                <>
+                  球場：{located.courses[0]?.name}（
+                  <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    {located.courses[0]?.attribution ?? "© OpenStreetMap 貢獻者"}
+                  </a>
+                  ）
+                </>
+              ) : (
+                "OpenStreetMap 還沒有這座球場的球洞圖，照樣記桿計分。"
+              )}
+            </p>
+          )}
+
           <div className="grid grid-cols-3 gap-2">
             {BUTTON_CLUBS.filter((club) => bag.includes(club.code ?? "")).map((club) => (
               <button
@@ -239,15 +275,38 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
                 {club.name}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => press(PENALTY_BUTTON.uid, PENALTY_BUTTON.name)}
-              disabled={!ready}
-              className="min-h-[64px] rounded-2xl bg-rose-600 active:bg-rose-800 text-white text-xl font-bold cursor-pointer touch-manipulation"
-            >
-              {PENALTY_BUTTON.name}
-            </button>
           </div>
+
+          <fieldset className="space-y-2">
+            <legend className="text-base font-bold text-stone-900">罰桿（沙坑不罰桿）</legend>
+            <div className="grid grid-cols-4 gap-2 mt-1">
+              {PENALTY_TYPES.filter((type) => type.strokes === 1).map((type) => (
+                <button
+                  key={type.uid}
+                  type="button"
+                  onClick={() => press(type.uid, type.name)}
+                  disabled={!ready}
+                  className="min-h-[56px] px-1 rounded-2xl bg-rose-600 active:bg-rose-800 text-white text-base font-bold leading-tight cursor-pointer touch-manipulation"
+                >
+                  {type.name}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {PENALTY_TYPES.filter((type) => type.strokes === 2).map((type) => (
+                <button
+                  key={type.uid}
+                  type="button"
+                  onClick={() => press(type.uid, type.name)}
+                  disabled={!ready}
+                  className="min-h-[56px] px-2 py-1.5 rounded-2xl border border-rose-600 text-rose-800 text-base font-bold leading-tight cursor-pointer touch-manipulation"
+                >
+                  {type.name}
+                  <span className="block text-sm font-semibold">前方拋球</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           {hint ? (
             <p className="text-base font-semibold text-stone-800" role="status">

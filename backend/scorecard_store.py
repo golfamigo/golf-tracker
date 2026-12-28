@@ -31,7 +31,7 @@ from map_store import (
     parse_event_id,
     spherical_distance_meters,
 )
-from tags_store import button_binding
+from tags_store import button_binding, penalty_info
 from validation import MAX_SAFE_INT, classify_device_source, format_utc_time
 
 SESSION_GAP_SECONDS = 10_800
@@ -460,6 +460,33 @@ def _are_same_club(ev_first: dict[str, Any], ev_second: dict[str, Any]) -> bool:
     return bool(c1 and c2 and c1 == c2)
 
 
+def _sequential_holes(ordered: Sequence[dict[str, Any]]) -> dict[int, int]:
+    """沒有球道圖時依記桿順序分洞：推桿之後的下一支非推桿球桿換下一洞。
+
+    使用者手動指定洞號的紀錄會重設目前洞號；超過 18 洞不分配。
+    """
+    holes: dict[int, int] = {}
+    current = 1
+    putted = False
+    for ev in ordered:
+        if ev["is_hidden"] or ev["tag_kind"] not in ("club", "penalty"):
+            continue
+        putter = ev["tag_kind"] == "club" and ev["club_category"] == "putter"
+        manual = ev["manual_hole"] if ev["is_hole_overridden"] else None
+        if ev["is_hole_overridden"]:
+            if manual is None or not 1 <= manual <= 18:
+                continue
+            current, putted = manual, putter
+            continue
+        if putted and ev["tag_kind"] == "club" and not putter:
+            current += 1
+            putted = False
+        if current <= 18:
+            holes[ev["id"]] = current
+        putted = putted or putter
+    return holes
+
+
 def compute_round_scorecard(
     round_events: Sequence[dict[str, Any]],
     courses: Sequence[LoadedCourse],
@@ -497,6 +524,8 @@ def compute_round_scorecard(
         matched_course.geometry if matched_course is not None else None,
     )
 
+    sequential = _sequential_holes(ordered) if matched_course is None else {}
+
     # 2. 合併自動分洞結果與人工洞號覆寫（人工指定優先，隱藏點不歸洞）
     enriched_events: list[dict[str, Any]] = []
     event_by_id: dict[int, dict[str, Any]] = {}
@@ -508,7 +537,7 @@ def compute_round_scorecard(
             inferred_no_loc = False
             drift_guarded = False
         elif matched_course is None:
-            auto_hole = None
+            auto_hole = sequential.get(ev["id"])
             auto_status = "unknown_course"
             auto_conf = 0.0
             inferred_no_loc = False
@@ -603,7 +632,9 @@ def compute_round_scorecard(
         putts_raw = sum(
             1 for e in h_events if e["tag_kind"] == "club" and e["club_category"] == "putter"
         )
-        penalty_strokes = sum(1 for e in h_events if e["tag_kind"] == "penalty")
+        penalty_strokes = sum(
+            penalty_info(e["tag_uid"])[1] for e in h_events if e["tag_kind"] == "penalty"
+        )
         raw_strokes = club_strokes + penalty_strokes
 
         manual_delta = int(stroke_adjustments_by_hole.get(h_num, 0))
@@ -1420,6 +1451,16 @@ def _load_active_courses(conn: Connection) -> list[LoadedCourse]:
             data = json.loads(data)
         courses.append(build_loaded_course(data))
     return courses
+
+
+def list_course_routes_in_tx(
+    conn: Connection,
+) -> list[tuple[str, str, list[list[tuple[float, float]]], str]]:
+    """現行球場的 (course_id, 名稱, 各洞路線, 來源標示)。"""
+    return [
+        (c.course_id, c.name, [h["route"] for h in c.raw_holes.values()], c.attribution)
+        for c in _load_active_courses(conn)
+    ]
 
 
 def _find_round_event_ids_containing(conn: Connection, target_event_id: int) -> list[int]:

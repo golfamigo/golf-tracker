@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { adviseClub, greenDistances, isOnGreen, nearestHole, offCourseMessage, sideTendency } from "../lib/advice.mjs";
+import { createCourseLocator } from "../lib/course-locator.mjs";
 import { buildShareModel, fitPaths } from "../lib/share-card.mjs";
 import { fetchClubStats, loadClubStats, saveClubStats } from "../lib/stats-client.mjs";
 
@@ -108,4 +109,56 @@ test("on-course advice only when standing on that course, even with a single cou
   assert.equal(nearestHole(holes, 0.0015, -0.004), null);
   assert.match(offCourseMessage(1), /目前位置不在這座球場/);
   assert.match(offCourseMessage(2), /改選球場/);
+});
+
+test("course locator asks once per spot and retries after a failure", async () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  let online = false;
+  const bodies = [];
+  const locator = createCourseLocator({
+    storage,
+    fetchImpl: async (url, init) => {
+      if (!online) throw new TypeError("offline");
+      bodies.push(JSON.parse(init.body));
+      return Response.json({ status: "ready", courses: [{ course_id: "osm-1", name: "虛構球場" }] });
+    },
+  });
+
+  assert.equal((await locator.ensure(0.0011, 0.0012)).status, "unavailable");
+  online = true;
+  const [first, second] = await Promise.all([locator.ensure(0.0011, 0.0012), locator.ensure(0.0013, 0.0014)]);
+  assert.equal(first.status, "ready");
+  assert.equal(second.courses[0].course_id, "osm-1");
+  assert.equal((await locator.ensure(0.0012, 0.0012)).status, "ready");
+  assert.equal(bodies.length, 1);
+});
+
+test("not found is asked again after walking on, or a few minutes later", async () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  let now = 0;
+  let asked = 0;
+  const locator = createCourseLocator({
+    storage,
+    now: () => now,
+    fetchImpl: async (url, init) => {
+      asked += 1;
+      const { lat } = JSON.parse(init.body);
+      return Response.json(
+        lat > 0.005
+          ? { status: "not_found", courses: [] }
+          : { status: "ready", courses: [{ course_id: "osm-1", name: "虛構球場" }] },
+      );
+    },
+  });
+
+  assert.equal((await locator.ensure(0.009, 0)).status, "not_found");
+  assert.equal((await locator.ensure(0.009, 0)).status, "not_found");
+  assert.equal(asked, 1);
+  // 走進球場（離剛才約 900 公尺）
+  assert.equal((await locator.ensure(0.001, 0)).status, "ready");
+  now += 11 * 60_000;
+  await locator.ensure(0.009, 0);
+  assert.equal(asked, 3);
 });

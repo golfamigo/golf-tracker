@@ -72,8 +72,19 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+const PENALTY_LABELS = [
+  ["water", "下水"],
+  ["ob", "OB"],
+  ["lost", "遺失球"],
+  ["hazard", "障礙／不可打"],
+  ["other", "未分類"],
+] as const;
+
 function AnalysisSummary({ analysis }: { analysis: RoundAnalysis }) {
   const { fairway, gir } = analysis;
+  const penaltyParts = PENALTY_LABELS.filter(([type]) => analysis.penalty_types[type] > 0).map(
+    ([type, label]) => `${label} ${analysis.penalty_types[type]} 次`,
+  );
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
@@ -89,6 +100,9 @@ function AnalysisSummary({ analysis }: { analysis: RoundAnalysis }) {
         <p className="text-sm text-stone-800">
           沒上球道時：偏左 {fairway.miss_left} 次、偏右 {fairway.miss_right} 次。
         </p>
+      )}
+      {penaltyParts.length > 0 && (
+        <p className="text-sm text-stone-800">罰桿原因：{penaltyParts.join("、")}。</p>
       )}
       {analysis.three_putt_holes.length > 0 && (
         <p className="text-sm text-stone-800">
