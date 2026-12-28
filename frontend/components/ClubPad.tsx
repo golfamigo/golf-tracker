@@ -1,0 +1,295 @@
+"use client";
+
+import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import {
+  applyUndoAcks,
+  BUTTON_CLUBS,
+  createRepeatGuard,
+  loadBag,
+  PENALTY_BUTTON,
+  saveBag,
+  saveUndoState,
+  setUndone,
+  summarizeRound,
+  syncUndoState,
+  toggleBagCode,
+  type RoundEntry,
+  type UndoState,
+} from "../lib/club-buttons.mjs";
+import { formatAccuracyMeters } from "../lib/location.mjs";
+import { postEventAdjustment } from "../lib/map-client.mjs";
+import type { TapController, TapControllerState } from "../lib/tap-controller.mjs";
+import { fetchEventsPage } from "../lib/uploader.mjs";
+
+interface ClubPadProps {
+  state: TapControllerState;
+  controllerRef: RefObject<TapController | null>;
+  undoState: UndoState;
+  setUndoState: Dispatch<SetStateAction<UndoState>>;
+}
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function describeEntry(entry: RoundEntry): string {
+  return entry.binding?.display_name ?? "未綁定貼紙";
+}
+
+export default function ClubPad({ state, controllerRef, undoState, setUndoState }: ClubPadProps) {
+  const [active, setActive] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [bag, setBag] = useState<string[]>([]);
+  const [hint, setHint] = useState<string | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+  const guardRef = useRef(createRepeatGuard());
+  const syncingRef = useRef(false);
+  const syncAgainRef = useRef(false);
+
+  useEffect(() => {
+    setBag(loadBag(safeLocalStorage()));
+    const retry = () => setSyncTick((tick) => tick + 1);
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("focus", retry);
+    };
+  }, []);
+
+  // 撤銷／恢復：原始紀錄照常上傳，上傳後再把隱藏狀態告訴伺服器
+  useEffect(() => {
+    if (syncingRef.current) {
+      syncAgainRef.current = true;
+      return;
+    }
+    syncingRef.current = true;
+    void syncUndoState({
+      records: state.records,
+      uploadStates: state.uploadStates,
+      undoState,
+      fetchPage: (options) => fetchEventsPage(options),
+      postAdjustment: ({ eventId, payload }) =>
+        postEventAdjustment({ eventId, payload: payload as { action: "hide" | "show" } }),
+    })
+      .then(({ acks }) => {
+        if (acks.length > 0) {
+          setUndoState((previous) => {
+            const next = applyUndoAcks(previous, acks);
+            saveUndoState(safeLocalStorage(), next);
+            return next;
+          });
+        }
+      })
+      .catch(() => {
+        // 下次上傳、連上網路或回到頁面時再試
+      })
+      .finally(() => {
+        syncingRef.current = false;
+        if (syncAgainRef.current) {
+          syncAgainRef.current = false;
+          setSyncTick((tick) => tick + 1);
+        }
+      });
+  }, [state.records, state.uploadStates, state.authStatus, undoState, syncTick, setUndoState]);
+
+  const summary = summarizeRound(state.records, state.tagBindings, undoState, Date.now());
+  const ready = state.isLoaded && !state.loadError;
+
+  const start = () => {
+    controllerRef.current?.startManualRecording();
+    setActive(true);
+  };
+
+  const stop = () => {
+    controllerRef.current?.stopManualRecording();
+    setActive(false);
+    setEditing(false);
+    setHint(null);
+  };
+
+  const press = (uid: string, name: string) => {
+    if (!guardRef.current.accept(uid, Date.now())) {
+      setHint(`${name} 剛剛記過了，沒有重複記。`);
+      return;
+    }
+    setHint(null);
+    controllerRef.current?.recordManualTap(uid);
+  };
+
+  const changeUndone = (entry: RoundEntry, undone: boolean) => {
+    setHint(undone ? `已撤銷：${describeEntry(entry)}` : `已恢復：${describeEntry(entry)}`);
+    setUndoState((previous) => {
+      const next = setUndone(previous, entry.record, undone);
+      saveUndoState(safeLocalStorage(), next);
+      return next;
+    });
+  };
+
+  const toggleClub = (code: string) => {
+    setBag((previous) => {
+      const next = toggleBagCode(previous, code);
+      if (next.length === 0) {
+        return previous;
+      }
+      saveBag(safeLocalStorage(), next);
+      return next;
+    });
+  };
+
+  const last = summary.lastCounted;
+
+  return (
+    <section
+      aria-label="球桿按鍵記桿"
+      className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 space-y-4"
+    >
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-stone-950">按球桿記桿</h2>
+          <p className="text-sm text-stone-600 mt-0.5">iPhone、Android 都能用，不需要標籤</p>
+        </div>
+        <p className="text-right shrink-0" aria-live="polite">
+          <span className="text-4xl font-extrabold text-emerald-900">{summary.strokes}</span>
+          <span className="text-base font-semibold ml-1">桿</span>
+          <span className="block text-sm text-stone-600">
+            本場・推桿 {summary.putts}・罰桿 {summary.penalties}
+          </span>
+        </p>
+      </div>
+
+      {!active ? (
+        <button
+          type="button"
+          onClick={start}
+          disabled={!ready}
+          className="w-full min-h-[64px] rounded-2xl bg-emerald-700 active:bg-emerald-800 disabled:bg-emerald-600/70 text-white text-2xl font-bold shadow-md cursor-pointer"
+        >
+          開始記桿
+        </button>
+      ) : (
+        <>
+          {state.locationNotice && (
+            <p
+              className={`rounded-xl px-4 py-2.5 text-sm font-medium border ${
+                state.locationNotice.kind === "ready"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-950"
+                  : "bg-amber-50 border-amber-300 text-amber-950"
+              }`}
+            >
+              {state.locationNotice.text}
+            </p>
+          )}
+
+          <div className="grid grid-cols-3 gap-2">
+            {BUTTON_CLUBS.filter((club) => bag.includes(club.code ?? "")).map((club) => (
+              <button
+                key={club.uid}
+                type="button"
+                onClick={() => press(club.uid, club.name)}
+                disabled={!ready}
+                className="min-h-[64px] rounded-2xl bg-emerald-700 active:bg-emerald-900 text-white text-xl font-bold cursor-pointer touch-manipulation"
+              >
+                {club.name}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => press(PENALTY_BUTTON.uid, PENALTY_BUTTON.name)}
+              disabled={!ready}
+              className="min-h-[64px] rounded-2xl bg-rose-600 active:bg-rose-800 text-white text-xl font-bold cursor-pointer touch-manipulation"
+            >
+              {PENALTY_BUTTON.name}
+            </button>
+          </div>
+
+          {hint ? (
+            <p className="text-base font-semibold text-stone-800" role="status">
+              {hint}
+            </p>
+          ) : (
+            last && (
+              <p className="text-base font-semibold text-stone-800" role="status">
+                剛記的：{describeEntry(last)}・
+                {last.record.lat !== null && last.record.accuracy_m !== null
+                  ? `有位置（±${formatAccuracyMeters(last.record.accuracy_m)} 公尺）`
+                  : "沒有位置"}
+              </p>
+            )
+          )}
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => last && changeUndone(last, true)}
+              disabled={!last}
+              className="flex-1 min-h-[52px] rounded-xl bg-stone-200 active:bg-stone-300 disabled:opacity-50 text-stone-900 text-lg font-bold cursor-pointer"
+            >
+              {last ? `撤銷 ${describeEntry(last)}` : "撤銷上一筆"}
+            </button>
+            {summary.lastUndone && (
+              <button
+                type="button"
+                onClick={() => summary.lastUndone && changeUndone(summary.lastUndone, false)}
+                className="min-h-[52px] px-4 rounded-xl border border-stone-300 text-stone-800 text-base font-semibold cursor-pointer"
+              >
+                恢復 {describeEntry(summary.lastUndone)}
+              </button>
+            )}
+          </div>
+
+          {summary.unbound > 0 && (
+            <p className="text-sm text-amber-900">
+              另有 {summary.unbound} 筆未綁定貼紙，沒有算進桿數。
+            </p>
+          )}
+
+          <div className="flex justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing((value) => !value)}
+              className="min-h-[44px] text-base font-semibold text-emerald-800 underline underline-offset-4 cursor-pointer"
+            >
+              {editing ? "選好了" : "調整我的球桿按鍵"}
+            </button>
+            <button
+              type="button"
+              onClick={stop}
+              className="min-h-[44px] text-base font-semibold text-stone-700 underline underline-offset-4 cursor-pointer"
+            >
+              結束記桿
+            </button>
+          </div>
+
+          {editing && (
+            <div className="grid grid-cols-3 gap-2 border-t border-stone-200 pt-3">
+              {BUTTON_CLUBS.map((club) => {
+                const selected = bag.includes(club.code ?? "");
+                return (
+                  <button
+                    key={club.uid}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => club.code && toggleClub(club.code)}
+                    className={`min-h-[44px] rounded-xl border text-base font-semibold cursor-pointer ${
+                      selected
+                        ? "bg-emerald-100 border-emerald-600 text-emerald-950"
+                        : "bg-white border-stone-300 text-stone-500"
+                    }`}
+                  >
+                    {selected ? "✓ " : ""}
+                    {club.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

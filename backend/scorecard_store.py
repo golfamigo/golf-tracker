@@ -31,6 +31,7 @@ from map_store import (
     parse_event_id,
     spherical_distance_meters,
 )
+from tags_store import button_binding
 from validation import MAX_SAFE_INT, classify_device_source, format_utc_time
 
 SESSION_GAP_SECONDS = 10_800
@@ -1336,6 +1337,12 @@ def _row_to_scorecard_input_event(row: Any) -> dict[str, Any]:
         club_code = row.club_code
         club_category = row.club_category
         tag_disabled: bool | None = binding_action == "deactivate"
+    elif (button := button_binding(row.tag_uid)) is not None:
+        tag_name = button.tag_name
+        tag_kind = button.tag_kind
+        club_code = button.club_code
+        club_category = button.club_category
+        tag_disabled = False
     else:
         tag_name = None
         tag_kind = None

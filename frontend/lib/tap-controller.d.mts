@@ -61,6 +61,10 @@ export declare class TapController {
   refreshTagBindings(): Promise<void>;
   startScanning(): Promise<void>;
   stopScanning(): void;
+  startManualRecording(): void;
+  stopManualRecording(): void;
+  resumeManualRecording(): void;
+  recordManualTap(tagUid: string): void;
   destroy(): void;
   waitForPendingSaves(): Promise<void>;
 }
