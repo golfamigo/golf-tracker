@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { ensureSession, rememberAccount } from "../lib/anonymous-session.mjs";
 import { adviseClub, greenDistances, isOnGreen, nearestHole, offCourseMessage, sideTendency } from "../lib/advice.mjs";
 import { createCourseLocator } from "../lib/course-locator.mjs";
 import { progressRows, progressText } from "../lib/progress.mjs";
@@ -220,4 +221,28 @@ test("distance text never reads the browser; screens pass the unit in", () => {
       assert.doesNotMatch(visible, /碼數/, name);
     }
   }
+});
+
+test("anonymous account is only created for a phone that never used the password", async () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    return Response.json({ account: "anonymous" });
+  };
+
+  assert.equal(await ensureSession({ storage, hasUploaded: true, fetchImpl }), null);
+  rememberAccount(storage, "owner");
+  assert.equal(await ensureSession({ storage, hasUploaded: false, fetchImpl }), null);
+  assert.equal(calls, 0);
+
+  store.clear();
+  assert.equal(await ensureSession({ storage, hasUploaded: false, fetchImpl }), "anon");
+  assert.equal(await ensureSession({ storage, hasUploaded: true, fetchImpl }), "anon");
+  assert.equal(calls, 2);
+
+  store.clear();
+  const disabled = async () => new Response("{}", { status: 404 });
+  assert.equal(await ensureSession({ storage, hasUploaded: false, fetchImpl: disabled }), null);
 });

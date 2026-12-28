@@ -19,6 +19,7 @@ import {
 } from "../lib/tap-controller.mjs";
 import { EventUploader, fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
 import ClubPad from "./ClubPad";
+import { ensureSession, readAccount, rememberAccount, type Account } from "../lib/anonymous-session.mjs";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 
@@ -66,6 +67,8 @@ export default function TapRecorder() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [showLoginBox, setShowLoginBox] = useState(false);
   const [undoState, setUndoState] = useState<UndoState>({});
+  const [account, setAccount] = useState<Account | null>(null);
+  const sessionAttemptsRef = useRef(0);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -183,6 +186,8 @@ export default function TapRecorder() {
       if (response.status === 200) {
         setPassword("");
         setShowLoginBox(false);
+        rememberAccount(window.localStorage, "owner");
+        setAccount("owner");
         await uploaderRef.current?.onLoginSuccess();
         void controllerRef.current?.refreshTagBindings();
         return;
@@ -231,7 +236,30 @@ export default function TapRecorder() {
   const isScanning = state.status === "scanning";
   const isStarting = state.status === "starting";
   const needsLogin = state.syncStatus === "needs_login";
-  const shouldShowLoginForm = needsLogin || showLoginBox;
+
+  // 新手機免登入：開啟頁面時取得匿名帳號，過期時自動續上
+  useEffect(() => {
+    if (!state.isLoaded || sessionAttemptsRef.current >= 2) return;
+    sessionAttemptsRef.current += 1;
+    const hasUploaded = Object.values(state.uploadStates).some((s) => s.status === "uploaded");
+    let storage: Storage | null = null;
+    try {
+      storage = window.localStorage;
+    } catch {
+      return;
+    }
+    setAccount(readAccount(storage));
+    void ensureSession({ storage, hasUploaded }).then((result) => {
+      if (!result) return;
+      setAccount(result);
+      void uploaderRef.current?.onLoginSuccess();
+      void controllerRef.current?.refreshTagBindings();
+    });
+    // 只在載入完成或需要登入時重試，不隨上傳狀態反覆呼叫
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.isLoaded, needsLogin]);
+
+  const shouldShowLoginForm = showLoginBox || (needsLogin && account !== "anon");
 
   return (
     <main className="min-h-screen bg-stone-100 text-stone-950">
@@ -414,7 +442,9 @@ export default function TapRecorder() {
                     ? "自動上傳中…"
                     : state.syncStatus === "offline"
                       ? "離線模式（紀錄已存手機）"
-                      : state.authStatus === "authenticated"
+                      : state.authStatus === "authenticated" && account === "anon"
+                        ? "免登入使用中・自動上傳"
+                        : state.authStatus === "authenticated"
                         ? "已登入・自動補傳啟用"
                         : "雲端補傳"}
               </p>
@@ -442,7 +472,7 @@ export default function TapRecorder() {
                   重試異常紀錄（{state.failedCount} 筆）
                 </button>
               )}
-              {state.authStatus === "authenticated" ? (
+              {state.authStatus === "authenticated" && account !== "anon" ? (
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -458,7 +488,7 @@ export default function TapRecorder() {
                     onClick={() => setShowLoginBox(true)}
                     className="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold cursor-pointer"
                   >
-                    登入上傳
+                    {account === "anon" ? "管理者登入" : "登入上傳"}
                   </button>
                 )
               )}

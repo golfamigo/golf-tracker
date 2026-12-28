@@ -14,6 +14,7 @@ def test_old_browser_names_map_to_current_ones():
     assert valid_tz_name("Asia/Calcutta") == "Asia/Kolkata"
     assert valid_tz_name("Asia/Saigon") == "Asia/Ho_Chi_Minh"
     assert valid_tz_name("UTC") == "UTC"
+    assert valid_tz_name("GMT") == "UTC"
 
 
 def test_selected_zone_changes_the_calendar_date():

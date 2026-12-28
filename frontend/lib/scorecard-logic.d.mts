@@ -21,7 +21,7 @@ export const OUTLINE_LEGEND_META: Record<
 
 export function formatScoreCell(value: number | null | undefined): string;
 export function formatToPar(toPar: number | null | undefined): string;
-export function formatTaipeiDateRange(
+export function formatDateRange(
   startedAt: string,
   endedAt: string,
   localDate: string,

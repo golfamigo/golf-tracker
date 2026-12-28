@@ -17,10 +17,14 @@ services:
       WEB_PASSWORD_HASH: ${WEB_PASSWORD_HASH:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-https://golf.fatelie.com}
+      # 免登入使用：套用 005_owner_scope.sql 後設為 1
+      ALLOW_ANONYMOUS: ${ALLOW_ANONYMOUS:-0}
+      ANON_DAILY_SIGNUPS: ${ANON_DAILY_SIGNUPS:-200}
       # 球場圖來源（OpenStreetMap）。公用伺服器只適合少量查詢，商用量大時改指向自架或付費服務
       OSM_OVERPASS_URL: ${OSM_OVERPASS_URL:-}
       OSM_USER_AGENT: ${OSM_USER_AGENT:-}
       OSM_DAILY_LIMIT: ${OSM_DAILY_LIMIT:-500}
+      ANON_OSM_DAILY_LIMIT: ${ANON_OSM_DAILY_LIMIT:-200}
     expose: ["8000"]
     networks:
       database: {}

@@ -38,7 +38,7 @@ import {
   describeProvisionalReason,
   describeSuggestionPrompt,
   formatScoreCell,
-  formatTaipeiDateRange,
+  formatDateRange,
   formatToPar,
   getShotDisplayName,
   getUnaccountedEvents,
@@ -1347,7 +1347,7 @@ export default function ScorecardWorkspace() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 space-y-1">
                             <p className="text-xs font-semibold text-stone-500">
-                              {formatTaipeiDateRange(
+                              {formatDateRange(
                                 round.started_at,
                                 round.ended_at,
                                 round.local_date,
@@ -1453,7 +1453,7 @@ export default function ScorecardWorkspace() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-stone-500">
-                    {formatTaipeiDateRange(
+                    {formatDateRange(
                       scorecard.started_at,
                       scorecard.ended_at,
                       scorecard.local_date,

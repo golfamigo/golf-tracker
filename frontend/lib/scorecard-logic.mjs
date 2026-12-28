@@ -54,7 +54,7 @@ export function formatToPar(toPar) {
   return toPar > 0 ? `+${toPar}` : String(toPar);
 }
 
-export function formatTaipeiDateRange(startedAt, endedAt, localDate, spansMultipleDays) {
+export function formatDateRange(startedAt, endedAt, localDate, spansMultipleDays) {
   const fmtTime = (iso) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) {

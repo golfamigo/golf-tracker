@@ -14,7 +14,9 @@ from osm_courses import (
     fetch_overpass,
     locate_course,
     nearby_courses,
+    is_public_course,
     parse_overpass,
+    shadowed_public_ids,
 )
 
 
@@ -261,3 +263,36 @@ def test_neighbour_course_holes_with_the_same_number_are_not_mixed_in():
     assert [courses[n]["hole_count"] for n in ("甲場", "乙場")] == [9, 9]
     assert courses["甲場"]["holes"][0]["source"] == "OSM way 1000"
     assert courses["乙場"]["holes"][0]["source"] == "OSM way 2000"
+
+
+def test_only_openstreetmap_courses_are_public_and_private_ones_hide_their_copy():
+    [osm] = _parse(_nine(2000, 0.0))
+    routes = [h["route"] for h in osm["holes"]]
+    assert is_public_course(osm["course_id"], osm["source"])
+    assert not is_public_course("jia-9", osm["source"])
+    assert not is_public_course(osm["course_id"], "虛構自建來源")
+    # 擁有者：同一座球場有自建版本就用自建的；別處的 OSM 版照舊
+    [far] = _parse(_nine(3000, 1.0))
+    rows = [
+        ("jia-9", "虛構自建來源", routes),
+        (osm["course_id"], osm["source"], routes),
+        (far["course_id"], far["source"], [h["route"] for h in far["holes"]]),
+    ]
+    assert shadowed_public_ids(rows) == {osm["course_id"]}
+    # 只看得到公開球場的帳號：沒有自建版本可遮
+    assert shadowed_public_ids(rows[1:]) == set()
+
+
+def test_a_used_up_personal_quota_never_touches_the_shared_gate():
+    store, gate, calls = _Store(), QueryGate(min_interval_s=0), []
+
+    def fetch(query):
+        calls.append(query)
+        return {"elements": _nine(2000, 0.0)}
+
+    result = locate_course(
+        0.001, 0.0006, load_routes=store.load, save_courses=store.save, gate=gate, fetch=fetch,
+        allow_query=lambda: False,
+    )
+    assert result == {"status": "unavailable", "courses": []} and calls == []
+    assert gate._count == 0

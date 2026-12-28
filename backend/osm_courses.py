@@ -477,6 +477,24 @@ def _dense(route: Sequence[Point]) -> list[Point]:
     return points
 
 
+def is_public_course(course_id: str, source: str) -> bool:
+    """可給免登入帳號看的球場圖：只限本程式從 OpenStreetMap 載入的。"""
+    return course_id.startswith("osm-") and source.startswith("OpenStreetMap（ODbL）")
+
+
+def shadowed_public_ids(courses: Sequence[tuple[str, str, Sequence[Any]]]) -> set[str]:
+    """courses 為 (course_id, 來源, 各洞路線)。同一座球場已有自建版本時，OSM 版不給擁有者用。"""
+    private = [(cid, cid, routes) for cid, source, routes in courses if not is_public_course(cid, source)]
+    if not private:
+        return set()
+    return {
+        cid
+        for cid, source, routes in courses
+        if is_public_course(cid, source)
+        and _already_stored({"holes": [{"route": r} for r in routes]}, private)
+    }
+
+
 def _already_stored(course: Mapping[str, Any], stored: Sequence[Sequence[Any]]) -> bool:
     """資料庫是否已有同一座球場：比球洞路線的位置，不看名稱。"""
     holes = [[(p[0], p[1]) for p in h["route"]] for h in course["holes"]]
@@ -497,11 +515,16 @@ def _already_stored(course: Mapping[str, Any], stored: Sequence[Sequence[Any]]) 
     return matched * 3 >= len(holes)
 
 
-def _query_courses(lat: float, lon: float, gate: QueryGate, fetch) -> list[dict[str, Any]] | None:
+def _query_courses(
+    lat: float, lon: float, gate: QueryGate, fetch, allow=None
+) -> list[dict[str, Any]] | None:
     """向 OpenStreetMap 查這一格的完整球場；暫時查不到回傳 None。"""
     cached = gate.cached(lat, lon)
     if cached is not None:
         return cached
+    # 超過個人額度的要求不可占用全站額度
+    if allow is not None and not allow():
+        return None
     if not gate.lock.acquire(blocking=False):
         return None
     try:
@@ -531,6 +554,7 @@ def locate_course(
     save_courses,
     gate: QueryGate,
     fetch=fetch_overpass,
+    allow_query=None,
 ) -> dict[str, Any]:
     """先找資料庫已有的球場；不在任何一座上面才向 OpenStreetMap 查。
 
@@ -542,7 +566,7 @@ def locate_course(
     courses = nearby_courses(stored, lat, lon)
     if nearby_courses(stored, lat, lon, within_m=ON_SITE_M):
         return {"status": "ready", "courses": courses}
-    found = _query_courses(lat, lon, gate, fetch)
+    found = _query_courses(lat, lon, gate, fetch, allow_query)
     if found is None:
         return {"status": "ready" if courses else "unavailable", "courses": courses}
     with gate.save_lock:

@@ -145,7 +145,8 @@ def ingest_events_in_tx(
                 },
             ).first()
             if existing_row is None:
-                raise RuntimeError("Concurrent conflict row disappeared unexpectedly")
+                # 鍵值已被別人使用（RLS 下看不到那一列）
+                raise EventConflictError("key already used")
             existing_event = _row_to_parsed_event(existing_row)
             if not events_equivalent(existing_event, event):
                 raise EventConflictError("conflicting payload for existing key")
@@ -156,6 +157,11 @@ def ingest_events_in_tx(
 
 
 _COUNT_EVENTS_SQL = text("SELECT COUNT(*) FROM raw_events")
+
+
+def count_events_in_tx(conn: Connection) -> int:
+    return int(conn.execute(_COUNT_EVENTS_SQL).scalar_one())
+
 
 _LIST_EVENTS_FIRST_SQL = text(
     """

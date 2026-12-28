@@ -30,6 +30,7 @@ from map_store import (
     spherical_distance_meters,
 )
 from local_time import tz, tz_name
+from osm_courses import shadowed_public_ids
 from tags_store import button_binding, penalty_info
 from validation import MAX_SAFE_INT, classify_device_source, format_utc_time
 
@@ -1449,7 +1450,13 @@ def _load_active_courses(conn: Connection) -> list[LoadedCourse]:
         if isinstance(data, str):
             data = json.loads(data)
         courses.append(build_loaded_course(data))
-    return courses
+    hidden = shadowed_public_ids(
+        [
+            (str(row.course_id), str(row.source), [h["route"] for h in course.raw_holes.values()])
+            for row, course in zip(rows, courses)
+        ]
+    )
+    return [c for c in courses if c.course_id not in hidden]
 
 
 def list_course_routes_in_tx(
@@ -1947,7 +1954,10 @@ def resolve_suggestion_in_tx(
 
 def list_course_maps_in_tx(conn: Connection) -> dict[str, Any]:
     """回傳最新現行版具有球道圖外框（outlines）的球場清單（不傳輸外框幾何）。"""
-    rows = conn.execute(_COURSE_MAPS_LIST_SQL).all()
+    visible = {c.course_id for c in _load_active_courses(conn)}
+    rows = [
+        row for row in conn.execute(_COURSE_MAPS_LIST_SQL).all() if str(row.course_id) in visible
+    ]
     courses = [
         {
             "course_id": str(row.course_id),
