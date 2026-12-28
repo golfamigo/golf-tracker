@@ -62,6 +62,9 @@ test("the same Chinese word can have a different English form for totals", () =>
   assert.equal(translate("en", "推桿#total"), "Putts");
   assert.equal(translate("en", "罰桿#total"), "Penalties");
   assert.equal(translate("zh", "罰桿#column"), "罰桿");
+  // 自訂名稱原樣保留
+  assert.equal(translate("zh", "7鐵#a"), "7鐵#a");
+  assert.equal(translate("en", "7鐵#a"), "7鐵#a");
 });
 
 test("suggestion buttons are translated and nothing prints a library label directly", () => {
