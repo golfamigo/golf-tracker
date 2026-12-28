@@ -48,7 +48,7 @@ export interface MapSegment {
 
 export interface MapDayDetail {
   date: string;
-  timezone: "Asia/Taipei";
+  timezone: string;
   events: MapEventItem[];
   unknown_time_events: MapEventItem[];
   segments: MapSegment[];
@@ -77,7 +77,7 @@ export declare function sphericalDistanceYards(
 ): number;
 
 export declare function getTaipeiDateString(isoUtc: string): string;
-export declare function formatTaipeiTime(isoUtc?: string | null): string;
+export declare function formatLocalTime(isoUtc?: string | null): string;
 
 export declare function compareTimedEvents(
   a: Pick<MapEventItem, "id" | "utc_time">,

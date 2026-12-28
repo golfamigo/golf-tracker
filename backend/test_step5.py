@@ -1039,3 +1039,24 @@ def test_db_locate_course_uses_stored_course_then_openstreetmap(configured_step5
 
     assert _req("POST", "/api/v1/courses/locate", headers=hdrs, json={"lat": 91, "lon": 0}).status_code == 400
     assert _req("POST", "/api/v1/courses/locate", json=body).status_code == 403
+
+
+@pytest.mark.skipif(not _db_tests_enabled(), reason="DATABASE_URL not configured")
+def test_db_dates_follow_the_browser_timezone(configured_step5_auth):
+    _require_db_url()
+    _reset_all_step5_tables_via_admin()
+    cookie = _login_cookie()
+    _upload_phone_events(cookie, [_sample_phone_event(1, utc_time="2026-12-20T20:00:00Z")])
+
+    taipei = _req("GET", "/api/v1/map/days", headers={"Cookie": f"{COOKIE_NAME}={cookie}"})
+    assert [d["date"] for d in taipei.json()["days"]] == ["2026-12-21"]
+
+    headers = {"Cookie": f"{COOKIE_NAME}={cookie}; golf_tz=America/New_York"}
+    days = _req("GET", "/api/v1/map/days", headers=headers)
+    _validate_endpoint_response("map_days", days.json())
+    assert days.json()["timezone"] == "America/New_York"
+    assert [d["date"] for d in days.json()["days"]] == ["2026-12-20"]
+
+    rounds = _req("GET", "/api/v1/rounds", headers=headers)
+    _validate_endpoint_response("rounds_list", rounds.json())
+    assert rounds.json()["rounds"][0]["local_date"] == "2026-12-20"

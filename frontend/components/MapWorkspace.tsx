@@ -26,7 +26,7 @@ import {
   computeAdjacentSegments,
   computeMapSegments,
   findNearbyVisibleEvents,
-  formatTaipeiTime,
+  formatLocalTime,
   getMapEventLabel,
   getVisiblePlottableEvents,
   type MapDayDetail,
@@ -1113,7 +1113,7 @@ export default function MapWorkspace() {
                       )}
                     </div>
                     <p className="text-xs text-stone-600 mt-1">
-                      時間：{formatTaipeiTime(selectedEvent.utc_time)}（台北時間） · 標籤{" "}
+                      時間：{formatLocalTime(selectedEvent.utc_time)} · 標籤{" "}
                       <span className="font-mono">{selectedEvent.tag_uid}</span>
                     </p>
                   </div>
@@ -1177,7 +1177,7 @@ export default function MapWorkspace() {
                             }`}
                           >
                             #{nearIdx + 1} {getMapEventLabel(nearEv)}（
-                            {formatTaipeiTime(nearEv.utc_time)}）
+                            {formatLocalTime(nearEv.utc_time)}）
                           </button>
                         );
                       })}
@@ -1288,7 +1288,7 @@ export default function MapWorkspace() {
                               )}
                             </div>
                             <span className="text-xs font-mono text-stone-500 shrink-0">
-                              {formatTaipeiTime(ev.utc_time)}
+                              {formatLocalTime(ev.utc_time)}
                             </span>
                           </div>
                           {typeof yardsToNext === "number" && (
@@ -1329,7 +1329,7 @@ export default function MapWorkspace() {
                           {ev.is_moved ? "（已微調位置）" : ""}
                         </p>
                         <p className="text-xs text-stone-500">
-                          {formatTaipeiTime(ev.utc_time)} ·{" "}
+                          {formatLocalTime(ev.utc_time)} ·{" "}
                           {formatCoord(ev.current_lat, ev.current_lon)}
                         </p>
                       </div>
@@ -1404,7 +1404,7 @@ export default function MapWorkspace() {
                         </p>
                       </div>
                       <span className="text-xs font-mono text-stone-500 shrink-0">
-                        {formatTaipeiTime(ev.utc_time)}
+                        {formatLocalTime(ev.utc_time)}
                       </span>
                     </li>
                   ))}
@@ -1445,7 +1445,7 @@ export default function MapWorkspace() {
                         </p>
                       </div>
                       <span className="text-xs text-stone-500 shrink-0">
-                        收到：{formatTaipeiTime(ev.received_at)}
+                        收到：{formatLocalTime(ev.received_at)}
                       </span>
                     </li>
                   ))}

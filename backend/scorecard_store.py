@@ -26,11 +26,10 @@ from hole_assigner import (
     parse_course_geometry,
 )
 from map_store import (
-    TAIPEI_TZ,
-    TAIPEI_TZ_NAME,
     parse_event_id,
     spherical_distance_meters,
 )
+from local_time import tz, tz_name
 from tags_store import button_binding, penalty_info
 from validation import MAX_SAFE_INT, classify_device_source, format_utc_time
 
@@ -500,8 +499,8 @@ def compute_round_scorecard(
 
     started_dt: datetime = ordered[0]["_utc_dt"]
     ended_dt: datetime = ordered[-1]["_utc_dt"]
-    start_local_date = started_dt.astimezone(TAIPEI_TZ).date().isoformat()
-    end_local_date = ended_dt.astimezone(TAIPEI_TZ).date().isoformat()
+    start_local_date = started_dt.astimezone(tz()).date().isoformat()
+    end_local_date = ended_dt.astimezone(tz()).date().isoformat()
     spans_multiple_days = start_local_date != end_local_date
 
     # 1. 球場比對與自動分洞（委派給 hole_assigner.py，不改其判定結果）
@@ -998,7 +997,7 @@ def compute_round_scorecard(
 
     return {
         "round_id": round_id,
-        "timezone": TAIPEI_TZ_NAME,
+        "timezone": tz_name(),
         "session_gap_seconds": SESSION_GAP_SECONDS,
         "started_at": format_utc_time(started_dt),
         "ended_at": format_utc_time(ended_dt),
@@ -1574,7 +1573,7 @@ def list_rounds_in_tx(conn: Connection) -> dict[str, Any]:
     event_rows = conn.execute(_ALL_TIMED_EVENTS_FULL_SQL).all()
     if not event_rows:
         return {
-            "timezone": TAIPEI_TZ_NAME,
+            "timezone": tz_name(),
             "session_gap_seconds": SESSION_GAP_SECONDS,
             "unknown_time_event_count": unknown_time_count,
             "rounds": [],
@@ -1586,7 +1585,7 @@ def list_rounds_in_tx(conn: Connection) -> dict[str, Any]:
     ]
     summaries.sort(key=lambda item: (item[0], item[1]), reverse=True)
     return {
-        "timezone": TAIPEI_TZ_NAME,
+        "timezone": tz_name(),
         "session_gap_seconds": SESSION_GAP_SECONDS,
         "unknown_time_event_count": unknown_time_count,
         "rounds": [item[2] for item in summaries],

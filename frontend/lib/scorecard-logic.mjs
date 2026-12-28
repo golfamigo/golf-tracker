@@ -61,7 +61,6 @@ export function formatTaipeiDateRange(startedAt, endedAt, localDate, spansMultip
       return iso;
     }
     return new Intl.DateTimeFormat("zh-TW", {
-      timeZone: "Asia/Taipei",
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
