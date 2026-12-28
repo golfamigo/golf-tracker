@@ -34,6 +34,7 @@ import {
   type MapEventItem,
   type PreviewCoordsMap,
 } from "../lib/map-geometry.mjs";
+import { formatDistance, getUnit, type DistanceUnit } from "../lib/units.mjs";
 import {
   DEFAULT_TILE_SOURCE_ID,
   getAlternateTileSource,
@@ -104,6 +105,9 @@ export default function MapWorkspace() {
   const [tileReloadNonce, setTileReloadNonce] = useState<number>(0);
   const [tileLoadState, setTileLoadState] = useState<TileLoadState>("loading");
   const [isOffline, setIsOffline] = useState<boolean>(false);
+  // 首次繪製固定用碼（與伺服器一致），掛載後才讀使用者的選擇
+  const [unit, setUnitState] = useState<DistanceUnit>("yd");
+  useEffect(() => setUnitState(getUnit()), []);
 
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
@@ -772,7 +776,7 @@ export default function MapWorkspace() {
               </div>
             )}
             <p className="text-sm text-stone-700">
-              正式軌跡資料受密碼保護；若想先體驗拖曳、重算碼數與隱藏功能，可直接開啟示範模式。
+              正式軌跡資料受密碼保護；若想先體驗拖曳、重算距離與隱藏功能，可直接開啟示範模式。
             </p>
             <form onSubmit={handleLogin} className="space-y-3">
               <input
@@ -872,7 +876,7 @@ export default function MapWorkspace() {
                     地圖顯示 {visibleEvents.length} 點
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-950 border border-amber-200">
-                    連線總計 {totalYards} 碼
+                    連線總計 {formatDistance(totalYards, unit)}
                   </span>
                   {hiddenEvents.length > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
@@ -935,6 +939,7 @@ export default function MapWorkspace() {
               className="relative w-full h-[54vh] min-h-[330px] max-h-[520px] rounded-2xl overflow-hidden border border-stone-300 shadow-sm bg-emerald-950"
             >
               <MapCanvas
+                distanceUnit={unit}
                 tileSource={tileSource}
                 tileReloadNonce={tileReloadNonce}
                 dayKey={selectedDate}
@@ -949,7 +954,7 @@ export default function MapWorkspace() {
                 onTileLoadState={(st) => setTileLoadState(st)}
               />
 
-              {/* 左上角持續示範標籤與拖曳中即時碼數提示 */}
+              {/* 左上角持續示範標籤與拖曳中即時距離提示 */}
               <div className="pointer-events-none absolute top-2.5 left-2.5 right-12 flex flex-col items-start gap-1.5 z-20">
                 {isDemoMode && (
                   <span className="px-2.5 py-1 rounded-full bg-amber-400/95 text-stone-950 text-xs font-extrabold shadow">
@@ -963,10 +968,10 @@ export default function MapWorkspace() {
                   >
                     拖曳「{getMapEventLabel(selectedEvent)}」：
                     {selectedAdjacent.prevSegment
-                      ? ` 上一段 ${selectedAdjacent.prevSegment.distance_yards} 碼`
+                      ? ` 上一段 ${formatDistance(selectedAdjacent.prevSegment.distance_yards, unit)}`
                       : " 起點"}
                     {selectedAdjacent.nextSegment
-                      ? ` · 下一段 ${selectedAdjacent.nextSegment.distance_yards} 碼`
+                      ? ` · 下一段 ${formatDistance(selectedAdjacent.nextSegment.distance_yards, unit)}`
                       : " · 終點"}
                   </div>
                 )}
@@ -991,10 +996,10 @@ export default function MapWorkspace() {
               >
                 <p className="font-bold">
                   {isOffline
-                    ? "目前裝置離線，空照圖暫時無法載入。點位連線、下方清單與碼數仍可檢視。"
+                    ? "目前裝置離線，空照圖暫時無法載入。點位連線、下方清單與距離仍可檢視。"
                     : tileLoadState === "slow"
-                      ? `空照圖（${tileSource.shortName}）載入較慢或暫無回應。點位連線、下方清單與碼數仍可正常檢視與操作。`
-                      : `空照圖（${tileSource.shortName}）讀取失敗或連線不穩。點位連線、下方清單與碼數仍可檢視。`}
+                      ? `空照圖（${tileSource.shortName}）載入較慢或暫無回應。點位連線、下方清單與距離仍可正常檢視與操作。`
+                      : `空照圖（${tileSource.shortName}）讀取失敗或連線不穩。點位連線、下方清單與距離仍可檢視。`}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -1119,13 +1124,13 @@ export default function MapWorkspace() {
                   )}
                 </div>
 
-                {/* 前後碼數即時顯示 */}
+                {/* 前後距離即時顯示 */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-xl bg-stone-50 border border-stone-200 px-3 py-2">
                     <p className="text-stone-500 font-semibold">與上一點距離</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.prevSegment
-                        ? `${selectedAdjacent.prevSegment.distance_yards} 碼`
+                        ? formatDistance(selectedAdjacent.prevSegment.distance_yards, unit)
                         : "—（起點）"}
                     </p>
                   </div>
@@ -1133,7 +1138,7 @@ export default function MapWorkspace() {
                     <p className="text-stone-500 font-semibold">與下一點距離</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.nextSegment
-                        ? `${selectedAdjacent.nextSegment.distance_yards} 碼`
+                        ? formatDistance(selectedAdjacent.nextSegment.distance_yards, unit)
                         : "—（終點）"}
                     </p>
                   </div>
@@ -1213,7 +1218,7 @@ export default function MapWorkspace() {
                       void runAdjustment(
                         selectedEvent.id,
                         { action: "hide" },
-                        "已隱藏此點並重新連線重算碼數",
+                        "已隱藏此點並重新連線重算距離",
                       )
                     }
                     className="min-h-[42px] px-3.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 text-xs font-bold cursor-pointer disabled:opacity-50"
@@ -1227,14 +1232,14 @@ export default function MapWorkspace() {
               </section>
             )}
 
-            {/* 1. 地圖路線點位與碼數清單 */}
+            {/* 1. 地圖路線點位與距離清單 */}
             <section
               aria-label="當日路線點位清單"
               className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-extrabold text-stone-950">
-                  路線點位與碼數（{visibleEvents.length} 點）
+                  路線點位與距離（{visibleEvents.length} 點）
                 </h2>
                 <span className="text-xs font-semibold text-stone-500">
                   點選可對應地圖
@@ -1288,7 +1293,7 @@ export default function MapWorkspace() {
                           </div>
                           {typeof yardsToNext === "number" && (
                             <p className="text-xs font-bold text-emerald-800 mt-1 pl-8">
-                              ↓ 下一點 {yardsToNext} 碼
+                              ↓ 下一點 {formatDistance(yardsToNext, unit)}
                             </p>
                           )}
                         </button>
@@ -1352,7 +1357,7 @@ export default function MapWorkspace() {
                             void runAdjustment(
                               ev.id,
                               { action: "show" },
-                              "已還原顯示此點並重算碼數",
+                              "已還原顯示此點並重算距離",
                             )
                           }
                           className="min-h-[36px] px-3 rounded-lg bg-emerald-700 text-white text-xs font-bold cursor-pointer"

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LeakList, Progress } from "./CoachCards";
 import HoleMapPanel from "./HoleMapPanel";
+import UnitToggle from "./UnitToggle";
 import { sideTendency } from "../lib/advice.mjs";
 import {
   fetchCourseMapDetail,
@@ -23,6 +24,13 @@ import {
   type CoachReport,
   type RoundAnalysis,
 } from "../lib/stats-client.mjs";
+import {
+  convertYards,
+  formatDistance,
+  getUnit,
+  unitLabel,
+  type DistanceUnit,
+} from "../lib/units.mjs";
 
 const REPLAY_STEP_MS = 900;
 
@@ -34,12 +42,12 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
-function formatSide(yards: number | null): string {
+function formatSide(yards: number | null, unit: DistanceUnit): string {
   if (yards === null || yards === 0) return "";
-  return yards > 0 ? `偏右 ${yards} 碼` : `偏左 ${-yards} 碼`;
+  return `${yards > 0 ? "偏右" : "偏左"} ${formatDistance(Math.abs(yards), unit)}`;
 }
 
-function ClubDistances({ clubs }: { clubs: ClubStat[] }) {
+function ClubDistances({ clubs, unit }: { clubs: ClubStat[]; unit: DistanceUnit }) {
   if (clubs.length === 0) {
     return <p className="text-sm text-stone-600">還沒有可以算距離的紀錄。</p>;
   }
@@ -50,15 +58,16 @@ function ClubDistances({ clubs }: { clubs: ClubStat[] }) {
           <div>
             <p className="text-lg font-bold text-stone-950">{club.club_name}</p>
             <p className="text-xs text-stone-600">
-              {club.shot_count} 桿・{club.min_yards}–{club.max_yards} 碼
+              {club.shot_count} 桿・{convertYards(club.min_yards, unit)}–
+              {formatDistance(club.max_yards, unit)}
               {club.side_count > 0 &&
                 `・偏左 ${club.left_count} 次、偏右 ${club.right_count} 次`}
               {sideTendency(club) ? `（${sideTendency(club)}）` : ""}
             </p>
           </div>
           <p className="text-2xl font-extrabold text-emerald-900 shrink-0">
-            {club.median_yards}
-            <span className="text-sm font-semibold ml-1">碼</span>
+            {convertYards(club.median_yards, unit)}
+            <span className="text-sm font-semibold ml-1">{unitLabel(unit)}</span>
           </p>
         </li>
       ))}
@@ -126,10 +135,12 @@ function ShotReplay({
   scorecard,
   courseMap,
   analysis,
+  unit,
 }: {
   scorecard: RoundScorecard;
   courseMap: CourseMapDetail | null;
   analysis: RoundAnalysis | null;
+  unit: DistanceUnit;
 }) {
   const playable = useMemo(
     () => scorecard.holes.filter((h) => h.event_ids.length > 0),
@@ -211,7 +222,7 @@ function ShotReplay({
           return (
             <li key={event.id}>
               第 {index + 1} 筆・{event.tag_name ?? "未綁定貼紙"}
-              {shot ? `・${shot.yards} 碼 ${formatSide(shot.side_yards)}` : ""}
+              {shot ? `・${formatDistance(shot.yards, unit)} ${formatSide(shot.side_yards, unit)}` : ""}
             </li>
           );
         })}
@@ -298,6 +309,7 @@ export default function StatsWorkspace() {
   // 讀不到時要說明原因，不能一直停在「讀取中…」
   const [coachError, setCoachError] = useState<string | null>(null);
   const [clubsError, setClubsError] = useState<string | null>(null);
+  const [unit, setUnitState] = useState<DistanceUnit>("yd");
   const [roundId, setRoundId] = useState("");
   const [scorecard, setScorecard] = useState<RoundScorecard | null>(null);
   const [analysis, setAnalysis] = useState<RoundAnalysis | null>(null);
@@ -339,6 +351,7 @@ export default function StatsWorkspace() {
         setClubsError(result.message);
       }
     });
+    setUnitState(getUnit());
     void fetchCoachReport().then((result) => {
       if (result.kind === "ok") setCoach(result.data);
       else setCoachError(result.message);
@@ -385,13 +398,14 @@ export default function StatsWorkspace() {
         </Card>
 
         <Card title="各球桿距離">
+          <UnitToggle unit={unit} onChange={setUnitState} />
           <p className="text-sm text-stone-600">
             大字是中間值。用這支桿的位置到下一桿位置來算，推桿不算。
           </p>
           {clubs === null ? (
             <p className="text-sm text-stone-600">{clubsError ?? "讀取中…"}</p>
           ) : (
-            <ClubDistances clubs={clubs} />
+            <ClubDistances clubs={clubs} unit={unit} />
           )}
         </Card>
 
@@ -426,6 +440,7 @@ export default function StatsWorkspace() {
                 scorecard={scorecard}
                 courseMap={courseMap}
                 analysis={analysis}
+                unit={unit}
               />
             </Card>
             <Card title="分享卡">

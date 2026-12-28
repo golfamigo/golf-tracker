@@ -19,6 +19,8 @@ import {
   type CourseMapSummary,
 } from "../lib/scorecard-client.mjs";
 import { fetchClubStats, loadClubStats, saveClubStats, type ClubStat } from "../lib/stats-client.mjs";
+import { formatDistance, getUnit, type DistanceUnit } from "../lib/units.mjs";
+import UnitToggle from "./UnitToggle";
 
 const COURSE_KEY = "golf-tracker-advice-course-v1";
 
@@ -55,23 +57,23 @@ function currentFix(): Promise<Fix> {
   });
 }
 
-function describeClub(club: ClubStat): string {
+function describeClub(club: ClubStat, unit: DistanceUnit): string {
   const tendency = sideTendency(club);
-  return `${club.club_name}（平常 ${club.median_yards} 碼${tendency ? `，${tendency}` : ""}）`;
+  return `${club.club_name}（平常 ${formatDistance(club.median_yards, unit)}${tendency ? `，${tendency}` : ""}）`;
 }
 
-function describeAdvice(advice: Advice): string {
+function describeAdvice(advice: Advice, unit: DistanceUnit): string {
   switch (advice.kind) {
     case "green":
       return "已經在果嶺上或果嶺邊，推桿不做建議。";
     case "no_data":
       return `紀錄還不夠：同一支球桿至少要有 ${MIN_SHOTS_FOR_ADVICE} 桿有距離的紀錄。`;
     case "long":
-      return `一桿打不到果嶺，您打最遠的是 ${describeClub(advice.club)}。`;
+      return `一桿打不到果嶺，您打最遠的是 ${describeClub(advice.club, unit)}。`;
     case "short":
-      return `比您最短的 ${describeClub(advice.club)} 近很多，請自己控制力道。`;
+      return `比您最短的 ${describeClub(advice.club, unit)} 近很多，請自己控制力道。`;
     default:
-      return `建議 ${describeClub(advice.club)}`;
+      return `建議 ${describeClub(advice.club, unit)}`;
   }
 }
 
@@ -88,6 +90,7 @@ export default function ClubAdvice() {
   const [noCourseHere, setNoCourseHere] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [unit, setUnitState] = useState<DistanceUnit>("yd");
 
   const chooseCourse = async (id: string): Promise<CourseMapDetail | null> => {
     setCourseId(id);
@@ -110,6 +113,7 @@ export default function ClubAdvice() {
   const openPanel = async () => {
     setOpen(true);
     setMessage(null);
+    setUnitState(getUnit());
     const cached = loadClubStats(safeLocalStorage());
     if (cached) setClubs(cached);
     void fetchClubStats().then((result) => {
@@ -252,7 +256,7 @@ export default function ClubAdvice() {
               {distances
                 .map(
                   (d) =>
-                    `${d.label === "left" ? "左 " : d.label === "right" ? "右 " : ""}${d.yards} 碼`,
+                    `${d.label === "left" ? "左 " : d.label === "right" ? "右 " : ""}${formatDistance(d.yards, unit)}`,
                 )
                 .join("／")}
             </p>
@@ -267,14 +271,14 @@ export default function ClubAdvice() {
           </div>
           {advice && (
             <p className="text-xl font-extrabold text-emerald-950 text-center">
-              {describeAdvice(advice)}
+              {describeAdvice(advice, unit)}
             </p>
           )}
           {advice?.kind === "club" && (advice.longer || advice.shorter) && (
             <p className="text-sm text-stone-700 text-center">
               {[advice.longer, advice.shorter]
                 .filter((c): c is ClubStat => c !== null)
-                .map(describeClub)
+                .map((c) => describeClub(c, unit))
                 .join("；")}
             </p>
           )}
@@ -285,6 +289,7 @@ export default function ClubAdvice() {
       )}
 
       {message && <p className="text-sm font-medium text-amber-900">{message}</p>}
+      <UnitToggle unit={unit} onChange={setUnitState} />
       {courseMap && !noCourseHere && (
         <p className="text-xs text-stone-600">
           球場圖：

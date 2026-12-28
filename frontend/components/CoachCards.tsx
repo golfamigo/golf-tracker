@@ -18,7 +18,7 @@ const LEAKS: Record<LeakCode, { title: string; practice: string }> = {
   },
   short_game: {
     title: "果嶺邊打不只一下",
-    practice: "固定用一支挖起桿練三十碼內切球，先求上果嶺，不求靠洞。",
+    practice: "固定用一支挖起桿練果嶺旁三十步內的切球，先求上果嶺，不求靠洞。",
   },
   mishit: {
     title: "沒打好，距離不到平常四成",
