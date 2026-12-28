@@ -44,6 +44,7 @@ const INITIAL_STATE: TapControllerState = {
   syncNotice: null,
   banner: null,
   locationNotice: null,
+  manualActive: false,
 };
 
 function formatLocalDateTime(utcIso: string): string {
@@ -420,7 +421,8 @@ export default function TapRecorder() {
             </p>
           )}
 
-          {state.locationNotice && <GpsLight notice={state.locationNotice} />}
+          {/* 按鍵記桿時燈號已經在上面，一頁只亮一個 */}
+          {state.locationNotice && !state.manualActive && <GpsLight notice={state.locationNotice} />}
         </section>
 
         <section

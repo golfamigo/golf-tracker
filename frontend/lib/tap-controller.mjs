@@ -128,6 +128,7 @@ export class TapController {
       syncNotice: null,
       banner: null,
       locationNotice: null,
+      manualActive: false,
     };
   }
 
@@ -331,6 +332,8 @@ export class TapController {
       return;
     }
     this._manualActive = true;
+    this.state = { ...this.state, manualActive: true };
+    this._emit();
     if (this.state.status !== "starting" && this.state.status !== "scanning") {
       this.locationTracker.start();
     }
@@ -343,11 +346,12 @@ export class TapController {
 
   stopManualRecording() {
     this._manualActive = false;
+    this.state = { ...this.state, manualActive: false };
     if (this.state.status !== "starting" && this.state.status !== "scanning") {
       this.locationTracker.stop();
       this.state = { ...this.state, locationNotice: null };
-      this._emit();
     }
+    this._emit();
   }
 
   /** 手機解鎖或切回頁面時重新要定位。 */
