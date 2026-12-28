@@ -38,6 +38,8 @@ def valid_tz_name(value: object) -> str:
     if not isinstance(value, str) or len(value) > 64 or not _NAME_RE.match(value):
         return DEFAULT_TZ_NAME
     # 只收「區域/城市」與 UTC；localtime、posix/… 這類名稱資料庫不認得。
+    if value == "GMT":
+        value = "UTC"
     if value != "UTC" and ("/" not in value or value.startswith(("posix/", "right/"))):
         return DEFAULT_TZ_NAME
     value = _RENAMED.get(value, value)

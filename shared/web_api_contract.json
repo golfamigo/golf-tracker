@@ -2603,6 +2603,34 @@
         "401": "unauthenticated",
         "503": "database unavailable"
       }
+    },
+    "auth_anonymous": {
+      "method": "POST",
+      "path": "/api/v1/auth/anonymous",
+      "auth": "Allowed Origin required. No password.",
+      "description": "Use without a password. Keeps an existing password session (account=owner); renews an anonymous session; otherwise creates a new anonymous account (rate limited). Anonymous data is isolated by PostgreSQL row level security (migration 005). Disabled (404) unless ALLOW_ANONYMOUS=1 and row level security is effective. The anonymous cookie lasts 400 days and is renewed by this call. Anonymous sessions are limited to 600 writes per hour, 20000 stored records, and may only upload phone-* device ids; requests that carry an anonymous cookie together with hardware auth headers get 401.",
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "account"
+        ],
+        "properties": {
+          "account": {
+            "enum": [
+              "owner",
+              "anonymous"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "403": "invalid origin",
+        "404": "anonymous use disabled",
+        "429": "too many new accounts",
+        "503": "web auth unavailable"
+      }
     }
   }
 }

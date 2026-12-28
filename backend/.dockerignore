@@ -10,6 +10,7 @@
 !round_analysis.py
 !coach.py
 !local_time.py
+!owner_scope.py
 !osm_courses.py
 !import_courses.py
 !set_web_auth.py

@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 from contextlib import contextmanager
 
 from fastapi import FastAPI, Request
@@ -10,7 +11,12 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
-from events_store import EventConflictError, ingest_events_in_tx, list_events_in_tx
+from events_store import (
+    EventConflictError,
+    count_events_in_tx,
+    ingest_events_in_tx,
+    list_events_in_tx,
+)
 from map_store import (
     EventAdjustmentConflictError,
     EventNotFoundError,
@@ -44,6 +50,7 @@ from scorecard_store import (
 )
 from coach import coach_report
 from local_time import TZ_COOKIE_NAME, reset_tz, use_tz
+from owner_scope import OWNER_RE, apply_owner, current_owner, reset_owner, rls_ready, use_owner
 from import_courses import import_courses_in_tx
 from osm_courses import QueryGate, fetch_overpass, locate_course
 from round_analysis import analyze_round, summarize_clubs
@@ -63,12 +70,14 @@ from security import (
     SESSION_TTL_SECONDS,
     LoginRateLimiter,
     create_session_token,
+    session_claims,
     verify_hardware_api_key,
     verify_origin,
     verify_password,
     verify_session_token,
 )
 from validation import (
+    is_phone_device_id,
     MAX_REQUEST_BODY_BYTES,
     MAX_SAFE_INT,
     ValidationError,
@@ -81,6 +90,64 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+anonymous_signup_limiter = LoginRateLimiter(max_attempts=5, window_seconds=3600)
+anonymous_daily_limiter = LoginRateLimiter(
+    max_attempts=int(os.getenv("ANON_DAILY_SIGNUPS", "200") or 200), window_seconds=86_400
+)
+anonymous_write_limiter = LoginRateLimiter(max_attempts=600, window_seconds=3600)
+ANON_EVENT_LIMIT = 20_000
+# 匿名帳號只靠 cookie 認人：效期取瀏覽器上限（400 天），每次開首頁續期
+ANON_SESSION_TTL_SECONDS = 400 * 86_400
+_rls_confirmed: set[str] = set()
+
+
+def _anonymous_enabled() -> bool:
+    """只有明確開啟、且資料庫的資料隔離確實生效時才開放免登入。"""
+    if os.getenv("ALLOW_ANONYMOUS", "").strip() != "1":
+        return False
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return False
+    if url in _rls_confirmed:
+        return True
+    try:
+        with read_only(url) as conn:
+            ready = rls_ready(conn)
+    except (SQLAlchemyError, ValueError):
+        return False
+    if ready:
+        _rls_confirmed.add(url)
+    return ready
+
+
+@app.middleware("http")
+async def apply_session_owner(request: Request, call_next):
+    """帶匿名 cookie 的請求一律限定在自己的資料；不因其他標頭而解除限定。"""
+    claims = session_claims(
+        request.cookies.get(COOKIE_NAME), os.getenv("SESSION_SECRET", "").strip()
+    )
+    owner = None if claims is None else claims.get("sub")
+    # 登入相關路徑不讀寫資料；匿名裝置要能在這裡改用密碼登入或登出
+    if owner is None or request.url.path.startswith("/api/v1/auth/"):
+        return await call_next(request)
+    if (
+        "authorization" in request.headers
+        or "x-api-key" in request.headers
+        or not (isinstance(owner, str) and OWNER_RE.match(owner))
+        or not await run_in_threadpool(_anonymous_enabled)
+    ):
+        return JSONResponse({"detail": "unauthenticated"}, status_code=401)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        if anonymous_write_limiter.is_limited(owner):
+            return JSONResponse({"detail": "too many requests"}, status_code=429)
+        anonymous_write_limiter.record_failure(owner)
+    token = use_owner(owner)
+    try:
+        return await call_next(request)
+    finally:
+        reset_owner(token)
 
 
 @app.middleware("http")
@@ -192,6 +259,45 @@ async def auth_login(request: Request):
     return response
 
 
+@app.post("/api/v1/auth/anonymous")
+def auth_anonymous(request: Request):
+    """免登入：已有密碼登入就維持；匿名帳號續期；否則建立新的匿名帳號。"""
+    if not verify_origin(request.headers.get("origin"), _allowed_origin()):
+        return JSONResponse({"detail": "invalid origin"}, status_code=403)
+    session_secret = os.getenv("SESSION_SECRET", "").strip()
+    if not session_secret:
+        return JSONResponse({"detail": "web auth unavailable"}, status_code=503)
+
+    claims = session_claims(request.cookies.get(COOKIE_NAME), session_secret)
+    if claims is not None and claims.get("sub") is None:
+        return JSONResponse({"account": "owner"}, status_code=200)
+    if not _anonymous_enabled():
+        return JSONResponse({"detail": "anonymous use disabled"}, status_code=404)
+
+    owner = None if claims is None else claims.get("sub")
+    if not (isinstance(owner, str) and OWNER_RE.match(owner)):
+        client_key = _client_key(request)
+        if anonymous_signup_limiter.is_limited(client_key) or anonymous_daily_limiter.is_limited("all"):
+            return JSONResponse({"detail": "too many new accounts"}, status_code=429)
+        anonymous_signup_limiter.record_failure(client_key)
+        anonymous_daily_limiter.record_failure("all")
+        owner = f"u_{secrets.token_hex(16)}"
+
+    response = JSONResponse({"account": "anonymous"}, status_code=200)
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=create_session_token(
+            session_secret, subject=owner, ttl_seconds=ANON_SESSION_TTL_SECONDS
+        ),
+        max_age=ANON_SESSION_TTL_SECONDS,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        path="/",
+    )
+    return response
+
+
 @app.post("/api/v1/auth/logout")
 def auth_logout(request: Request):
     if not verify_origin(request.headers.get("origin"), _allowed_origin()):
@@ -241,12 +347,18 @@ async def post_events(request: Request):
     except (UnicodeDecodeError, json.JSONDecodeError, ValidationError, ValueError, OverflowError):
         return JSONResponse({"detail": "invalid batch"}, status_code=400)
 
+    # 匿名帳號只能用手機的隨機裝置代號，不能佔用硬體的裝置代號與序號
+    if current_owner() is not None and not is_phone_device_id(device_id):
+        return JSONResponse({"detail": "invalid batch"}, status_code=400)
+
     url = os.getenv("DATABASE_URL", "").strip()
     if not url:
         return JSONResponse({"detail": "retry later"}, status_code=503)
 
     try:
         with read_write(url) as conn:
+            if current_owner() is not None and count_events_in_tx(conn) >= ANON_EVENT_LIMIT:
+                return JSONResponse({"detail": "record limit reached"}, status_code=429)
             ack = ingest_events_in_tx(conn, device_id, events)
             conn.commit()
     except EventConflictError:
@@ -876,6 +988,7 @@ def read_only(url):
         with engine.connect() as conn:
             conn.exec_driver_sql("SET TRANSACTION READ ONLY")
             conn.exec_driver_sql("SET LOCAL statement_timeout = '5s'")
+            apply_owner(conn)
             yield conn
     finally:
         engine.dispose()
@@ -888,6 +1001,7 @@ def read_write(url):
     try:
         with engine.connect() as conn:
             conn.exec_driver_sql("SET LOCAL statement_timeout = '10s'")
+            apply_owner(conn)
             try:
                 yield conn
             except Exception:

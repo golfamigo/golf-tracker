@@ -90,11 +90,14 @@ def create_session_token(
     secret: str,
     now_ts: float | None = None,
     ttl_seconds: int = SESSION_TTL_SECONDS,
+    subject: str | None = None,
 ) -> str:
     if not secret:
         raise ValueError("SESSION_SECRET missing")
     issued = int(time.time() if now_ts is None else now_ts)
     payload = {"iat": issued, "exp": issued + int(ttl_seconds)}
+    if subject is not None:
+        payload["sub"] = subject
     payload_bytes = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
     payload_b64 = _b64url_encode(payload_bytes)
     sig = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).digest()
@@ -106,11 +109,20 @@ def verify_session_token(
     secret: str,
     now_ts: float | None = None,
 ) -> bool:
+    return session_claims(token, secret, now_ts) is not None
+
+
+def session_claims(
+    token: str | None,
+    secret: str,
+    now_ts: float | None = None,
+) -> dict | None:
+    """簽章與期限都正確時回傳內容；匿名帳號另有 sub。"""
     if not token or not secret or "." not in token:
-        return False
+        return None
     parts = token.split(".")
     if len(parts) != 2:
-        return False
+        return None
     payload_b64, sig_b64 = parts
     try:
         payload_b64_bytes = payload_b64.encode("ascii")
@@ -122,16 +134,16 @@ def verify_session_token(
         actual_sig = _b64url_decode(sig_b64)
         payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
     except Exception:
-        return False
+        return None
     if not hmac.compare_digest(actual_sig, expected_sig):
-        return False
+        return None
     if not isinstance(payload, dict):
-        return False
+        return None
     exp = payload.get("exp")
     if isinstance(exp, bool) or not isinstance(exp, int):
-        return False
+        return None
     current = time.time() if now_ts is None else now_ts
-    return current < exp
+    return payload if current < exp else None
 
 
 def verify_hardware_api_key(
