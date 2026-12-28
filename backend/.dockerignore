@@ -8,6 +8,7 @@
 !hole_assigner.py
 !scorecard_store.py
 !round_analysis.py
+!coach.py
 !osm_courses.py
 !import_courses.py
 !set_web_auth.py

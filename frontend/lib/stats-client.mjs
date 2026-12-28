@@ -33,6 +33,14 @@ export function fetchClubStats(options) {
   return getJson("/api/v1/stats/clubs", (body) => Array.isArray(body.clubs), options);
 }
 
+export function fetchCoachReport(options) {
+  return getJson(
+    "/api/v1/stats/coach",
+    (body) => Array.isArray(body.leaks) && Array.isArray(body.trend),
+    options,
+  );
+}
+
 export function fetchRoundAnalysis(roundId, options) {
   return getJson(
     `/api/v1/rounds/${encodeURIComponent(String(roundId))}/analysis`,

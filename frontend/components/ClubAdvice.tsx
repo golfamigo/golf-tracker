@@ -84,6 +84,8 @@ export default function ClubAdvice() {
   const [clubs, setClubs] = useState<ClubStat[]>([]);
   const [fix, setFix] = useState<Fix | null>(null);
   const [holeNumber, setHoleNumber] = useState<number | null>(null);
+  // 定位後附近沒有任何球場圖：不再顯示上次那座的名稱
+  const [noCourseHere, setNoCourseHere] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -92,6 +94,7 @@ export default function ClubAdvice() {
     setCourseMap(null);
     setFix(null);
     setHoleNumber(null);
+    setNoCourseHere(false);
     if (!id) return null;
     safeLocalStorage()?.setItem(COURSE_KEY, id);
     const result = await fetchCourseMapDetail({ courseId: id });
@@ -158,6 +161,7 @@ export default function ClubAdvice() {
     const nearestNumber = map ? nearestHole(map.holes, next.lat, next.lon) : null;
     setFix(next);
     setHoleNumber(nearestNumber);
+    setNoCourseHere(nearestNumber === null && found.status !== "ready");
     if (nearestNumber !== null) {
       // 站在目前這座球場上
     } else if (map && found.status === "ready") {
@@ -218,7 +222,9 @@ export default function ClubAdvice() {
       )}
 
       {courseMap && (
-        <p className="text-base font-bold text-stone-950">目前使用的球場：{courseMap.name}</p>
+        <p className="text-base font-bold text-stone-950">
+          {noCourseHere ? "目前位置附近沒有球場圖" : `目前使用的球場：${courseMap.name}`}
+        </p>
       )}
 
       <button
@@ -279,7 +285,7 @@ export default function ClubAdvice() {
       )}
 
       {message && <p className="text-sm font-medium text-amber-900">{message}</p>}
-      {courseMap && (
+      {courseMap && !noCourseHere && (
         <p className="text-xs text-stone-600">
           球場圖：
           <a

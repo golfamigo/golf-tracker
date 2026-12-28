@@ -977,6 +977,13 @@ def test_db_club_stats_and_round_analysis_api(configured_step5_auth):
     _validate_endpoint_response("round_analysis", analysis.json())
     assert analysis.json()["putts"] == 1
 
+    coach = _req("GET", "/api/v1/stats/coach", headers=hdrs)
+    assert coach.status_code == 200
+    _validate_endpoint_response("coach_report", coach.json())
+    # 只記了 1 洞：算打過一場，但不下結論
+    assert (coach.json()["rounds_played"], coach.json()["rounds_used"]) == (1, 0)
+    assert coach.json()["leaks"] == [] and coach.json()["trend"] == []
+
     assert _req("GET", "/api/v1/rounds/e999/analysis", headers=hdrs).status_code == 404
     assert _req("GET", "/api/v1/stats/clubs").status_code == 401
 
