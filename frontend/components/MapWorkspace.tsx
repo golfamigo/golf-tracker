@@ -42,15 +42,22 @@ import {
   getMapTileSource,
 } from "../lib/map-tiles.mjs";
 import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
+import LangToggle from "./LangToggle";
+import { useLang } from "./useLang";
+
+function MapLoading() {
+  const { t } = useLang();
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-emerald-950/90 text-emerald-100 text-sm font-semibold px-4 text-center">
+      {t("正在載入衛星地圖引擎…")}
+    </div>
+  );
+}
 
 // 僅在 /map 客戶端載入 MapLibre GL JS，絕不拖慢首頁刷標籤頁
 const MapCanvas = dynamic(() => import("./MapCanvas"), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-emerald-950/90 text-emerald-100 text-sm font-semibold px-4 text-center">
-      正在載入衛星地圖引擎…
-    </div>
-  ),
+  loading: () => <MapLoading />,
 });
 
 type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
@@ -85,6 +92,7 @@ function formatCoord(lat: number | null, lon: number | null): string {
 }
 
 export default function MapWorkspace() {
+  const { t } = useLang();
   const searchParams = useSearchParams();
   const isDemoMode = searchParams.get("demo") === "1";
 
@@ -662,7 +670,8 @@ export default function MapWorkspace() {
     <main className="min-h-screen bg-stone-100 text-stone-950 overflow-x-hidden">
       <header className="bg-emerald-950 text-white px-4 pt-4 pb-3.5 shadow-md">
         <div className="max-w-3xl mx-auto space-y-2.5">
-          <div className="flex items-start justify-between gap-2">
+          {/* 放不下時整排按鈕換到標題下一行 */}
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold tracking-wider text-emerald-300">
@@ -673,36 +682,37 @@ export default function MapWorkspace() {
                     data-testid="demo-badge"
                     className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold tracking-wide"
                   >
-                    示範資料
+                    {t("示範資料")}
                   </span>
                 )}
               </div>
-              <h1 className="text-2xl font-bold tracking-tight mt-0.5">衛星地圖</h1>
+              <h1 className="text-2xl font-bold tracking-tight mt-0.5">{t("衛星地圖")}</h1>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <LangToggle />
               <Link
                 href="/"
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                刷標籤
+                {t("刷標籤")}
               </Link>
               <Link
                 href="/scorecard"
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                成績
+                {t("成績")}
               </Link>
               <Link
                 href="/clubs"
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                我的球桿
+                {t("我的球桿")}
               </Link>
               <Link
                 href="/events"
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                事件清單
+                {t("事件清單")}
               </Link>
               {!isDemoMode && authState === "authenticated" && (
                 <button
@@ -710,7 +720,7 @@ export default function MapWorkspace() {
                   onClick={handleLogout}
                   className="px-2.5 py-1.5 rounded-lg bg-emerald-900 border border-emerald-700 text-emerald-100 text-xs font-semibold cursor-pointer"
                 >
-                  登出
+                  {t("登出")}
                 </button>
               )}
             </div>
@@ -719,14 +729,13 @@ export default function MapWorkspace() {
           {isDemoMode && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/15 border border-amber-400/50 px-3 py-2 text-xs text-amber-100">
               <span>
-                <strong className="text-amber-300">示範資料</strong>：{DEMO_COURSE_LABEL}
-                。拖曳與隱藏僅存於記憶體，重新整理後恢復，不呼叫伺服器。
+                <strong className="text-amber-300">{t("示範資料")}</strong>{t("：{course}。拖曳與隱藏僅存於記憶體，重新整理後恢復，不呼叫伺服器。", { course: t(DEMO_COURSE_LABEL) })}
               </span>
               <Link
                 href="/map"
                 className="underline underline-offset-2 font-bold text-amber-200 hover:text-white shrink-0"
               >
-                切換正式模式
+                {t("切換正式模式")}
               </Link>
             </div>
           )}
@@ -736,7 +745,7 @@ export default function MapWorkspace() {
       <div className="max-w-3xl mx-auto px-3 py-4 space-y-3.5">
         {authState === "loading" && (
           <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-700">
-            正在載入衛星地圖資料…
+            {t("正在載入衛星地圖資料…")}
           </div>
         )}
 
@@ -745,51 +754,50 @@ export default function MapWorkspace() {
             role="alert"
             className="bg-white rounded-2xl p-5 shadow-sm border border-red-200 space-y-3"
           >
-            <h2 className="text-xl font-bold text-red-900">無法載入地圖資料</h2>
+            <h2 className="text-xl font-bold text-red-900">{t("無法載入地圖資料")}</h2>
             <p className="text-sm text-stone-700">
-              {pageError ?? "無法連線至伺服器，請檢查網路狀態後重試。"}
+              {t(pageError ?? "無法連線至伺服器，請檢查網路狀態後重試。")}
             </p>
             <button
               type="button"
               onClick={() => void loadDaysList()}
               className="w-full min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-base font-bold cursor-pointer"
             >
-              重新嘗試
+              {t("重新嘗試")}
             </button>
           </section>
         )}
 
         {authState === "unauthenticated" && !isDemoMode && (
           <section className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 max-w-md mx-auto space-y-4">
-            <h2 className="text-xl font-bold text-stone-950">請先登入檢視衛星地圖</h2>
+            <h2 className="text-xl font-bold text-stone-950">{t("請先登入檢視衛星地圖")}</h2>
             {pendingReauth && (
               <div
                 role="alert"
                 data-testid="reauth-unsaved-notice"
                 className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs text-amber-950 space-y-1"
               >
-                <p className="font-bold">登入已過期，剛才的調整尚未儲存</p>
+                <p className="font-bold">{t("登入已過期，剛才的調整尚未儲存")}</p>
                 <p>
-                  您對「{pendingReauth.eventLabel}」的{pendingReauth.actionDescription}
-                  未能儲存。重新登入後會自動回到 {pendingReauth.date}，並提供「重試」按鈕補存。
+                  {t("您對「{label}」的{action}未能儲存。重新登入後會自動回到 {date}，並提供「重試」按鈕補存。", { label: t(pendingReauth.eventLabel), action: t(pendingReauth.actionDescription), date: pendingReauth.date })}
                 </p>
               </div>
             )}
             <p className="text-sm text-stone-700">
-              正式軌跡資料受密碼保護；若想先體驗拖曳、重算距離與隱藏功能，可直接開啟示範模式。
+              {t("正式軌跡資料受密碼保護；若想先體驗拖曳、重算距離與隱藏功能，可直接開啟示範模式。")}
             </p>
             <form onSubmit={handleLogin} className="space-y-3">
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="請輸入網頁登入密碼"
+                placeholder={t("請輸入網頁登入密碼")}
                 autoComplete="current-password"
                 className="w-full min-h-[48px] px-4 rounded-xl border border-stone-300 text-base bg-stone-50"
               />
               {loginError && (
                 <p role="alert" className="text-sm font-semibold text-red-700">
-                  {loginError}
+                  {t(loginError)}
                 </p>
               )}
               <button
@@ -797,7 +805,7 @@ export default function MapWorkspace() {
                 disabled={loginBusy}
                 className="w-full min-h-[48px] rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-600/70 text-white text-base font-bold cursor-pointer"
               >
-                {loginBusy ? "登入中…" : "登入"}
+                {loginBusy ? t("登入中…") : t("登入")}
               </button>
             </form>
             <div className="pt-2 border-t border-stone-200 text-center">
@@ -805,7 +813,7 @@ export default function MapWorkspace() {
                 href="/map?demo=1"
                 className="inline-block text-sm font-bold text-emerald-800 underline underline-offset-4 hover:text-emerald-950"
               >
-                免登入體驗示範模式（/map?demo=1） →
+                {t("免登入體驗示範模式（/map?demo=1） →")}
               </Link>
             </div>
           </section>
@@ -815,7 +823,7 @@ export default function MapWorkspace() {
           <>
             {/* 日期與圖資來源列（上方區域高度固定，儲存或錯誤提示改置於地圖下方避免地圖跳動） */}
             <section
-              aria-label="日期與空照圖來源"
+              aria-label={t("日期與空照圖來源")}
               className="bg-white rounded-2xl p-3.5 shadow-sm border border-stone-200 space-y-3"
             >
               <div className="flex flex-wrap items-center gap-2">
@@ -823,7 +831,7 @@ export default function MapWorkspace() {
                   htmlFor="map-date-select"
                   className="text-xs font-bold text-stone-600 shrink-0"
                 >
-                  日期
+                  {t("日期")}
                 </label>
                 <select
                   id="map-date-select"
@@ -833,11 +841,11 @@ export default function MapWorkspace() {
                   className="flex-1 min-w-[150px] min-h-[40px] px-3 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
                 >
                   {days.length === 0 ? (
-                    <option value="">尚無任何日期紀錄</option>
+                    <option value="">{t("尚無任何日期紀錄")}</option>
                   ) : (
                     days.map((d) => (
                       <option key={d.date} value={d.date}>
-                        {d.date}（{d.plottable_events} 點 / 共 {d.total_events} 筆）
+                        {t("{date}（{p} 點 / 共 {n} 筆）", { date: d.date, p: d.plottable_events, n: d.total_events })}
                       </option>
                     ))
                   )}
@@ -853,7 +861,7 @@ export default function MapWorkspace() {
                       }}
                       className="min-h-[40px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-xs font-bold text-stone-800 disabled:opacity-40 cursor-pointer"
                     >
-                      前一天
+                      {t("前一天")}
                     </button>
                     <button
                       type="button"
@@ -864,7 +872,7 @@ export default function MapWorkspace() {
                       }}
                       className="min-h-[40px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-xs font-bold text-stone-800 disabled:opacity-40 cursor-pointer"
                     >
-                      後一天
+                      {t("後一天")}
                     </button>
                   </div>
                 )}
@@ -873,34 +881,31 @@ export default function MapWorkspace() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-700">
                   <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">
-                    地圖顯示 {visibleEvents.length} 點
+                    {t("地圖顯示 {n} 點", { n: visibleEvents.length })}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-950 border border-amber-200">
-                    連線總計 {formatDistance(totalYards, unit)}
+                    {t("連線總計 {distance}", { distance: t(formatDistance(totalYards, unit)) })}
                   </span>
                   {hiddenEvents.length > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
-                      已隱藏 {hiddenEvents.length}
-                    </span>
+                      {t("已隱藏 {n}", { n: hiddenEvents.length })}</span>
                   )}
                   {noLocationEvents.length > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
-                      無定位 {noLocationEvents.length}
-                    </span>
+                      {t("無定位 {n}", { n: noLocationEvents.length })}</span>
                   )}
                   {unknownTimeEvents.length > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
-                      時間不明 {unknownTimeEvents.length}
-                    </span>
+                      {t("時間不明 {n}", { n: unknownTimeEvents.length })}</span>
                   )}
                 </div>
 
                 {enabledTileSources.length > 1 ? (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-stone-500">空照圖</span>
+                    <span className="text-xs font-semibold text-stone-500">{t("空照圖")}</span>
                     <div
                       role="group"
-                      aria-label="空照圖來源切換"
+                      aria-label={t("空照圖來源切換")}
                       className="inline-flex rounded-lg border border-stone-300 overflow-hidden"
                     >
                       {enabledTileSources.map((src) => {
@@ -919,7 +924,7 @@ export default function MapWorkspace() {
                                 : "bg-white text-stone-700 hover:bg-stone-50"
                             }`}
                           >
-                            {src.shortName}
+                            {t(src.shortName)}
                           </button>
                         );
                       })}
@@ -927,15 +932,14 @@ export default function MapWorkspace() {
                   </div>
                 ) : (
                   <span className="text-xs font-semibold text-stone-500">
-                    空照圖：{tileSource.shortName}
-                  </span>
+                    {t("空照圖：{name}", { name: t(tileSource.shortName) })}</span>
                 )}
               </div>
             </section>
 
             {/* 衛星地圖容器（所有動態提示均置於地圖下方，確保地圖位置 0 px 不跳動） */}
             <section
-              aria-label="衛星地圖檢視"
+              aria-label={t("衛星地圖檢視")}
               className="relative w-full h-[54vh] min-h-[330px] max-h-[520px] rounded-2xl overflow-hidden border border-stone-300 shadow-sm bg-emerald-950"
             >
               <MapCanvas
@@ -958,7 +962,7 @@ export default function MapWorkspace() {
               <div className="pointer-events-none absolute top-2.5 left-2.5 right-12 flex flex-col items-start gap-1.5 z-20">
                 {isDemoMode && (
                   <span className="px-2.5 py-1 rounded-full bg-amber-400/95 text-stone-950 text-xs font-extrabold shadow">
-                    示範資料 · 單指拖點微調位置
+                    {t("示範資料 · 單指拖點微調位置")}
                   </span>
                 )}
                 {draggingEventId !== null && selectedEvent && (
@@ -966,13 +970,13 @@ export default function MapWorkspace() {
                     data-testid="live-drag-readout"
                     className="px-3 py-1.5 rounded-xl bg-emerald-950/92 border border-amber-300 text-white text-xs font-bold shadow-lg"
                   >
-                    拖曳「{getMapEventLabel(selectedEvent)}」：
+                    {t("拖曳「{label}」：", { label: t(getMapEventLabel(selectedEvent)) })}
                     {selectedAdjacent.prevSegment
-                      ? ` 上一段 ${formatDistance(selectedAdjacent.prevSegment.distance_yards, unit)}`
-                      : " 起點"}
+                      ? t(" 上一段 {distance}", { distance: t(formatDistance(selectedAdjacent.prevSegment.distance_yards, unit)) })
+                      : t(" 起點")}
                     {selectedAdjacent.nextSegment
-                      ? ` · 下一段 ${formatDistance(selectedAdjacent.nextSegment.distance_yards, unit)}`
-                      : " · 終點"}
+                      ? t(" · 下一段 {distance}", { distance: t(formatDistance(selectedAdjacent.nextSegment.distance_yards, unit)) })
+                      : t(" · 終點")}
                   </div>
                 )}
               </div>
@@ -982,8 +986,8 @@ export default function MapWorkspace() {
                 data-testid="tile-attribution"
                 className="absolute bottom-0 inset-x-0 bg-stone-950/80 text-stone-100 text-[11px] leading-snug px-2.5 py-1.5 z-20 flex flex-wrap items-center justify-between gap-1"
               >
-                <span>{tileSource.attribution}</span>
-                <span className="text-stone-300">最高層級 Z{tileSource.maxZoom}</span>
+                <span>{t(tileSource.attribution)}</span>
+                <span className="text-stone-300">{t("最高層級 Z{z}", { z: tileSource.maxZoom })}</span>
               </div>
             </section>
 
@@ -996,10 +1000,10 @@ export default function MapWorkspace() {
               >
                 <p className="font-bold">
                   {isOffline
-                    ? "目前裝置離線，空照圖暫時無法載入。點位連線、下方清單與距離仍可檢視。"
+                    ? t("目前裝置離線，空照圖暫時無法載入。點位連線、下方清單與距離仍可檢視。")
                     : tileLoadState === "slow"
-                      ? `空照圖（${tileSource.shortName}）載入較慢或暫無回應。點位連線、下方清單與距離仍可正常檢視與操作。`
-                      : `空照圖（${tileSource.shortName}）讀取失敗或連線不穩。點位連線、下方清單與距離仍可檢視。`}
+                      ? t("空照圖（{name}）載入較慢或暫無回應。點位連線、下方清單與距離仍可正常檢視與操作。", { name: t(tileSource.shortName) })
+                      : t("空照圖（{name}）讀取失敗或連線不穩。點位連線、下方清單與距離仍可檢視。", { name: t(tileSource.shortName) })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -1010,7 +1014,7 @@ export default function MapWorkspace() {
                     }}
                     className="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold cursor-pointer"
                   >
-                    重新載入圖資
+                    {t("重新載入圖資")}
                   </button>
                   {alternateTileSource && alternateTileSource.id !== tileSource.id && (
                     <button
@@ -1021,7 +1025,7 @@ export default function MapWorkspace() {
                       }}
                       className="px-3 py-1.5 rounded-lg bg-white border border-amber-400 text-amber-950 font-bold cursor-pointer"
                     >
-                      改用 {alternateTileSource.shortName}
+                      {t("改用 {name}", { name: t(alternateTileSource.shortName) })}
                     </button>
                   )}
                 </div>
@@ -1035,8 +1039,8 @@ export default function MapWorkspace() {
                 className="rounded-2xl bg-red-50 border border-red-300 px-3.5 py-3 text-xs text-red-950 flex flex-wrap items-center justify-between gap-2"
               >
                 <div>
-                  <p className="font-bold">調整未能儲存，點位已回到上次成功位置</p>
-                  <p className="mt-0.5 text-red-800">{saveError.message}</p>
+                  <p className="font-bold">{t("調整未能儲存，點位已回到上次成功位置")}</p>
+                  <p className="mt-0.5 text-red-800">{t(saveError.message)}</p>
                 </div>
                 {saveError.retryPayload && (
                   <button
@@ -1050,7 +1054,7 @@ export default function MapWorkspace() {
                     }
                     className="min-h-[36px] px-3.5 rounded-xl bg-red-700 text-white font-bold cursor-pointer shrink-0"
                   >
-                    重試
+                    {t("重試")}
                   </button>
                 )}
               </div>
@@ -1062,7 +1066,7 @@ export default function MapWorkspace() {
                 data-testid="save-notice-banner"
                 className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-900"
               >
-                {saveNotice}
+                {t(saveNotice)}
               </div>
             )}
 
@@ -1071,14 +1075,14 @@ export default function MapWorkspace() {
                 role="alert"
                 className="rounded-2xl bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-900 flex items-center justify-between gap-2"
               >
-                <span>{pageError}</span>
+                <span>{t(pageError)}</span>
                 {selectedDate && (
                   <button
                     type="button"
                     onClick={() => void loadDayDetail(selectedDate)}
                     className="px-3 py-1.5 rounded-lg bg-red-700 text-white font-bold cursor-pointer"
                   >
-                    重試
+                    {t("重試")}
                   </button>
                 )}
               </div>
@@ -1087,7 +1091,7 @@ export default function MapWorkspace() {
             {/* 已選取點位操作卡（含近距離重疊點快速切換、還原位置、隱藏此點） */}
             {selectedEvent && (
               <section
-                aria-label="已選取點位操作"
+                aria-label={t("已選取點位操作")}
                 data-testid="selected-point-card"
                 className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3"
               >
@@ -1096,30 +1100,30 @@ export default function MapWorkspace() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       {selectedEvent.tag_kind === "penalty" ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-red-800 text-xs font-extrabold">
-                          ▲ 罰桿貼紙
+                          {t("▲ 罰桿貼紙")}
                         </span>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-950 text-xs font-extrabold">
-                          第 {visibleEvents.findIndex((e) => e.id === selectedEvent.id) + 1} 點
+                          {t("第 {n} 點", { n: visibleEvents.findIndex((e) => e.id === selectedEvent.id) + 1 })}
                         </span>
                       )}
                       <h2 className="text-lg font-extrabold text-stone-950">
-                        {getMapEventLabel(selectedEvent)}
+                        {t(getMapEventLabel(selectedEvent))}
                       </h2>
                       {selectedEvent.is_moved && (
                         <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
-                          已微調位置
+                          {t("已微調位置")}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-stone-600 mt-1">
-                      時間：{formatLocalTime(selectedEvent.utc_time)} · 標籤{" "}
+                      {t("時間：{time} · 標籤", { time: t(formatLocalTime(selectedEvent.utc_time)) })}{" "}
                       <span className="font-mono">{selectedEvent.tag_uid}</span>
                     </p>
                   </div>
                   {savingEventId === selectedEvent.id && (
                     <span className="text-xs font-bold text-emerald-700 shrink-0">
-                      儲存中…
+                      {t("儲存中…")}
                     </span>
                   )}
                 </div>
@@ -1127,30 +1131,30 @@ export default function MapWorkspace() {
                 {/* 前後距離即時顯示 */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-xl bg-stone-50 border border-stone-200 px-3 py-2">
-                    <p className="text-stone-500 font-semibold">與上一點距離</p>
+                    <p className="text-stone-500 font-semibold">{t("與上一點距離")}</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.prevSegment
-                        ? formatDistance(selectedAdjacent.prevSegment.distance_yards, unit)
-                        : "—（起點）"}
+                        ? t(formatDistance(selectedAdjacent.prevSegment.distance_yards, unit))
+                        : t("—（起點）")}
                     </p>
                   </div>
                   <div className="rounded-xl bg-stone-50 border border-stone-200 px-3 py-2">
-                    <p className="text-stone-500 font-semibold">與下一點距離</p>
+                    <p className="text-stone-500 font-semibold">{t("與下一點距離")}</p>
                     <p className="text-base font-extrabold text-stone-950 mt-0.5">
                       {selectedAdjacent.nextSegment
-                        ? formatDistance(selectedAdjacent.nextSegment.distance_yards, unit)
-                        : "—（終點）"}
+                        ? t(formatDistance(selectedAdjacent.nextSegment.distance_yards, unit))
+                        : t("—（終點）")}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-[11px] text-stone-600 space-y-0.5 font-mono">
                   <p>
-                    目前座標：{formatCoord(selectedEvent.current_lat, selectedEvent.current_lon)}
+                    {t("目前座標：{v}", { v: t(formatCoord(selectedEvent.current_lat, selectedEvent.current_lon)) })}
                   </p>
                   {selectedEvent.is_moved && (
                     <p className="text-stone-500">
-                      原始座標：{formatCoord(selectedEvent.original_lat, selectedEvent.original_lon)}
+                      {t("原始座標：{v}", { v: t(formatCoord(selectedEvent.original_lat, selectedEvent.original_lon)) })}
                     </p>
                   )}
                 </div>
@@ -1159,7 +1163,7 @@ export default function MapWorkspace() {
                 {nearbyVisibleEvents.length > 1 && (
                   <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5 space-y-1.5">
                     <p className="text-xs font-bold text-emerald-950">
-                      附近有多個相近點位（點選直接切換）：
+                      {t("附近有多個相近點位（點選直接切換）：")}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {nearbyVisibleEvents.map((nearEv) => {
@@ -1176,8 +1180,8 @@ export default function MapWorkspace() {
                                 : "bg-white border border-emerald-300 text-emerald-950"
                             }`}
                           >
-                            #{nearIdx + 1} {getMapEventLabel(nearEv)}（
-                            {formatLocalTime(nearEv.utc_time)}）
+                            #{nearIdx + 1} {t(getMapEventLabel(nearEv))}（
+                            {t(formatLocalTime(nearEv.utc_time))}）
                           </button>
                         );
                       })}
@@ -1193,7 +1197,7 @@ export default function MapWorkspace() {
                     }
                     className="min-h-[42px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                   >
-                    定位到此點
+                    {t("定位到此點")}
                   </button>
                   {selectedEvent.is_moved && (
                     <button
@@ -1208,7 +1212,7 @@ export default function MapWorkspace() {
                       }
                       className="min-h-[42px] px-3.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-bold cursor-pointer disabled:opacity-50"
                     >
-                      還原位置
+                      {t("還原位置")}
                     </button>
                   )}
                   <button
@@ -1223,32 +1227,32 @@ export default function MapWorkspace() {
                     }
                     className="min-h-[42px] px-3.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
-                    隱藏此點
+                    {t("隱藏此點")}
                   </button>
                 </div>
                 <p className="text-[11px] text-stone-500">
-                  提示：直接按住地圖上的點單指拖曳即可微調位置，放開自動儲存；所有調整皆可隨時還原。
+                  {t("提示：直接按住地圖上的點單指拖曳即可微調位置，放開自動儲存；所有調整皆可隨時還原。")}
                 </p>
               </section>
             )}
 
             {/* 1. 地圖路線點位與距離清單 */}
             <section
-              aria-label="當日路線點位清單"
+              aria-label={t("當日路線點位清單")}
               className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-extrabold text-stone-950">
-                  路線點位與距離（{visibleEvents.length} 點）
+                  {t("路線點位與距離（{n} 點）", { n: visibleEvents.length })}
                 </h2>
                 <span className="text-xs font-semibold text-stone-500">
-                  點選可對應地圖
+                  {t("點選可對應地圖")}
                 </span>
               </div>
 
               {visibleEvents.length === 0 ? (
                 <p className="text-sm text-stone-600 py-2">
-                  此日期目前沒有可顯示於地圖的定位點位。
+                  {t("此日期目前沒有可顯示於地圖的定位點位。")}
                 </p>
               ) : (
                 <ol className="divide-y divide-stone-100">
@@ -1279,21 +1283,21 @@ export default function MapWorkspace() {
                                 {isPenalty ? "▲" : index + 1}
                               </span>
                               <span className="font-bold text-sm text-stone-950 truncate">
-                                {getMapEventLabel(ev)}
+                                {t(getMapEventLabel(ev))}
                               </span>
                               {ev.is_moved && (
                                 <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold shrink-0">
-                                  已移動
+                                  {t("已移動")}
                                 </span>
                               )}
                             </div>
                             <span className="text-xs font-mono text-stone-500 shrink-0">
-                              {formatLocalTime(ev.utc_time)}
+                              {t(formatLocalTime(ev.utc_time))}
                             </span>
                           </div>
                           {typeof yardsToNext === "number" && (
                             <p className="text-xs font-bold text-emerald-800 mt-1 pl-8">
-                              ↓ 下一點 {formatDistance(yardsToNext, unit)}
+                              {t("↓ 下一點 {distance}", { distance: t(formatDistance(yardsToNext, unit)) })}
                             </p>
                           )}
                         </button>
@@ -1306,15 +1310,15 @@ export default function MapWorkspace() {
 
             {/* 2. 已隱藏點位清單（可隨時還原） */}
             <section
-              aria-label="已隱藏點位清單"
+              aria-label={t("已隱藏點位清單")}
               data-testid="hidden-points-section"
               className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5"
             >
               <h2 className="text-base font-extrabold text-stone-950">
-                已隱藏點位（{hiddenEvents.length}）
+                {t("已隱藏點位（{n}）", { n: hiddenEvents.length })}
               </h2>
               {hiddenEvents.length === 0 ? (
-                <p className="text-xs text-stone-500">目前沒有隱藏任何點位。</p>
+                <p className="text-xs text-stone-500">{t("目前沒有隱藏任何點位。")}</p>
               ) : (
                 <ul className="space-y-2">
                   {hiddenEvents.map((ev) => (
@@ -1325,11 +1329,11 @@ export default function MapWorkspace() {
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-stone-900">
                           {ev.tag_kind === "penalty" ? "▲ " : ""}
-                          {getMapEventLabel(ev)}
-                          {ev.is_moved ? "（已微調位置）" : ""}
+                          {t(getMapEventLabel(ev))}
+                          {ev.is_moved ? t("（已微調位置）") : ""}
                         </p>
                         <p className="text-xs text-stone-500">
-                          {formatLocalTime(ev.utc_time)} ·{" "}
+                          {t(formatLocalTime(ev.utc_time))} ·{" "}
                           {formatCoord(ev.current_lat, ev.current_lon)}
                         </p>
                       </div>
@@ -1347,7 +1351,7 @@ export default function MapWorkspace() {
                             }
                             className="min-h-[36px] px-3 rounded-lg bg-amber-100 text-amber-950 text-xs font-bold cursor-pointer"
                           >
-                            還原位置
+                            {t("還原位置")}
                           </button>
                         )}
                         <button
@@ -1362,7 +1366,7 @@ export default function MapWorkspace() {
                           }
                           className="min-h-[36px] px-3 rounded-lg bg-emerald-700 text-white text-xs font-bold cursor-pointer"
                         >
-                          還原顯示
+                          {t("還原顯示")}
                         </button>
                       </div>
                     </li>
@@ -1373,20 +1377,20 @@ export default function MapWorkspace() {
 
             {/* 3. 無定位紀錄清單（不畫點、不連線、不可拖曳） */}
             <section
-              aria-label="無定位紀錄清單"
+              aria-label={t("無定位紀錄清單")}
               data-testid="no-location-section"
               className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5"
             >
               <div className="space-y-0.5">
                 <h2 className="text-base font-extrabold text-stone-950">
-                  無定位紀錄（{noLocationEvents.length}）
+                  {t("無定位紀錄（{n}）", { n: noLocationEvents.length })}
                 </h2>
                 <p className="text-xs text-stone-500">
-                  無 GPS 座標，只列在清單，不畫點、不連線，也不能拖曳。
+                  {t("無 GPS 座標，只列在清單，不畫點、不連線，也不能拖曳。")}
                 </p>
               </div>
               {noLocationEvents.length === 0 ? (
-                <p className="text-xs text-stone-500">本日無缺少定位的紀錄。</p>
+                <p className="text-xs text-stone-500">{t("本日無缺少定位的紀錄。")}</p>
               ) : (
                 <ul className="space-y-2">
                   {noLocationEvents.map((ev) => (
@@ -1397,14 +1401,14 @@ export default function MapWorkspace() {
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-stone-900">
                           {ev.tag_kind === "penalty" ? "▲ " : ""}
-                          {getMapEventLabel(ev)}
+                          {t(getMapEventLabel(ev))}
                         </p>
                         <p className="text-xs text-stone-500 font-mono">
-                          {ev.tag_uid} · 無座標
+                          {t("{uid} · 無座標", { uid: ev.tag_uid })}
                         </p>
                       </div>
                       <span className="text-xs font-mono text-stone-500 shrink-0">
-                        {formatLocalTime(ev.utc_time)}
+                        {t(formatLocalTime(ev.utc_time))}
                       </span>
                     </li>
                   ))}
@@ -1414,20 +1418,20 @@ export default function MapWorkspace() {
 
             {/* 4. 時間不明清單（utc_time 為空，依 received_at 歸日，不連線） */}
             <section
-              aria-label="時間不明清單"
+              aria-label={t("時間不明清單")}
               data-testid="unknown-time-section"
               className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5"
             >
               <div className="space-y-0.5">
                 <h2 className="text-base font-extrabold text-stone-950">
-                  時間不明（{unknownTimeEvents.length}）
+                  {t("時間不明（{n}）", { n: unknownTimeEvents.length })}
                 </h2>
                 <p className="text-xs text-stone-500">
-                  衛星時間為空，依伺服器收到時間歸入本日，只列在清單，不連線。
+                  {t("衛星時間為空，依伺服器收到時間歸入本日，只列在清單，不連線。")}
                 </p>
               </div>
               {unknownTimeEvents.length === 0 ? (
-                <p className="text-xs text-stone-500">本日無時間不明紀錄。</p>
+                <p className="text-xs text-stone-500">{t("本日無時間不明紀錄。")}</p>
               ) : (
                 <ul className="space-y-2">
                   {unknownTimeEvents.map((ev) => (
@@ -1438,14 +1442,14 @@ export default function MapWorkspace() {
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-stone-900">
                           {ev.tag_kind === "penalty" ? "▲ " : ""}
-                          {getMapEventLabel(ev)}
+                          {t(getMapEventLabel(ev))}
                         </p>
                         <p className="text-xs text-stone-500 font-mono">
                           {ev.tag_uid} · {formatCoord(ev.original_lat, ev.original_lon)}
                         </p>
                       </div>
                       <span className="text-xs text-stone-500 shrink-0">
-                        收到：{formatLocalTime(ev.received_at)}
+                        {t("收到：{time}", { time: t(formatLocalTime(ev.received_at)) })}
                       </span>
                     </li>
                   ))}

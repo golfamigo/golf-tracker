@@ -86,7 +86,7 @@ export default function HoleMapPanel({
     return (
       <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-600 space-y-2">
         <p>{t("這一洞目前沒有路線或定位點可繪製地圖。")}</p>
-        <p className="text-xs text-stone-500">{courseAttribution ?? OSM_ATTRIBUTION}</p>
+        <p className="text-xs text-stone-500">{t(courseAttribution ?? OSM_ATTRIBUTION)}</p>
       </div>
     );
   }
@@ -630,10 +630,10 @@ export default function HoleMapPanel({
             rel="noreferrer"
             className="underline"
           >
-            {OSM_ATTRIBUTION}
+            {t(OSM_ATTRIBUTION)}
           </a>
           {/* 自動從 OpenStreetMap 載入的球場（標示含 ODbL）沒有使用 PHOTO2 */}
-          {isOutlineMode && !courseAttribution?.includes("ODbL") && ` · ${PHOTO2_ATTRIBUTION}`}
+          {isOutlineMode && !courseAttribution?.includes("ODbL") && ` · ${t(PHOTO2_ATTRIBUTION)}`}
         </span>
       </div>
     </div>

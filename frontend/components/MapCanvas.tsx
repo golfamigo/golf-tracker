@@ -18,6 +18,9 @@ import {
   ROUTE_SOURCE_ID,
   type MapTileSource,
 } from "../lib/map-tiles.mjs";
+import { useLang } from "./useLang";
+
+type Translate = ReturnType<typeof useLang>["t"];
 
 export interface FocusRequest {
   eventId: number;
@@ -79,6 +82,7 @@ function createShotMarkerElement(
   ev: MapEventItem,
   orderIndex: number,
   isSelected: boolean,
+  t: Translate,
 ): { wrapper: HTMLDivElement; button: HTMLButtonElement } {
   // 外層交由 MapLibre 管理 position: absolute 與 transform: translate(...)，絕不攔截 touchstart 冒泡
   const wrapper = document.createElement("div");
@@ -92,7 +96,7 @@ function createShotMarkerElement(
   const label = getMapEventLabel(ev);
   btn.setAttribute(
     "aria-label",
-    `第 ${orderIndex + 1} 點 ${label}${ev.is_moved ? "（已微調位置）" : ""}`,
+    t(ev.is_moved ? "第 {n} 點 {label}（已微調位置）" : "第 {n} 點 {label}", { n: orderIndex + 1, label: t(label) }),
   );
   btn.style.touchAction = "none";
   btn.style.userSelect = "none";
@@ -156,14 +160,14 @@ function createShotMarkerElement(
   }
 
   const text = document.createElement("span");
-  text.textContent = label;
+  text.textContent = t(label);
 
   btn.appendChild(badge);
   btn.appendChild(text);
 
   if (ev.is_moved) {
     const movedDot = document.createElement("span");
-    movedDot.title = "已微調位置";
+    movedDot.title = t("已微調位置");
     movedDot.style.width = "8px";
     movedDot.style.height = "8px";
     movedDot.style.borderRadius = "9999px";
@@ -177,7 +181,7 @@ function createShotMarkerElement(
   return { wrapper, button: btn };
 }
 
-function createDistanceLabelElement(yards: number, unit: DistanceUnit): HTMLDivElement {
+function createDistanceLabelElement(yards: number, unit: DistanceUnit, t: Translate): HTMLDivElement {
   const el = document.createElement("div");
   el.dataset.distanceLabel = "true";
   el.style.pointerEvents = "none";
@@ -192,7 +196,7 @@ function createDistanceLabelElement(yards: number, unit: DistanceUnit): HTMLDivE
   el.style.lineHeight = "1.35";
   el.style.whiteSpace = "nowrap";
   el.style.boxShadow = "0 1px 4px rgba(0,0,0,0.4)";
-  el.textContent = formatDistance(yards, unit);
+  el.textContent = t(formatDistance(yards, unit));
   return el;
 }
 
@@ -231,6 +235,9 @@ export default function MapCanvas({
   tileSourceRef.current = tileSource;
   const distanceUnitRef = useRef<DistanceUnit>(distanceUnit);
   distanceUnitRef.current = distanceUnit;
+  const { lang, t } = useLang();
+  const tRef = useRef<Translate>(t);
+  tRef.current = t;
 
   const callbacksRef = useRef({
     onSelectEvent,
@@ -310,7 +317,7 @@ export default function MapCanvas({
       if (typeof seg.mid_lon !== "number" || typeof seg.mid_lat !== "number") {
         continue;
       }
-      const el = createDistanceLabelElement(seg.distance_yards, distanceUnitRef.current);
+      const el = createDistanceLabelElement(seg.distance_yards, distanceUnitRef.current, tRef.current);
       const marker = new maplibregl.Marker({
         element: el,
         anchor: "center",
@@ -524,7 +531,7 @@ export default function MapCanvas({
       }
 
       const isSelected = ev.id === selectedEventId;
-      const { wrapper, button: el } = createShotMarkerElement(ev, index, isSelected);
+      const { wrapper, button: el } = createShotMarkerElement(ev, index, isSelected, tRef.current);
 
       el.addEventListener("click", (clickEvent) => {
         clickEvent.stopPropagation();
@@ -599,7 +606,7 @@ export default function MapCanvas({
 
       shotMarkersRef.current.set(ev.id, marker);
     });
-  }, [visibleEvents, selectedEventId, previewCoordsById, tileSource, distanceUnit]);
+  }, [visibleEvents, selectedEventId, previewCoordsById, tileSource, distanceUnit, lang]);
 
   // 切換日期時自動縮放涵蓋當日所有可見點位（重載圖資時不重設縮放）
   useEffect(() => {

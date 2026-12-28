@@ -30,6 +30,8 @@ import {
 } from "../lib/tags-client.mjs";
 import type { NdefReaderLike } from "../lib/tap-controller.mjs";
 import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
+import LangToggle from "./LangToggle";
+import { useLang } from "./useLang";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
@@ -41,6 +43,7 @@ const INITIAL_SCANNER_STATE: BindScannerState = {
 };
 
 export default function ClubsManager() {
+  const { t } = useLang();
   const [authState, setAuthState] = useState<PageAuthState>("loading");
   const [tags, setTags] = useState<ServerTagItem[]>([]);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -467,32 +470,33 @@ export default function ClubsManager() {
             <p className="text-sm font-semibold tracking-wider text-emerald-300">
               Golf Tracker
             </p>
-            <h1 className="text-3xl font-bold tracking-tight mt-0.5">我的球桿</h1>
+            <h1 className="text-3xl font-bold tracking-tight mt-0.5">{t("我的球桿")}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <LangToggle />
             <Link
               href="/"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              ← 回到刷標籤頁
+              {t("← 回到刷標籤頁")}
             </Link>
             <Link
               href="/scorecard"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              成績
+              {t("成績")}
             </Link>
             <Link
               href="/map"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              衛星地圖
+              {t("衛星地圖")}
             </Link>
             <Link
               href="/events"
               className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold"
             >
-              查看事件清單
+              {t("查看事件清單")}
             </Link>
             {authState === "authenticated" && (
               <button
@@ -500,7 +504,7 @@ export default function ClubsManager() {
                 onClick={handleLogout}
                 className="px-4 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-100 text-sm font-semibold cursor-pointer"
               >
-                登出
+                {t("登出")}
               </button>
             )}
           </div>
@@ -510,7 +514,7 @@ export default function ClubsManager() {
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
         {authState === "loading" && (
           <div className="bg-white rounded-2xl p-6 border border-stone-200 text-lg text-stone-700">
-            正在載入球桿清單…
+            {t("正在載入球桿清單…")}
           </div>
         )}
 
@@ -519,34 +523,34 @@ export default function ClubsManager() {
             role="alert"
             className="bg-white rounded-3xl p-6 shadow-sm border border-red-200 max-w-md mx-auto space-y-4"
           >
-            <h2 className="text-2xl font-bold text-red-900">無法載入我的球桿</h2>
+            <h2 className="text-2xl font-bold text-red-900">{t("無法載入我的球桿")}</h2>
             <p className="text-base text-stone-700">
-              {pageError ?? "綁定與管理球桿需要網路連線，請檢查網路狀態後重試。"}
+              {t(pageError ?? "綁定與管理球桿需要網路連線，請檢查網路狀態後重試。")}
             </p>
             <button
               type="button"
               onClick={() => void loadTags()}
               className="w-full min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer"
             >
-              重新嘗試
+              {t("重新嘗試")}
             </button>
           </section>
         )}
 
         {authState === "unauthenticated" && (
           <section className="bg-white rounded-3xl p-6 shadow-sm border border-stone-200 max-w-md mx-auto space-y-4">
-            <h2 className="text-2xl font-bold text-stone-950">請先登入</h2>
+            <h2 className="text-2xl font-bold text-stone-950">{t("請先登入")}</h2>
             <p className="text-base text-stone-700">
-              管理與綁定球桿貼紙需使用網頁密碼登入。
+              {t("管理與綁定球桿貼紙需使用網頁密碼登入。")}
             </p>
             <form onSubmit={handleLogin} className="space-y-3">
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="請輸入網頁登入密碼"
+                placeholder={t("請輸入網頁登入密碼")}
                 autoComplete="current-password"
-                aria-label="網頁登入密碼"
+                aria-label={t("網頁登入密碼")}
                 className="w-full rounded-xl border border-stone-300 px-4 py-3 text-lg bg-stone-50"
               />
               <button
@@ -554,11 +558,11 @@ export default function ClubsManager() {
                 disabled={loginBusy}
                 className="w-full min-h-[52px] rounded-xl bg-emerald-700 text-white text-lg font-bold cursor-pointer disabled:opacity-60"
               >
-                {loginBusy ? "登入中…" : "登入管理球桿"}
+                {loginBusy ? t("登入中…") : t("登入管理球桿")}
               </button>
               {loginError && (
                 <p className="text-sm font-semibold text-red-700" role="alert">
-                  {loginError}
+                  {t(loginError)}
                 </p>
               )}
             </form>
@@ -569,7 +573,7 @@ export default function ClubsManager() {
           <>
             {/* 感應貼紙來綁定模式（與刷卡記錄完全隔離） */}
             <section
-              aria-label="感應貼紙綁定模式"
+              aria-label={t("感應貼紙綁定模式")}
               className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 space-y-3"
             >
               {!isBindScanning ? (
@@ -579,7 +583,7 @@ export default function ClubsManager() {
                   disabled={isBindStarting}
                   className="w-full min-h-[60px] rounded-2xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 disabled:bg-sky-600/70 text-white text-xl font-bold shadow-sm cursor-pointer"
                 >
-                  {isBindStarting ? "正在啟動綁定感應…" : "感應貼紙來綁定"}
+                  {isBindStarting ? t("正在啟動綁定感應…") : t("感應貼紙來綁定")}
                 </button>
               ) : (
                 <div className="space-y-3">
@@ -587,9 +591,9 @@ export default function ClubsManager() {
                     role="status"
                     className="rounded-2xl bg-amber-100 border-2 border-amber-500 px-4 py-4 text-amber-950"
                   >
-                    <p className="text-xl font-extrabold">綁定模式，不會記錄擊球</p>
+                    <p className="text-xl font-extrabold">{t("綁定模式，不會記錄擊球")}</p>
                     <p className="text-sm font-semibold mt-1">
-                      手機背面輕碰 NFC 貼紙即可自動帶入並選擇球桿名稱；離開本頁會自動停止感應。
+                      {t("手機背面輕碰 NFC 貼紙即可自動帶入並選擇球桿名稱；離開本頁會自動停止感應。")}
                     </p>
                   </div>
                   <button
@@ -597,7 +601,7 @@ export default function ClubsManager() {
                     onClick={() => scannerRef.current?.stop()}
                     className="w-full min-h-[48px] rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 text-base font-bold cursor-pointer"
                   >
-                    停止綁定感應
+                    {t("停止綁定感應")}
                   </button>
                 </div>
               )}
@@ -607,8 +611,8 @@ export default function ClubsManager() {
                   role="alert"
                   className="rounded-2xl bg-red-50 border border-red-300 p-3.5 text-red-950"
                 >
-                  <p className="font-bold text-base">{scannerState.error.title}</p>
-                  <p className="text-sm mt-0.5">{scannerState.error.detail}</p>
+                  <p className="font-bold text-base">{t(scannerState.error.title)}</p>
+                  <p className="text-sm mt-0.5">{t(scannerState.error.detail)}</p>
                 </div>
               )}
             </section>
@@ -618,13 +622,13 @@ export default function ClubsManager() {
                 role="alert"
                 className="rounded-2xl bg-red-50 border border-red-300 p-4 text-red-900 font-semibold flex flex-wrap items-center justify-between gap-3"
               >
-                <span>{pageError}</span>
+                <span>{t(pageError)}</span>
                 <button
                   type="button"
                   onClick={() => void loadTags()}
                   className="px-4 py-1.5 rounded-xl bg-red-700 text-white text-sm font-bold cursor-pointer"
                 >
-                  重試
+                  {t("重試")}
                 </button>
               </div>
             )}
@@ -638,14 +642,14 @@ export default function ClubsManager() {
                     : "bg-red-50 border-red-500 text-red-950"
                 }`}
               >
-                <span>{notice.text}</span>
+                <span>{t(notice.text)}</span>
                 {notice.kind === "error" && lastFailedAction && (
                   <button
                     type="button"
                     onClick={() => void lastFailedAction()}
                     className="px-4 py-1.5 rounded-xl bg-red-700 text-white text-sm font-bold cursor-pointer"
                   >
-                    重試
+                    {t("重試")}
                   </button>
                 )}
               </div>
@@ -654,27 +658,27 @@ export default function ClubsManager() {
             {/* 綁定／更正表單 */}
             {editor && (
               <section
-                aria-label="設定貼紙綁定"
+                aria-label={t("設定貼紙綁定")}
                 className="bg-white rounded-3xl p-5 shadow-md border-2 border-sky-600 space-y-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="text-xl font-extrabold text-stone-950">
                       {editingExisting && editingExisting.status !== "unbound"
-                        ? "更正貼紙綁定"
-                        : "綁定貼紙"}
+                        ? t("更正貼紙綁定")
+                        : t("綁定貼紙")}
                     </h2>
                     <p className="font-mono text-xs text-stone-600 mt-0.5 break-all">
-                      貼紙號碼：{editor.uid}
+                      {t("貼紙號碼：{uid}", { uid: editor.uid })}
                       {editingExisting?.display_name
-                        ? `（目前：${editingExisting.display_name}${
-                            editingExisting.status === "disabled" ? "・已停用" : ""
-                          }）`
-                        : "（未綁定）"}
+                        ? editingExisting.status === "disabled"
+                          ? t("（目前：{name}・已停用）", { name: t(editingExisting.display_name) })
+                          : t("（目前：{name}）", { name: t(editingExisting.display_name) })
+                        : t("（未綁定）")}
                     </p>
                     {editingExisting?.status === "disabled" && (
                       <p className="text-xs font-semibold text-amber-900 mt-1">
-                        更正僅修改名稱與分類，貼紙維持已停用；如需重新使用請按「恢復」。
+                        {t("更正僅修改名稱與分類，貼紙維持已停用；如需重新使用請按「恢復」。")}
                       </p>
                     )}
                   </div>
@@ -688,7 +692,7 @@ export default function ClubsManager() {
                     }}
                     className="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 text-sm font-bold cursor-pointer disabled:opacity-50"
                   >
-                    關閉
+                    {t("關閉")}
                   </button>
                 </div>
 
@@ -697,7 +701,7 @@ export default function ClubsManager() {
                     role="status"
                     className="rounded-xl bg-sky-50 border border-sky-300 p-3 text-sm font-semibold text-sky-950"
                   >
-                    {editor.scanGuardNotice}
+                    {t(editor.scanGuardNotice)}
                   </div>
                 )}
 
@@ -713,7 +717,7 @@ export default function ClubsManager() {
                           : "bg-stone-50 text-stone-800 border-stone-300"
                       }`}
                     >
-                      內建球桿
+                      {t("內建球桿")}
                     </button>
                     <button
                       type="button"
@@ -725,7 +729,7 @@ export default function ClubsManager() {
                           : "bg-stone-50 text-stone-800 border-stone-300"
                       }`}
                     >
-                      自訂名稱
+                      {t("自訂名稱")}
                     </button>
                     <button
                       type="button"
@@ -737,7 +741,7 @@ export default function ClubsManager() {
                           : "bg-stone-50 text-stone-800 border-stone-300"
                       }`}
                     >
-                      ⚑ 罰桿貼紙
+                      {t("⚑ 罰桿貼紙")}
                     </button>
                     {editingExisting && editingExisting.status !== "unbound" && (
                       <button
@@ -750,7 +754,7 @@ export default function ClubsManager() {
                             : "bg-stone-50 text-stone-800 border-stone-300"
                         }`}
                       >
-                        解除綁定
+                        {t("解除綁定")}
                       </button>
                     )}
                   </div>
@@ -761,7 +765,7 @@ export default function ClubsManager() {
                         htmlFor="builtin-club-select"
                         className="block text-sm font-bold text-stone-800"
                       >
-                        選擇內建球桿
+                        {t("選擇內建球桿")}
                       </label>
                       <select
                         id="builtin-club-select"
@@ -783,10 +787,10 @@ export default function ClubsManager() {
                         }}
                         className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg font-semibold"
                       >
-                        <option value="">請選擇球桿…</option>
+                        <option value="">{t("請選擇球桿…")}</option>
                         {BUILTIN_CLUBS.map((club) => (
                           <option key={club.code} value={club.code}>
-                            {club.name}（{CATEGORY_LABELS[club.category]}）
+                            {t("{club}（{category}）#column", { club: t(club.name), category: t(CATEGORY_LABELS[club.category]) })}
                           </option>
                         ))}
                       </select>
@@ -800,7 +804,7 @@ export default function ClubsManager() {
                           htmlFor="custom-club-name"
                           className="block text-sm font-bold text-stone-800"
                         >
-                          自訂球桿名稱（1～{MAX_CUSTOM_CLUB_NAME_LENGTH} 字）
+                          {t("自訂球桿名稱（1～{n} 字）", { n: MAX_CUSTOM_CLUB_NAME_LENGTH })}
                         </label>
                         <input
                           id="custom-club-name"
@@ -822,7 +826,7 @@ export default function ClubsManager() {
                             );
                           }}
                           maxLength={MAX_CUSTOM_CLUB_NAME_LENGTH}
-                          placeholder="例如：52 度挖起桿、小雞腿"
+                          placeholder={t("例如：52 度挖起桿、小雞腿")}
                           className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-3 text-lg"
                         />
                       </div>
@@ -831,7 +835,7 @@ export default function ClubsManager() {
                           htmlFor="custom-club-category"
                           className="block text-sm font-bold text-stone-800"
                         >
-                          球桿分類（必填）
+                          {t("球桿分類（必填）")}
                         </label>
                         <select
                           id="custom-club-category"
@@ -855,7 +859,7 @@ export default function ClubsManager() {
                         >
                           {CLUB_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
-                              {CATEGORY_LABELS[cat]}
+                              {t(CATEGORY_LABELS[cat])}
                             </option>
                           ))}
                         </select>
@@ -865,13 +869,13 @@ export default function ClubsManager() {
 
                   {editor.editorMode === "penalty" && (
                     <p className="text-sm text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-3 font-medium">
-                      將此貼紙標記為「{PENALTY_DISPLAY_NAME}」，在刷卡頁與事件清單會以不同圖示顯示（目前僅顯示標記，不自動計分）。
+                      {t("將此貼紙標記為「{name}」，在刷卡頁與事件清單會以不同圖示顯示（目前僅顯示標記，不自動計分）。", { name: t(PENALTY_DISPLAY_NAME) })}
                     </p>
                   )}
 
                   {editor.editorMode === "unbind" && (
                     <p className="text-sm text-stone-700 bg-stone-100 border border-stone-300 rounded-xl p-3 font-medium">
-                      解除綁定後，原始擊球紀錄仍會完整保留，僅不再顯示球桿名稱（改顯示「未綁定」）。
+                      {t("解除綁定後，原始擊球紀錄仍會完整保留，僅不再顯示球桿名稱（改顯示「未綁定」）。")}
                     </p>
                   )}
 
@@ -880,7 +884,7 @@ export default function ClubsManager() {
                       role="alert"
                       className="rounded-xl bg-red-50 border border-red-300 p-3 text-sm font-bold text-red-900 flex flex-wrap items-center justify-between gap-2"
                     >
-                      <span>{formError}</span>
+                      <span>{t(formError)}</span>
                       {lastFailedAction && (
                         <button
                           type="button"
@@ -888,7 +892,7 @@ export default function ClubsManager() {
                           disabled={saving}
                           className="px-3 py-1 rounded-lg bg-red-700 text-white text-xs font-bold cursor-pointer"
                         >
-                          重試
+                          {t("重試")}
                         </button>
                       )}
                     </div>
@@ -903,7 +907,7 @@ export default function ClubsManager() {
                       }
                       className="flex-1 min-h-[52px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-lg font-bold cursor-pointer disabled:opacity-60"
                     >
-                      {saving ? "儲存中…" : "儲存設定"}
+                      {saving ? t("儲存中…") : t("儲存設定")}
                     </button>
                   </div>
                 </form>
@@ -912,16 +916,14 @@ export default function ClubsManager() {
                 {editor.pendingDuplicate && (
                   <div
                     role="dialog"
-                    aria-label="同名球桿確認"
+                    aria-label={t("同名球桿確認")}
                     className="rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 space-y-3"
                   >
                     <p className="text-lg font-extrabold text-amber-950">
-                      「{editor.pendingDuplicate.displayName}」已有使用中的貼紙
+                      {t("「{name}」已有使用中的貼紙", { name: t(editor.pendingDuplicate.displayName) })}
                     </p>
                     <p className="text-sm text-amber-900 leading-relaxed">
-                      目前使用中貼紙：
-                      {editor.pendingDuplicate.duplicateTags.map((d) => d.tag_uid).join("、")}。
-                      請問您換了新球桿要停用舊貼紙，還是兩張貼紙都要繼續使用？
+                      {t("目前使用中貼紙：{list}。請問您換了新球桿要停用舊貼紙，還是兩張貼紙都要繼續使用？", { list: editor.pendingDuplicate.duplicateTags.map((d) => d.tag_uid).join(", ") })}
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <button
@@ -941,7 +943,7 @@ export default function ClubsManager() {
                         }}
                         className="min-h-[48px] px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
                       >
-                        停用舊貼紙
+                        {t("停用舊貼紙")}
                       </button>
                       <button
                         type="button"
@@ -957,7 +959,7 @@ export default function ClubsManager() {
                         }}
                         className="min-h-[48px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
                       >
-                        兩張都用
+                        {t("兩張都用")}
                       </button>
                       <button
                         type="button"
@@ -969,7 +971,7 @@ export default function ClubsManager() {
                         }
                         className="min-h-[48px] px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
                       >
-                        取消
+                        {t("取消")}
                       </button>
                     </div>
                   </div>
@@ -979,26 +981,25 @@ export default function ClubsManager() {
 
             <div className="flex items-center justify-between px-1">
               <p className="text-sm font-semibold text-stone-600">
-                使用中 {activeTags.length} 張・未綁定 {unboundTags.length} 張・已停用{" "}
-                {disabledTags.length} 張
+                {t("使用中 {a} 張・未綁定 {u} 張・已停用 {d} 張", { a: activeTags.length, u: unboundTags.length, d: disabledTags.length })}
               </p>
               <button
                 type="button"
                 onClick={() => void loadTags()}
                 className="px-3.5 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
               >
-                重新整理
+                {t("重新整理")}
               </button>
             </div>
 
             {/* 區一：使用中 */}
-            <section aria-label="使用中貼紙" className="space-y-2.5">
+            <section aria-label={t("使用中貼紙")} className="space-y-2.5">
               <h2 className="text-xl font-extrabold text-stone-950 px-1">
-                使用中（{activeTags.length}）
+                {t("使用中（{n}）", { n: activeTags.length })}
               </h2>
               {activeTags.length === 0 ? (
                 <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-600">
-                  還沒有使用中的球桿貼紙。點擊上方「感應貼紙來綁定」或從下方「未綁定」選擇貼紙開始綁定。
+                  {t("還沒有使用中的球桿貼紙。點擊上方「感應貼紙來綁定」或從下方「未綁定」選擇貼紙開始綁定。")}
                 </div>
               ) : (
                 <ul className="space-y-2.5">
@@ -1022,15 +1023,15 @@ export default function ClubsManager() {
                               {isPenalty ? "⚑" : "⛳"}
                             </span>
                             <span className="text-xl font-extrabold text-stone-950 break-all">
-                              {tag.display_name}
+                              {t(tag.display_name ?? "")}
                             </span>
                             {tag.club_category && (
                               <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2 py-0.5 rounded-full">
-                                {CATEGORY_LABELS[tag.club_category]}
+                                {t(CATEGORY_LABELS[tag.club_category])}
                               </span>
                             )}
                             <span className="text-xs font-semibold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded-full">
-                              {tag.event_count} 筆紀錄
+                              {t("{n} 筆紀錄", { n: tag.event_count })}
                             </span>
                           </div>
                           <p className="font-mono text-xs text-stone-500 mt-1 break-all">
@@ -1043,7 +1044,7 @@ export default function ClubsManager() {
                             onClick={() => openEditorManually(tag.tag_uid)}
                             className="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-sm font-bold cursor-pointer"
                           >
-                            更正
+                            {t("更正")}
                           </button>
                           <button
                             type="button"
@@ -1051,7 +1052,7 @@ export default function ClubsManager() {
                             onClick={() => void handleDeactivate(tag)}
                             className="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-bold cursor-pointer disabled:opacity-60"
                           >
-                            {busyUid === tag.tag_uid ? "處理中…" : "停用"}
+                            {busyUid === tag.tag_uid ? t("處理中…") : t("停用")}
                           </button>
                         </div>
                       </li>
@@ -1062,13 +1063,13 @@ export default function ClubsManager() {
             </section>
 
             {/* 區二：未綁定 */}
-            <section aria-label="未綁定貼紙" className="space-y-2.5">
+            <section aria-label={t("未綁定貼紙")} className="space-y-2.5">
               <h2 className="text-xl font-extrabold text-stone-950 px-1">
-                未綁定（{unboundTags.length}）
+                {t("未綁定（{n}）", { n: unboundTags.length })}
               </h2>
               {unboundTags.length === 0 ? (
                 <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-600">
-                  目前沒有尚未綁定的貼紙。
+                  {t("目前沒有尚未綁定的貼紙。")}
                 </div>
               ) : (
                 <ul className="space-y-2.5">
@@ -1079,9 +1080,9 @@ export default function ClubsManager() {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-lg font-bold text-stone-700">未綁定貼紙</span>
+                          <span className="text-lg font-bold text-stone-700">{t("未綁定貼紙")}</span>
                           <span className="text-xs font-semibold text-stone-700 bg-stone-100 px-2 py-0.5 rounded-full">
-                            {tag.event_count} 筆紀錄
+                            {t("{n} 筆紀錄", { n: tag.event_count })}
                           </span>
                         </div>
                         <p className="font-mono text-sm text-stone-700 mt-1 break-all">
@@ -1093,7 +1094,7 @@ export default function ClubsManager() {
                         onClick={() => openEditorManually(tag.tag_uid)}
                         className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer shrink-0"
                       >
-                        立即綁定
+                        {t("立即綁定")}
                       </button>
                     </li>
                   ))}
@@ -1102,13 +1103,13 @@ export default function ClubsManager() {
             </section>
 
             {/* 區三：已停用 */}
-            <section aria-label="已停用貼紙" className="space-y-2.5 pb-8">
+            <section aria-label={t("已停用貼紙")} className="space-y-2.5 pb-8">
               <h2 className="text-xl font-extrabold text-stone-950 px-1">
-                已停用（{disabledTags.length}）
+                {t("已停用（{n}）", { n: disabledTags.length })}
               </h2>
               {disabledTags.length === 0 ? (
                 <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-600">
-                  目前沒有已停用的貼紙。
+                  {t("目前沒有已停用的貼紙。")}
                 </div>
               ) : (
                 <ul className="space-y-2.5">
@@ -1120,13 +1121,13 @@ export default function ClubsManager() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-lg font-extrabold text-stone-800 break-all">
-                            {tag.display_name}
+                            {t(tag.display_name ?? "")}
                           </span>
                           <span className="text-xs font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">
-                            已停用
+                            {t("已停用")}
                           </span>
                           <span className="text-xs font-semibold text-stone-700 bg-white px-2 py-0.5 rounded-full border border-stone-200">
-                            {tag.event_count} 筆紀錄
+                            {t("{n} 筆紀錄", { n: tag.event_count })}
                           </span>
                         </div>
                         <p className="font-mono text-xs text-stone-600 mt-1 break-all">
@@ -1140,14 +1141,14 @@ export default function ClubsManager() {
                           onClick={() => void handleReactivate(tag)}
                           className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
                         >
-                          {busyUid === tag.tag_uid ? "處理中…" : "恢復"}
+                          {busyUid === tag.tag_uid ? t("處理中…") : t("恢復")}
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditorManually(tag.tag_uid)}
                           className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
                         >
-                          更正
+                          {t("更正")}
                         </button>
                       </div>
                     </li>

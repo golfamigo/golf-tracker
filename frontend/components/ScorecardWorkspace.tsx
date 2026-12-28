@@ -2611,7 +2611,7 @@ export default function ScorecardWorkspace() {
           <p>
             {t("球場路線與圖資來源：")}{t(OSM_ATTRIBUTION)}
             {!(browseCourseMap ?? scorecard?.course)?.attribution.includes("ODbL") &&
-              ` · ${PHOTO2_ATTRIBUTION}`}
+              ` · ${t(PHOTO2_ATTRIBUTION)}`}
           </p>
         </footer>
       </div>
