@@ -22,6 +22,7 @@ import ClubPad from "./ClubPad";
 import { ensureSession, readAccount, rememberAccount, type Account } from "../lib/anonymous-session.mjs";
 import LangToggle from "./LangToggle";
 import { useLang } from "./useLang";
+import DeleteMyData from "./DeleteMyData";
 
 type NdefReaderConstructor = new () => NdefReaderLike;
 
@@ -746,6 +747,8 @@ export default function TapRecorder() {
             </ol>
           )}
         </section>
+
+        {account === "anon" && <DeleteMyData />}
       </div>
     </main>
   );

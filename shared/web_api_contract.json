@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "transport": "HTTPS",
   "cache_control": "no-store",
   "cookie": {
@@ -2630,6 +2630,60 @@
         "404": "anonymous use disabled",
         "429": "too many new accounts",
         "503": "web auth unavailable"
+      }
+    },
+    "account_delete": {
+      "method": "POST",
+      "path": "/api/v1/account/delete",
+      "auth": "Anonymous session cookie and allowed Origin. The password session gets 403; hardware auth headers get 401.",
+      "description": "Permanently deletes every raw event, tag binding and adjustment of the calling anonymous account through purge_account() (migration 006), then clears the cookie. The only exception to the append-only rule. The deleted account id is remembered so that late or replayed uploads are refused, and auth_anonymous issues a new account to a cookie that still carries it. Public OpenStreetMap course maps are kept.",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "confirm"
+        ],
+        "properties": {
+          "confirm": {
+            "const": "delete"
+          }
+        }
+      },
+      "response_200": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deleted"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "events",
+              "tags"
+            ],
+            "properties": {
+              "events": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tags": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "400": "invalid request",
+        "401": "unauthenticated",
+        "403": "invalid origin / this account cannot be deleted",
+        "429": "too many requests",
+        "503": "database unavailable (including when migration 006 is not applied)"
       }
     }
   }

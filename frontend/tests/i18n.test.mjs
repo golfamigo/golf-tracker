@@ -5,7 +5,7 @@ import { getLang, setLang, translate } from "../lib/i18n.mjs";
 import { EN } from "../lib/i18n-en.mjs";
 import { describeSuggestionPrompt } from "../lib/scorecard-logic.mjs";
 
-const SCREENS = ["TapRecorder", "ClubPad", "ClubAdvice", "StatsWorkspace", "CoachCards", "UnitToggle", "ScorecardWorkspace", "HoleMapPanel", "EventsList", "ClubsManager", "MapWorkspace", "MapCanvas"];
+const SCREENS = ["TapRecorder", "ClubPad", "ClubAdvice", "StatsWorkspace", "CoachCards", "UnitToggle", "ScorecardWorkspace", "HoleMapPanel", "EventsList", "ClubsManager", "MapWorkspace", "MapCanvas", "DeleteMyData"];
 
 test("every Chinese phrase on the main screens has an English version", () => {
   const missing = [];

@@ -782,4 +782,11 @@ export const EN = {
   "無法調整此點位": "This point cannot be adjusted",
   "儲存介面尚未就緒": "Saving is not ready yet",
   "儲存失敗，點位已回到上次成功位置。": "Save failed. The point went back to its last saved position.",
+  // 刪除全部資料
+  "刪除我的全部資料": "Delete all my data",
+  "會永久刪掉伺服器和這支手機上你的擊球紀錄、成績和球桿設定，刪了就救不回來。": "This permanently deletes your shots, scores and club settings from the server and this phone. It cannot be undone.",
+  "確定永久刪除": "Delete permanently",
+  "刪除中…": "Deleting…",
+  "刪除沒有完成。請確認網路後再按一次。": "The deletion did not finish. Check your connection and try again.",
+  "伺服器的資料已刪除，但這支手機上的紀錄沒清乾淨。請到瀏覽器設定清除本網站資料。": "Your data was deleted from the server, but some records remain on this phone. Clear this site's data in your browser settings.",
 };

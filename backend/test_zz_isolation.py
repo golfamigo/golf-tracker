@@ -35,6 +35,7 @@ from test_step5 import (
 )
 
 MIGRATION = Path(__file__).resolve().parent / "migrations" / "005_owner_scope.sql"
+PURGE_MIGRATION = MIGRATION.with_name("006_account_deletion.sql")
 
 
 def test_session_claims_keep_password_and_anonymous_apart():
@@ -224,3 +225,81 @@ def test_db_anonymous_cannot_read_private_courses_or_touch_others_records(config
         response = _req("POST", path, headers=headers(second), json=body)
         assert response.status_code == 404, (path, response.status_code, response.text)
     assert round_of(first, first_ids).json() == before
+
+
+def test_account_delete_needs_an_anonymous_session(configured_step5_auth, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(main, "_anonymous_enabled", lambda: True)
+    body = {"confirm": "delete"}
+    assert _req("POST", "/api/v1/account/delete", headers={"Origin": ALLOWED_ORIGIN}, json=body).status_code == 401
+    owner = {"Origin": ALLOWED_ORIGIN, "Cookie": f"{COOKIE_NAME}={_login_cookie()}"}
+    assert _req("POST", "/api/v1/account/delete", headers=owner, json=body).status_code == 403
+    assert _req("POST", "/api/v1/account/delete", headers={**owner, "X-API-Key": "x"}, json=body).status_code == 401
+    anon = create_session_token(TEST_SESSION_SECRET, subject="u_" + "a" * 32)
+    cookie = {"Cookie": f"{COOKIE_NAME}={anon}"}
+    assert _req("POST", "/api/v1/account/delete", headers=cookie, json=body).status_code == 403
+    for bad in ({}, {"confirm": "yes"}, {"confirm": "delete", "owner": "owner"}, []):
+        response = _req("POST", "/api/v1/account/delete", headers={**cookie, "Origin": ALLOWED_ORIGIN}, json=bad)
+        assert response.status_code == 400, bad
+
+
+@pytest.mark.skipif(not _db_tests_enabled(), reason="DATABASE_URL not configured")
+def test_db_account_delete_removes_only_that_account(configured_step5_auth, monkeypatch):  # noqa: F811
+    _require_db_url()
+    admin_url = os.getenv("ADMIN_DATABASE_URL", "").strip()
+    _reset_all_step5_tables_via_admin()
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        for path in (MIGRATION, PURGE_MIGRATION, PURGE_MIGRATION):  # 可重跑
+            conn.execute(path.read_text(encoding="utf-8"))
+    monkeypatch.setenv("ALLOW_ANONYMOUS", "1")
+    monkeypatch.setattr(main, "anonymous_signup_limiter", LoginRateLimiter(max_attempts=5, window_seconds=60))
+
+    def headers(cookie):
+        return {"Origin": ALLOWED_ORIGIN, "Cookie": f"{COOKIE_NAME}={cookie}"}
+
+    def signup():
+        return _req("POST", "/api/v1/auth/anonymous", headers={"Origin": ALLOWED_ORIGIN}).cookies[COOKIE_NAME]
+
+    def upload(cookie, n, seqs):
+        phone = f"phone-{n}{n}{n}{n}{n}{n}{n}{n}-2222-4333-8444-555555555555"
+        events = [_sample_phone_event(seq, utc_time=f"2026-12-21T01:0{seq % 10}:00Z") for seq in seqs]
+        return _req("POST", "/api/v1/events", headers=headers(cookie), json={"device_id": phone, "events": events})
+
+    def total(cookie):
+        return _req("GET", "/api/v1/events", headers=headers(cookie)).json()["total"]
+
+    owner, first, second = _login_cookie(), signup(), signup()
+    for cookie, n, seqs in ((owner, 7, (1,)), (first, 8, (2, 3)), (second, 9, (4,))):
+        assert upload(cookie, n, seqs).status_code == 200
+        bound = _req("PUT", "/api/v1/tags/04BB0001", headers=headers(cookie), json={"binding_type": "club", "club_code": "7I"})
+        assert bound.status_code == 200
+    target = _req("GET", "/api/v1/events", headers=headers(first)).json()["items"][0]["id"]
+    assert _req("POST", f"/api/v1/events/{target}/adjustments", headers=headers(first), json={"action": "hide"}).status_code == 200
+
+    gone = _req("POST", "/api/v1/account/delete", headers=headers(first), json={"confirm": "delete"})
+    assert gone.status_code == 200, gone.text
+    assert gone.json() == {"deleted": {"events": 2, "tags": 1}}
+    assert "Max-Age=0" in gone.headers["set-cookie"]
+    assert total(first) == 0
+    assert (total(owner), total(second)) == (1, 1)
+    # 舊 cookie 或延遲送達的上傳不得再寫入
+    assert upload(first, 8, (5,)).status_code != 200
+    assert total(first) == 0
+
+    deleted_owner = session_claims(first, TEST_SESSION_SECRET)["sub"]
+    # 回應沒送達、裝置還留著舊 cookie 時，續期會換到新帳號
+    renewed = _req("POST", "/api/v1/auth/anonymous", headers=headers(first))
+    assert renewed.status_code == 200
+    assert session_claims(renewed.cookies[COOKIE_NAME], TEST_SESSION_SECRET)["sub"] != deleted_owner
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM event_adjustments").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM raw_events WHERE owner_id = %s", (deleted_owner,)).fetchone()[0] == 0
+        # 紅線 1 其餘部分不變：擁有者資料仍不可刪改
+        for statement in ("DELETE FROM raw_events", "UPDATE raw_events SET tag_uid = 'x'", "DELETE FROM tag_bindings"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(statement)
+        with pytest.raises(psycopg.errors.InvalidParameterValue):
+            conn.execute("SELECT purge_account('owner')")
+    app_url = os.getenv("DATABASE_URL", "").strip()
+    with psycopg.connect(app_url, autocommit=True) as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("SELECT purge_account(%s)", ("u_" + "c" * 32,))

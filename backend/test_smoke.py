@@ -274,7 +274,7 @@ def test_club_catalog_contract_and_backend_copy():
 
 def test_web_api_contract():
     web = _load_shared_json("web_api_contract.json")
-    assert web["version"] == "1.5"
+    assert web["version"] == "1.6"
     assert web["cache_control"] == "no-store"
     assert web["cookie"]["ttl_days"] == 90
     assert web["cookie"]["max_age_seconds"] == 7776000
