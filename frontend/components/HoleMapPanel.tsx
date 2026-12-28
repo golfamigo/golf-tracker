@@ -261,23 +261,6 @@ export default function HoleMapPanel({
                     </g>
                   );
                 }
-                if (shape.kind === "path") {
-                  return (
-                    <g key={`outline-${idx}`} data-outline-kind="path">
-                      <path
-                        d={d}
-                        fill="none"
-                        stroke="#e4dcc6"
-                        strokeOpacity="0.85"
-                        strokeWidth={shape.strokeWidthPx}
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                      />
-                      {!shape.certain && unsureEdge}
-                    </g>
-                  );
-                }
-
                 const fill =
                   shape.kind === "fairway"
                     ? `url(#${id("mow")})`
@@ -286,7 +269,7 @@ export default function HoleMapPanel({
                       : shape.kind === "bunker"
                         ? `url(#${id("sand")})`
                         : (meta?.fill ?? "#569848");
-                const outline = shape.kind === "patharea" ? "none" : (meta?.stroke ?? "none");
+                const outline = meta?.stroke ?? "none";
                 // 草地與果嶺外圍多一圈過渡色，層次才分得出來
                 const rim =
                   shape.kind === "grass"

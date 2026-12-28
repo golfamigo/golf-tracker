@@ -21,6 +21,10 @@ export const OUTLINE_DRAW_ORDER = [
 
 export const OUTLINE_LINE_KINDS = new Set(["path", "unsure"]);
 
+// 球車道資料保留，但逐洞圖不畫：對看球路沒有幫助
+const HIDDEN_OUTLINE_KINDS = new Set(["path", "patharea"]);
+const drawableOutlines = (outlines) => outlines.filter((shape) => !HIDDEN_OUTLINE_KINDS.has(shape?.kind));
+
 export const OUTLINE_LEGEND_META = {
   grass: { label: "樹林間草地", fill: "#569848", stroke: "#74b359", isLine: false },
   fairway: { label: "球道", fill: "#7fc457", stroke: "#98d46d", isLine: false },
@@ -395,14 +399,12 @@ export function buildHoleMapLegendItems(holeOutlines) {
   }
   const present = new Set();
   let hasUncertain = false;
-  for (const shape of holeOutlines) {
+  for (const shape of drawableOutlines(holeOutlines)) {
     if (!shape || typeof shape.kind !== "string") continue;
     if (shape.kind === "unsure" || shape.certain === false) {
       hasUncertain = true;
     }
-    if (shape.kind === "patharea") {
-      present.add("path");
-    } else if (shape.kind !== "unsure") {
+    if (shape.kind !== "unsure") {
       present.add(shape.kind);
     }
   }
@@ -416,7 +418,6 @@ export function buildHoleMapLegendItems(holeOutlines) {
     "water",
     "tee",
     "trees",
-    "path",
   ];
   const items = [];
   for (const kind of displayOrder) {
@@ -456,7 +457,12 @@ export function computeHoleOutlineProjection(
   holeEvents = [],
   { width = 320, minHeight = 280, maxHeight = 460, pad = 26 } = {},
 ) {
-  if (!Array.isArray(holeOutlines) || holeOutlines.length === 0) {
+  if (!Array.isArray(holeOutlines)) {
+    return null;
+  }
+  // 先拿掉不畫的種類，取景範圍才不會被遠處的車道撐大
+  const outlines = drawableOutlines(holeOutlines);
+  if (outlines.length === 0) {
     return null;
   }
 
@@ -475,9 +481,9 @@ export function computeHoleOutlineProjection(
     targetLat = Number(route[route.length - 1][0]);
     targetLon = Number(route[route.length - 1][1]);
   } else {
-    const teeShape = holeOutlines.find((o) => o.kind === "tee" && o.points?.length);
-    const greenShape = holeOutlines.find((o) => o.kind === "green" && o.points?.length);
-    const firstPt = holeOutlines[0]?.points?.[0];
+    const teeShape = outlines.find((o) => o.kind === "tee" && o.points?.length);
+    const greenShape = outlines.find((o) => o.kind === "green" && o.points?.length);
+    const firstPt = outlines[0]?.points?.[0];
     if (!firstPt) return null;
     const avgOf = (pts) => [
       pts.reduce((s, p) => s + Number(p[0]), 0) / pts.length,
@@ -526,7 +532,7 @@ export function computeHoleOutlineProjection(
   };
 
   const transformedShapes = [];
-  for (const shape of holeOutlines) {
+  for (const shape of outlines) {
     if (!shape || !Array.isArray(shape.points) || shape.points.length < 2) continue;
     const uvPoints = shape.points.map(([lat, lon]) => {
       const [u, v] = toUV(lat, lon);
@@ -637,7 +643,7 @@ export function computeHoleOutlineProjection(
   });
 
   const clusters = clusterAndOffsetShotPoints(baseShots, width, height);
-  const legendItems = buildHoleMapLegendItems(holeOutlines);
+  const legendItems = buildHoleMapLegendItems(outlines);
   const hasUncertain = legendItems.some((item) => item.dashed);
 
   return {
