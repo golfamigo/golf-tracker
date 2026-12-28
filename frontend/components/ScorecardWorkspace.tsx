@@ -47,6 +47,8 @@ import {
   PHOTO2_ATTRIBUTION,
 } from "../lib/scorecard-logic.mjs";
 import { fetchWithTimeout, LOGIN_TIMEOUT_MS } from "../lib/uploader.mjs";
+import LangToggle from "./LangToggle";
+import { useLang } from "./useLang";
 
 type PageAuthState = "loading" | "authenticated" | "unauthenticated" | "error";
 type ActiveView = "list" | "scorecard" | "hole" | "unaccounted" | "course_maps";
@@ -75,6 +77,7 @@ interface ActionBanner {
 const ALL_HOLE_OPTIONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
 export default function ScorecardWorkspace() {
+  const { t } = useLang();
   const searchParams = useSearchParams();
   const isDemoMode = searchParams.get("demo") === "1";
 
@@ -992,7 +995,7 @@ export default function ScorecardWorkspace() {
             : "bg-red-50 border-red-300 text-red-900"
       }`}
     >
-      {banner.text}
+      {t(banner.text)}
     </div>
   );
 
@@ -1027,48 +1030,48 @@ export default function ScorecardWorkspace() {
                 Golf Tracker
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                <h1 className="text-2xl font-bold tracking-tight">成績</h1>
+                <h1 className="text-2xl font-bold tracking-tight">{t("成績")}</h1>
                 {isDemoMode && (
                   <span
                     data-testid="demo-badge"
                     className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-stone-950"
                   >
-                    {DEMO_SCORECARD_BADGE}
+                    {t(DEMO_SCORECARD_BADGE)}
                   </span>
                 )}
               </div>
             </div>
 
-            <nav aria-label="主要導覽" className="flex flex-wrap items-center justify-end gap-1.5">
+            <nav aria-label={t("主要導覽")} className="flex flex-wrap items-center justify-end gap-1.5">
               <Link
                 href="/"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                刷標籤
+                {t("刷標籤")}
               </Link>
               <Link
                 href="/stats"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                距離與分析
+                {t("距離與分析")}
               </Link>
               <Link
                 href="/map"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                衛星地圖
+                {t("衛星地圖")}
               </Link>
               <Link
                 href="/clubs"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                我的球桿
+                {t("我的球桿")}
               </Link>
               <Link
                 href="/events"
                 className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold"
               >
-                事件
+                {t("事件")}
               </Link>
               {!isDemoMode && authState === "authenticated" && (
                 <button
@@ -1076,7 +1079,7 @@ export default function ScorecardWorkspace() {
                   onClick={handleLogout}
                   className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-100 text-xs font-semibold cursor-pointer"
                 >
-                  登出
+                  {t("登出")}
                 </button>
               )}
             </nav>
@@ -1085,14 +1088,14 @@ export default function ScorecardWorkspace() {
           {isDemoMode && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/15 border border-amber-400/50 px-3 py-2 text-xs text-amber-100">
               <span>
-                <strong className="text-amber-300">{DEMO_SCORECARD_BADGE}</strong>
-                ：目前使用虛構球場與假資料，不呼叫伺服器、不寫入資料庫，重新整理即還原。
+                <strong className="text-amber-300">{t(DEMO_SCORECARD_BADGE)}</strong>
+                {t("：目前使用虛構球場與假資料，不呼叫伺服器、不寫入資料庫，重新整理即還原。")}
               </span>
               <Link
                 href="/scorecard"
                 className="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2 font-bold text-amber-200 hover:text-white shrink-0"
               >
-                切換正式模式
+                {t("切換正式模式")}
               </Link>
             </div>
           )}
@@ -1106,7 +1109,7 @@ export default function ScorecardWorkspace() {
             data-testid="offline-banner"
             className="rounded-2xl bg-amber-50 border border-amber-400 px-4 py-3 text-sm text-amber-950 font-semibold"
           >
-            目前沒有網路連線。成績需要連線讀取與儲存，請恢復網路後再操作。
+            {t("目前沒有網路連線。成績需要連線讀取與儲存，請恢復網路後再操作。")}
           </div>
         )}
 
@@ -1114,7 +1117,7 @@ export default function ScorecardWorkspace() {
 
         {authState === "loading" && (
           <div className="bg-white rounded-2xl p-5 border border-stone-200 text-base text-stone-700">
-            正在載入球局與成績…
+            {t("正在載入球局與成績…")}
           </div>
         )}
 
@@ -1126,13 +1129,13 @@ export default function ScorecardWorkspace() {
           >
             <h2 className="text-lg font-bold text-red-900">
               {pageError?.kind === "offline"
-                ? "目前沒有網路連線"
+                ? t("目前沒有網路連線")
                 : pageError?.kind === "server"
-                  ? "伺服器暫時發生錯誤"
-                  : "無法載入成績資料"}
+                  ? t("伺服器暫時發生錯誤")
+                  : t("無法載入成績資料")}
             </h2>
             <p className="text-sm text-stone-700">
-              {pageError?.message ?? "無法連線至伺服器，請稍後再試。"}
+              {t(pageError?.message ?? "無法連線至伺服器，請稍後再試。")}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -1140,13 +1143,13 @@ export default function ScorecardWorkspace() {
                 onClick={() => void loadRoundsList()}
                 className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
               >
-                重新嘗試
+                {t("重新嘗試")}
               </button>
               <Link
                 href="/scorecard?demo=1"
                 className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-amber-100 text-amber-950 text-sm font-bold"
               >
-                開啟示範模式
+                {t("開啟示範模式")}
               </Link>
             </div>
           </section>
@@ -1157,30 +1160,30 @@ export default function ScorecardWorkspace() {
             data-testid="login-panel"
             className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 max-w-md mx-auto space-y-4"
           >
-            <h2 className="text-xl font-bold text-stone-950">請先登入檢視成績</h2>
+            <h2 className="text-xl font-bold text-stone-950">{t("請先登入檢視成績")}</h2>
             {reauthNotice && (
               <div
                 role="alert"
                 className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-sm text-amber-950 font-semibold"
               >
-                {reauthNotice}
+                {t(reauthNotice)}
               </div>
             )}
             <p className="text-sm text-stone-700">
-              正式成績受密碼保護；也可以先用示範模式體驗球局清單、成績卡、待確認建議與單洞檢視。
+              {t("正式成績受密碼保護；也可以先用示範模式體驗球局清單、成績卡、待確認建議與單洞檢視。")}
             </p>
             <form onSubmit={handleLogin} className="space-y-3">
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="請輸入網頁登入密碼"
+                placeholder={t("請輸入網頁登入密碼")}
                 autoComplete="current-password"
                 className="w-full min-h-[48px] px-4 rounded-xl border border-stone-300 text-base bg-stone-50"
               />
               {loginError && (
                 <p role="alert" className="text-sm font-semibold text-red-700">
-                  {loginError}
+                  {t(loginError)}
                 </p>
               )}
               <button
@@ -1188,14 +1191,14 @@ export default function ScorecardWorkspace() {
                 disabled={loginBusy}
                 className="w-full min-h-[48px] rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-base font-bold cursor-pointer"
               >
-                {loginBusy ? "登入中…" : "登入"}
+                {t(loginBusy ? "登入中…" : "登入")}
               </button>
             </form>
             <Link
               href="/scorecard?demo=1"
               className="w-full inline-flex items-center justify-center min-h-[44px] rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-bold"
             >
-              先看示範資料（免登入）
+              {t("先看示範資料（免登入）")}
             </Link>
           </section>
         )}
@@ -1214,22 +1217,22 @@ export default function ScorecardWorkspace() {
           >
             {loadingScorecard ? (
               <>
-                <h2 className="text-lg font-bold text-stone-900">正在載入這場球局的成績卡…</h2>
-                <p className="text-sm text-stone-600">請稍候，正在從伺服器讀取最新成績。</p>
+                <h2 className="text-lg font-bold text-stone-900">{t("正在載入這場球局的成績卡…")}</h2>
+                <p className="text-sm text-stone-600">{t("請稍候，正在從伺服器讀取最新成績。")}</p>
                 <button
                   type="button"
                   data-testid="scorecard-back-to-list-btn"
                   onClick={handleReturnToList}
                   className="min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
                 >
-                  球局清單
+                  {t("球局清單")}
                 </button>
               </>
             ) : (
               <>
-                <h2 className="text-lg font-bold text-red-900">無法載入這場球局的成績卡</h2>
+                <h2 className="text-lg font-bold text-red-900">{t("無法載入這場球局的成績卡")}</h2>
                 <p className="text-sm text-stone-700">
-                  {scorecardLoadError?.message ?? "請檢查網路狀態或稍後再試。"}
+                  {t(scorecardLoadError?.message ?? "請檢查網路狀態或稍後再試。")}
                 </p>
                 <div className="flex flex-wrap gap-2.5">
                   {selectedRoundId && (
@@ -1241,7 +1244,7 @@ export default function ScorecardWorkspace() {
                       }
                       className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
                     >
-                      重新嘗試
+                      {t("重新嘗試")}
                     </button>
                   )}
                   <button
@@ -1250,7 +1253,7 @@ export default function ScorecardWorkspace() {
                     onClick={handleReturnToList}
                     className="flex-1 min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-900 text-sm font-bold cursor-pointer"
                   >
-                    球局清單
+                    {t("球局清單")}
                   </button>
                 </div>
               </>
@@ -1260,9 +1263,9 @@ export default function ScorecardWorkspace() {
 
         {/* ==================== 視圖 1：球局清單 ==================== */}
         {authState === "authenticated" && activeView === "list" && (
-          <section aria-label="球局清單" className="space-y-3" data-testid="rounds-list-view">
+          <section aria-label={t("球局清單")} className="space-y-3" data-testid="rounds-list-view">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-stone-900">球局清單</h2>
+              <h2 className="text-lg font-bold text-stone-900">{t("球局清單")}</h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1271,7 +1274,7 @@ export default function ScorecardWorkspace() {
                   disabled={openingRoundId !== null}
                   className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
                 >
-                  看球場圖
+                  {t("看球場圖")}
                 </button>
                 <button
                   type="button"
@@ -1279,7 +1282,7 @@ export default function ScorecardWorkspace() {
                   disabled={loadingScorecard || openingRoundId !== null}
                   className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 disabled:opacity-50 text-stone-800 text-sm font-bold cursor-pointer"
                 >
-                  重新整理
+                  {t("重新整理")}
                 </button>
               </div>
             </div>
@@ -1294,28 +1297,27 @@ export default function ScorecardWorkspace() {
                   aria-hidden="true"
                   className="inline-block w-3 h-3 rounded-full bg-emerald-600 animate-pulse"
                 />
-                <span>正在載入球局成績卡，請稍候…</span>
+                <span>{t("正在載入球局成績卡，請稍候…")}</span>
               </div>
             )}
 
             {roundsData && roundsData.unknown_time_event_count > 0 && (
               <div className="rounded-2xl bg-stone-200/80 px-4 py-3 text-xs text-stone-800">
-                另有 <strong>{roundsData.unknown_time_event_count}</strong>{" "}
-                筆沒有時間紀錄的感應，無法歸入球局。
+                {t("另有 {n} 筆沒有時間紀錄的感應，無法歸入球局。", { n: roundsData.unknown_time_event_count })}
               </div>
             )}
 
             {roundsData && roundsData.rounds.length === 0 ? (
               <div className="bg-white rounded-2xl p-6 border border-stone-200 text-center space-y-3">
-                <p className="text-base font-bold text-stone-800">目前還沒有球局紀錄</p>
+                <p className="text-base font-bold text-stone-800">{t("目前還沒有球局紀錄")}</p>
                 <p className="text-sm text-stone-600">
-                  先到刷標籤頁感應並上傳擊球紀錄，或開啟示範模式體驗成績卡。
+                  {t("先到刷標籤頁感應並上傳擊球紀錄，或開啟示範模式體驗成績卡。")}
                 </p>
                 <Link
                   href="/scorecard?demo=1"
                   className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl bg-amber-100 text-amber-950 text-sm font-bold"
                 >
-                  查看示範資料
+                  {t("查看示範資料")}
                 </Link>
               </div>
             ) : (
@@ -1355,7 +1357,7 @@ export default function ScorecardWorkspace() {
                               )}
                             </p>
                             <h3 className="text-base font-bold text-stone-950 break-words">
-                              {round.course_name ?? round.course_message ?? "沒有這座球場的資料"}
+                              {round.course_name ?? t(round.course_message ?? "沒有這座球場的資料")}
                             </h3>
                           </div>
 
@@ -1365,7 +1367,7 @@ export default function ScorecardWorkspace() {
                                 data-testid="round-card-loading-badge"
                                 className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-700 text-white text-xs font-extrabold"
                               >
-                                載入中…
+                                {t("載入中…")}
                               </span>
                             ) : (
                               <>
@@ -1373,12 +1375,12 @@ export default function ScorecardWorkspace() {
                                   {formatScoreCell(round.total_strokes)}
                                   {round.total_strokes !== null && (
                                     <span className="text-xs font-semibold text-stone-600 ml-0.5">
-                                      桿
+                                      {t("桿")}
                                     </span>
                                   )}
                                 </p>
                                 <p className="text-xs font-bold text-stone-600 mt-1">
-                                  差 {formatToPar(round.to_par)}
+                                  {t("差 {v}", { v: formatToPar(round.to_par) })}
                                 </p>
                               </>
                             )}
@@ -1387,34 +1389,34 @@ export default function ScorecardWorkspace() {
 
                         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                           <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-800">
-                            已記 {round.holes_played} 洞
+                            {t("已記 {n} 洞", { n: round.holes_played })}
                           </span>
                           <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-800">
-                            推桿 {formatScoreCell(round.total_putts)}
+                            {t("推桿 {v}", { v: formatScoreCell(round.total_putts) })}
                           </span>
                           <span className="px-2.5 py-1 rounded-full bg-stone-100 text-stone-800">
-                            罰桿 {formatScoreCell(round.total_penalties)}
+                            {t("罰桿 {v}", { v: formatScoreCell(round.total_penalties) })}
                           </span>
                           {round.pending_count > 0 && (
                             <span className="px-2.5 py-1 rounded-full bg-amber-400 text-stone-950 font-bold">
-                              待確認 {round.pending_count} 筆
+                              {t("待確認 {n} 筆", { n: round.pending_count })}
                             </span>
                           )}
                           {round.is_provisional && (
                             <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300 font-bold">
-                              暫定
+                              {t("暫定")}
                             </span>
                           )}
                           {isTwoLoop && (
                             <span className="px-2.5 py-1 rounded-full bg-orange-100 text-orange-950 border border-orange-300 font-bold">
-                              這是兩圈加總
+                              {t("這是兩圈加總")}
                             </span>
                           )}
                         </div>
 
                         {round.is_provisional && round.provisional_reasons.length > 0 && (
                           <p className="text-xs text-amber-900 bg-amber-50 rounded-xl px-3 py-2 border border-amber-200">
-                            暫定原因：{round.provisional_reasons.map((r) => r.label).join("；")}
+                            {t("暫定原因：{list}", { list: round.provisional_reasons.map((r) => t(r.label)).join("；") })}
                           </p>
                         )}
                       </button>
@@ -1428,7 +1430,7 @@ export default function ScorecardWorkspace() {
 
         {/* ==================== 視圖 2：單場成績卡 ==================== */}
         {authState === "authenticated" && activeView === "scorecard" && scorecard && (
-          <section aria-label="單場成績卡" className="space-y-4" data-testid="scorecard-detail-view">
+          <section aria-label={t("單場成績卡")} className="space-y-4" data-testid="scorecard-detail-view">
             {/* 頂部返回列 */}
             <div className="flex items-center justify-between gap-2">
               <button
@@ -1436,7 +1438,7 @@ export default function ScorecardWorkspace() {
                 onClick={handleReturnToList}
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
               >
-                ← 球局清單
+                {t("← 球局清單")}
               </button>
               <button
                 type="button"
@@ -1444,7 +1446,7 @@ export default function ScorecardWorkspace() {
                 onClick={() => void loadRoundScorecard(scorecard.round_id, { keepView: true })}
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-800 text-sm font-bold cursor-pointer"
               >
-                {loadingScorecard ? "更新中…" : "重新整理"}
+                {t(loadingScorecard ? "更新中…" : "重新整理")}
               </button>
             </div>
 
@@ -1461,7 +1463,7 @@ export default function ScorecardWorkspace() {
                     )}
                   </p>
                   <h2 className="text-lg font-bold text-stone-950 break-words mt-0.5">
-                    {scorecard.course?.name ?? scorecard.course_message ?? "沒有這座球場的資料"}
+                    {scorecard.course?.name ?? t(scorecard.course_message ?? "沒有這座球場的資料")}
                   </h2>
                 </div>
                 {scorecard.is_provisional && (
@@ -1469,32 +1471,32 @@ export default function ScorecardWorkspace() {
                     data-testid="provisional-badge"
                     className="shrink-0 px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-xs font-extrabold"
                   >
-                    暫定
+                    {t("暫定")}
                   </span>
                 )}
               </div>
 
               <div className="grid grid-cols-4 gap-2 pt-1 text-center">
                 <div className="rounded-xl bg-emerald-50 p-2">
-                  <p className="text-[11px] text-emerald-900 font-semibold">總桿</p>
+                  <p className="text-[11px] text-emerald-900 font-semibold">{t("總桿")}</p>
                   <p className="text-xl font-extrabold text-emerald-950">
                     {formatScoreCell(scorecard.summary.total.strokes)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-stone-100 p-2">
-                  <p className="text-[11px] text-stone-600 font-semibold">標準桿差</p>
+                  <p className="text-[11px] text-stone-600 font-semibold">{t("標準桿差")}</p>
                   <p className="text-xl font-extrabold text-stone-950">
                     {formatToPar(scorecard.summary.total.to_par)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-stone-100 p-2">
-                  <p className="text-[11px] text-stone-600 font-semibold">推桿</p>
+                  <p className="text-[11px] text-stone-600 font-semibold">{t("推桿")}</p>
                   <p className="text-xl font-extrabold text-stone-950">
                     {formatScoreCell(scorecard.summary.total.putts)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-stone-100 p-2">
-                  <p className="text-[11px] text-stone-600 font-semibold">罰桿</p>
+                  <p className="text-[11px] text-stone-600 font-semibold">{t("罰桿")}</p>
                   <p className="text-xl font-extrabold text-stone-950">
                     {formatScoreCell(scorecard.summary.total.penalties)}
                   </p>
@@ -1509,10 +1511,9 @@ export default function ScorecardWorkspace() {
                 data-testid="two-loops-banner"
                 className="rounded-2xl bg-orange-50 border-2 border-orange-400 p-4 space-y-1 text-orange-950"
               >
-                <p className="text-base font-extrabold">這是兩圈加總</p>
+                <p className="text-base font-extrabold">{t("這是兩圈加總")}</p>
                 <p className="text-sm">
-                  這場球局有球洞重複打到多圈（例如 9
-                  洞球場連打兩圈），目前成績卡顯示的是兩圈加總桿數，本系統不會自動拆成兩張成績卡。
+                  {t("這場球局有球洞重複打到多圈（例如 9 洞球場連打兩圈），目前成績卡顯示的是兩圈加總桿數，本系統不會自動拆成兩張成績卡。")}
                 </p>
               </div>
             )}
@@ -1520,25 +1521,25 @@ export default function ScorecardWorkspace() {
             {/* ① 「待確認」放最上面，一次處理一筆 */}
             {firstPending && firstPendingPrompt ? (
               <section
-                aria-label="待確認建議"
+                aria-label={t("待確認建議")}
                 data-testid="pending-suggestion-card"
                 className="rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 shadow-sm space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold">
-                    待確認（第 1 筆，共 {scorecard.pending_suggestions.length} 筆）
+                    {t("待確認（第 1 筆，共 {n} 筆）", { n: scorecard.pending_suggestions.length })}
                   </span>
                   {firstPending.hole_number && (
                     <span className="text-xs font-bold text-amber-950">
-                      第 {firstPending.hole_number} 洞
+                      {t("第 {n} 洞", { n: firstPending.hole_number })}
                     </span>
                   )}
                 </div>
 
                 <h3 className="text-base font-extrabold text-stone-950">
-                  {firstPendingPrompt.title}
+                  {t(firstPendingPrompt.title)}
                 </h3>
-                <p className="text-sm text-stone-800">{firstPendingPrompt.detail}</p>
+                <p className="text-sm text-stone-800">{t(firstPendingPrompt.detail)}</p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <button
@@ -1589,9 +1590,9 @@ export default function ScorecardWorkspace() {
                   className="w-full min-h-[44px] px-4 py-3 flex items-center justify-between text-sm font-bold text-stone-800 cursor-pointer"
                 >
                   <span>
-                    已處理建議（{scorecard.resolved_suggestions.length} 筆，可查看與還原）
+                    {t("已處理建議（{n} 筆，可查看與還原）", { n: scorecard.resolved_suggestions.length })}
                   </span>
-                  <span>{showResolvedSuggestions ? "收起 ▲" : "展開 ▼"}</span>
+                  <span>{t(showResolvedSuggestions ? "收起 ▲" : "展開 ▼")}</span>
                 </button>
                 {actionBanner && actionBanner.placement.area === "resolved_suggestion" && (
                   <div className="px-3.5 pb-3">{renderBannerBox(actionBanner)}</div>
@@ -1613,15 +1614,15 @@ export default function ScorecardWorkspace() {
                                   : "bg-stone-200 text-stone-800"
                               }`}
                             >
-                              {item.status === "accepted" ? "已隱藏前一筆／暫定球" : "已保留兩筆"}
+                              {t(item.status === "accepted" ? "已隱藏前一筆／暫定球" : "已保留兩筆")}
                             </span>
                             {item.hole_number && (
                               <span className="text-xs font-semibold text-stone-500">
-                                第 {item.hole_number} 洞
+                                {t("第 {n} 洞", { n: item.hole_number })}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-stone-700">{prompt.detail}</p>
+                          <p className="text-xs text-stone-700">{t(prompt.detail)}</p>
                           <button
                             type="button"
                             disabled={actionBusy}
@@ -1632,7 +1633,7 @@ export default function ScorecardWorkspace() {
                             }
                             className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
                           >
-                            還原為待確認
+                            {t("還原為待確認")}
                           </button>
                         </li>
                       );
@@ -1649,15 +1650,15 @@ export default function ScorecardWorkspace() {
             {/* ② 暫定原因白話列表 */}
             {scorecard.is_provisional && scorecard.provisional_reasons.length > 0 && (
               <section
-                aria-label="暫定原因"
+                aria-label={t("暫定原因")}
                 data-testid="provisional-reasons-card"
                 className="rounded-2xl bg-amber-50/70 border border-amber-300 p-4 space-y-2"
               >
-                <h3 className="text-sm font-extrabold text-amber-950">為什麼標示「暫定」？</h3>
+                <h3 className="text-sm font-extrabold text-amber-950">{t("為什麼標示「暫定」？")}</h3>
                 <ul className="list-disc pl-5 space-y-1.5 text-sm text-amber-950">
                   {scorecard.provisional_reasons.map((reason) => (
                     <li key={reason.code}>
-                      {describeProvisionalReason(reason, scorecard.course?.hole_count ?? null)}
+                      {t(describeProvisionalReason(reason, scorecard.course?.hole_count ?? null))}
                     </li>
                   ))}
                 </ul>
@@ -1666,7 +1667,7 @@ export default function ScorecardWorkspace() {
                     href="/clubs"
                     className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold"
                   >
-                    前往「我的球桿」綁定未綁定貼紙 →
+                    {t("前往「我的球桿」綁定未綁定貼紙 →")}
                   </Link>
                 )}
               </section>
@@ -1674,18 +1675,17 @@ export default function ScorecardWorkspace() {
 
             {/* ③ 「有幾筆未計入」入口，可點進去改洞號 */}
             <section
-              aria-label="未計入紀錄入口"
+              aria-label={t("未計入紀錄入口")}
               data-testid="unaccounted-entry-card"
               className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="space-y-0.5 min-w-0">
                 <p className="text-sm font-extrabold text-stone-950">
-                  有 {unaccounted.all.length} 筆未計入
+                  {t("有 {n} 筆未計入", { n: unaccounted.all.length })}
                 </p>
                 <p className="text-xs text-stone-600">
-                  不確定 {unaccounted.uncertain.length} 筆 · 洞外 {unaccounted.offCourse.length} 筆
-                  · 未綁定 {unaccounted.unbound.length} 筆
-                  {hiddenEvents.length > 0 ? ` · 已隱藏 ${hiddenEvents.length} 筆` : ""}
+                  {t("不確定 {a} 筆 · 洞外 {b} 筆 · 未綁定 {c} 筆", { a: unaccounted.uncertain.length, b: unaccounted.offCourse.length, c: unaccounted.unbound.length })}
+                  {hiddenEvents.length > 0 ? ` · ${t("已隱藏 {n} 筆", { n: hiddenEvents.length })}` : ""}
                 </p>
               </div>
               <button
@@ -1697,30 +1697,30 @@ export default function ScorecardWorkspace() {
                 }}
                 className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer shrink-0"
               >
-                查看並改洞號 →
+                {t("查看並改洞號 →")}
               </button>
             </section>
 
             {/* ④ 成績卡主表（前九、後九、總計；點擊任一洞進入單洞檢視） */}
             <section
-              aria-label="逐洞成績表"
+              aria-label={t("逐洞成績表")}
               className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden"
             >
               <div className="px-4 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
                 <h3 className="text-sm font-bold text-stone-900">
-                  成績卡（點擊任一洞查看地圖與加減桿）
+                  {t("成績卡（點擊任一洞查看地圖與加減桿）")}
                 </h3>
               </div>
 
               <table className="w-full table-fixed text-center border-collapse text-sm">
                 <thead>
                   <tr className="bg-emerald-950 text-emerald-100 text-xs">
-                    <th className="py-2.5 w-[18%]">洞</th>
+                    <th className="py-2.5 w-[18%]">{t("洞")}</th>
                     <th className="py-2.5 w-[15%]">Par</th>
-                    <th className="py-2.5 w-[18%]">桿數</th>
-                    <th className="py-2.5 w-[15%]">推桿</th>
-                    <th className="py-2.5 w-[15%]">罰桿</th>
-                    <th className="py-2.5 w-[19%]">標準桿差</th>
+                    <th className="py-2.5 w-[18%]">{t("桿數")}</th>
+                    <th className="py-2.5 w-[15%]">{t("推桿")}</th>
+                    <th className="py-2.5 w-[15%]">{t("罰桿")}</th>
+                    <th className="py-2.5 w-[19%]">{t("標準桿差")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200">
@@ -1764,7 +1764,7 @@ export default function ScorecardWorkspace() {
 
                   {front9Holes.length > 0 && (
                     <tr className="bg-emerald-50/80 font-extrabold text-emerald-950">
-                      <td className="py-2.5">前九</td>
+                      <td className="py-2.5">{t("前九")}</td>
                       <td className="py-2.5">
                         {formatScoreCell(
                           scorecard.summary.front9.played_par ?? scorecard.summary.front9.course_par,
@@ -1819,7 +1819,7 @@ export default function ScorecardWorkspace() {
 
                   {back9Holes.length > 0 && (
                     <tr className="bg-emerald-50/80 font-extrabold text-emerald-950">
-                      <td className="py-2.5">後九</td>
+                      <td className="py-2.5">{t("後九")}</td>
                       <td className="py-2.5">
                         {formatScoreCell(
                           scorecard.summary.back9.played_par ?? scorecard.summary.back9.course_par,
@@ -1835,7 +1835,7 @@ export default function ScorecardWorkspace() {
                   )}
 
                   <tr className="bg-emerald-900 text-white font-extrabold">
-                    <td className="py-3">總計</td>
+                    <td className="py-3">{t("總計")}</td>
                     <td className="py-3">
                       {formatScoreCell(
                         scorecard.summary.total.played_par ?? scorecard.summary.total.course_par,
@@ -1854,7 +1854,7 @@ export default function ScorecardWorkspace() {
 
         {/* ==================== 視圖 3：單洞地圖與每一桿 ==================== */}
         {authState === "authenticated" && activeView === "hole" && scorecard && activeHole && (
-          <section aria-label="單洞地圖與每一桿" className="space-y-4" data-testid="hole-detail-view">
+          <section aria-label={t("單洞地圖與每一桿")} className="space-y-4" data-testid="hole-detail-view">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -1864,7 +1864,7 @@ export default function ScorecardWorkspace() {
                 }}
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
               >
-                ← 成績卡
+                {t("← 成績卡")}
               </button>
               <div className="flex items-center gap-1.5">
                 <button
@@ -1877,7 +1877,7 @@ export default function ScorecardWorkspace() {
                   }}
                   className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-white border border-stone-300 disabled:opacity-40 text-stone-900 text-xs font-bold cursor-pointer"
                 >
-                  上一洞
+                  {t("上一洞")}
                 </button>
                 <button
                   type="button"
@@ -1889,7 +1889,7 @@ export default function ScorecardWorkspace() {
                   }}
                   className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-white border border-stone-300 disabled:opacity-40 text-stone-900 text-xs font-bold cursor-pointer"
                 >
-                  下一洞
+                  {t("下一洞")}
                 </button>
               </div>
             </div>
@@ -1902,35 +1902,39 @@ export default function ScorecardWorkspace() {
                     data-testid="hole-detail-heading"
                     className="text-xl font-extrabold text-stone-950"
                   >
-                    第 {activeHole.hole_number} 洞
+                    {t("第 {n} 洞", { n: activeHole.hole_number })}
                   </h2>
                   <p className="text-xs text-stone-600">
-                    標準桿 {formatScoreCell(activeHole.par)} · 球桿 {activeHole.club_strokes} · 推桿{" "}
-                    {formatScoreCell(activeHole.putts)} · 罰桿 {activeHole.penalty_strokes}
+                    {t("標準桿 {par} · 球桿 {clubs} · 推桿 {putts} · 罰桿 {penalties}", {
+                      par: formatScoreCell(activeHole.par),
+                      clubs: activeHole.club_strokes,
+                      putts: formatScoreCell(activeHole.putts),
+                      penalties: activeHole.penalty_strokes,
+                    })}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-2xl font-extrabold text-emerald-900">
                     {formatScoreCell(activeHole.strokes)}
                     {activeHole.strokes !== null && (
-                      <span className="text-xs font-semibold text-stone-600 ml-0.5">桿</span>
+                      <span className="text-xs font-semibold text-stone-600 ml-0.5">{t("桿")}</span>
                     )}
                   </p>
                   <p className="text-xs font-bold text-stone-600">
-                    差 {formatToPar(activeHole.to_par)}
+                    {t("差 {v}", { v: formatToPar(activeHole.to_par) })}
                   </p>
                 </div>
               </div>
 
               <div className="pt-2 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-stone-700">
-                  手動調整：
+                  {t("手動調整：")}
                   <strong className="ml-1 text-stone-950">
                     {activeHole.manual_delta === 0
-                      ? "無"
+                      ? t("無")
                       : activeHole.manual_delta > 0
-                        ? `+${activeHole.manual_delta} 桿`
-                        : `${activeHole.manual_delta} 桿`}
+                        ? t("{n} 桿", { n: `+${activeHole.manual_delta}` })
+                        : t("{n} 桿", { n: activeHole.manual_delta })}
                   </strong>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1960,7 +1964,7 @@ export default function ScorecardWorkspace() {
                       onClick={() => handleHoleStrokeReset(activeHole)}
                       className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
                     >
-                      還原桿數
+                      {t("還原桿數")}
                     </button>
                   )}
                 </div>
@@ -1985,7 +1989,7 @@ export default function ScorecardWorkspace() {
             {/* 該洞每一桿明細 */}
             <section className="space-y-2.5">
               <h3 className="text-base font-bold text-stone-900">
-                本洞每一桿（{activeHoleEvents.length} 筆，點標題可於圖上標出）
+                {t("本洞每一桿（{n} 筆，點標題可於圖上標出）", { n: activeHoleEvents.length })}
               </h3>
               {activeHoleEvents.length === 0 ? (
                 <div className="space-y-2.5">
@@ -1993,7 +1997,7 @@ export default function ScorecardWorkspace() {
                     actionBanner.placement.area === "hole_shot" &&
                     renderBannerBox(actionBanner)}
                   <div className="bg-white rounded-2xl p-4 border border-stone-200 text-sm text-stone-600">
-                    這一洞目前沒有感應紀錄（顯示為「—」）。如果是整洞漏刷，可使用上方「+1」手動補記桿數。
+                    {t("這一洞目前沒有感應紀錄（顯示為「—」）。如果是整洞漏刷，可使用上方「+1」手動補記桿數。")}
                   </div>
                 </div>
               ) : (
@@ -2029,40 +2033,40 @@ export default function ScorecardWorkspace() {
                           >
                             <div className="min-w-0">
                               <p className="text-sm font-extrabold text-stone-950">
-                                #{idx + 1} · {getShotDisplayName(ev)}
+                                #{idx + 1} · {t(getShotDisplayName(ev))}
                               </p>
                               <p className="text-xs text-stone-500 mt-0.5">
                                 {formatLocalTime(ev.utc_time)} ·{" "}
                                 {ev.is_hole_overridden
-                                  ? "已手動指定洞號"
+                                  ? t("已手動指定洞號")
                                   : ev.inferred_without_location
-                                    ? "無定位依前後推估"
-                                    : "自動分洞"}
-                                {!ev.counts_as_stroke && " · 目前不計桿"}
+                                    ? t("無定位依前後推估")
+                                    : t("自動分洞")}
+                                {!ev.counts_as_stroke && ` · ${t("目前不計桿")}`}
                               </p>
                               {!hasPlottableCoord && (
                                 <p
                                   data-testid={`shot-no-location-notice-${ev.id}`}
                                   className="inline-block mt-1 px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 text-xs font-bold"
                                 >
-                                  沒有定位，圖上無法標出
+                                  {t("沒有定位，圖上無法標出")}
                                 </p>
                               )}
                             </div>
                             <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
                               {isSelected && hasPlottableCoord && (
                                 <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold">
-                                  圖上已標出
+                                  {t("圖上已標出")}
                                 </span>
                               )}
                               {ev.tag_kind === "penalty" && (
                                 <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-900 text-xs font-bold">
-                                  罰桿 +{penaltyStrokes(ev.tag_uid)}
+                                  {t("罰桿 +{n}", { n: penaltyStrokes(ev.tag_uid) })}
                                 </span>
                               )}
                               {ev.tag_kind === null && (
                                 <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-xs font-bold">
-                                  未綁定
+                                  {t("未綁定")}
                                 </span>
                               )}
                             </div>
@@ -2070,9 +2074,9 @@ export default function ScorecardWorkspace() {
 
                           <div className="flex flex-wrap items-center gap-2 pt-1">
                             <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
-                              <span>改洞號</span>
+                              <span>{t("改洞號")}</span>
                               <select
-                                aria-label={`變更第 ${idx + 1} 筆的洞號`}
+                                aria-label={t("變更第 {n} 筆的洞號", { n: idx + 1 })}
                                 disabled={actionBusy}
                                 value={ev.effective_hole ?? ""}
                                 onChange={(e) => {
@@ -2089,7 +2093,7 @@ export default function ScorecardWorkspace() {
                               >
                                 {ALL_HOLE_OPTIONS.map((num) => (
                                   <option key={num} value={num}>
-                                    第 {num} 洞
+                                    {t("第 {n} 洞", { n: num })}
                                   </option>
                                 ))}
                               </select>
@@ -2108,7 +2112,7 @@ export default function ScorecardWorkspace() {
                               }
                               className="min-h-[44px] px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
                             >
-                              設為不計
+                              {t("設為不計")}
                             </button>
 
                             {ev.is_hole_overridden && (
@@ -2124,7 +2128,7 @@ export default function ScorecardWorkspace() {
                                 }
                                 className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
                               >
-                                還原洞號
+                                {t("還原洞號")}
                               </button>
                             )}
 
@@ -2140,7 +2144,7 @@ export default function ScorecardWorkspace() {
                               }
                               className="min-h-[44px] px-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 text-xs font-semibold cursor-pointer"
                             >
-                              隱藏此筆
+                              {t("隱藏此筆")}
                             </button>
                           </div>
 
@@ -2161,7 +2165,7 @@ export default function ScorecardWorkspace() {
         {/* ==================== 視圖 3b：未計入與已隱藏紀錄 ==================== */}
         {authState === "authenticated" && activeView === "unaccounted" && scorecard && (
           <section
-            aria-label="未計入紀錄"
+            aria-label={t("未計入紀錄")}
             className="space-y-4"
             data-testid="unaccounted-list-view"
           >
@@ -2174,10 +2178,10 @@ export default function ScorecardWorkspace() {
                 }}
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
               >
-                ← 成績卡
+                {t("← 成績卡")}
               </button>
               <span className="text-sm font-bold text-stone-700">
-                未計入 {unaccounted.all.length} 筆
+                {t("未計入 {n} 筆", { n: unaccounted.all.length })}
               </span>
             </div>
 
@@ -2187,7 +2191,7 @@ export default function ScorecardWorkspace() {
                   actionBanner.placement.area === "unaccounted_item" &&
                   renderBannerBox(actionBanner)}
                 <div className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700">
-                  目前沒有未計入的感應紀錄。
+                  {t("目前沒有未計入的感應紀錄。")}
                 </div>
               </div>
             ) : (
@@ -2214,22 +2218,22 @@ export default function ScorecardWorkspace() {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <p className="text-sm font-extrabold text-stone-950">
-                              {getShotDisplayName(ev)}
+                              {t(getShotDisplayName(ev))}
                             </p>
                             <p className="text-xs text-stone-500 mt-0.5">
-                              {formatLocalTime(ev.utc_time)} · {statusLabel}
+                              {formatLocalTime(ev.utc_time)} · {t(statusLabel)}
                             </p>
                           </div>
                           <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 text-xs font-bold shrink-0">
-                            {statusLabel}
+                            {t(statusLabel)}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
                           <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
-                            <span>指定洞號</span>
+                            <span>{t("指定洞號")}</span>
                             <select
-                              aria-label={`為 ${getShotDisplayName(ev)} 指定洞號`}
+                              aria-label={t("為 {name} 指定洞號", { name: t(getShotDisplayName(ev)) })}
                               disabled={actionBusy}
                               value={
                                 ev.effective_hole !== null && ev.effective_hole >= 1
@@ -2252,10 +2256,10 @@ export default function ScorecardWorkspace() {
                               }}
                               className="min-h-[44px] px-2.5 rounded-xl border border-stone-300 bg-stone-50 text-sm font-bold text-stone-900"
                             >
-                              <option value="">請選擇洞號…</option>
+                              <option value="">{t("請選擇洞號…")}</option>
                               {ALL_HOLE_OPTIONS.map((num) => (
                                 <option key={num} value={num}>
-                                  第 {num} 洞
+                                  {t("第 {n} 洞", { n: num })}
                                 </option>
                               ))}
                             </select>
@@ -2278,7 +2282,7 @@ export default function ScorecardWorkspace() {
                               }
                               className="min-h-[44px] px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold cursor-pointer"
                             >
-                              設為不計
+                              {t("設為不計")}
                             </button>
                           )}
 
@@ -2299,7 +2303,7 @@ export default function ScorecardWorkspace() {
                               }
                               className="min-h-[44px] px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer"
                             >
-                              還原自動分洞
+                              {t("還原自動分洞")}
                             </button>
                           )}
 
@@ -2308,7 +2312,7 @@ export default function ScorecardWorkspace() {
                               href={`/clubs?tag=${encodeURIComponent(ev.tag_uid)}`}
                               className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-emerald-700 text-white text-xs font-bold"
                             >
-                              前往綁定球桿
+                              {t("前往綁定球桿")}
                             </Link>
                           )}
                         </div>
@@ -2332,8 +2336,8 @@ export default function ScorecardWorkspace() {
                   onClick={() => setShowHiddenEvents((v) => !v)}
                   className="w-full min-h-[44px] px-4 py-3 flex items-center justify-between text-sm font-bold text-stone-800 cursor-pointer"
                 >
-                  <span>已隱藏感應（{hiddenEvents.length} 筆，可還原顯示）</span>
-                  <span>{showHiddenEvents ? "收起 ▲" : "展開 ▼"}</span>
+                  <span>{t("已隱藏感應（{n} 筆，可還原顯示）", { n: hiddenEvents.length })}</span>
+                  <span>{t(showHiddenEvents ? "收起 ▲" : "展開 ▼")}</span>
                 </button>
                 {actionBanner && actionBanner.placement.area === "hidden_item" && (
                   <div className="px-3.5 pb-3">{renderBannerBox(actionBanner)}</div>
@@ -2347,7 +2351,7 @@ export default function ScorecardWorkspace() {
                       >
                         <div>
                           <p className="text-sm font-bold text-stone-800">
-                            {getShotDisplayName(ev)}
+                            {t(getShotDisplayName(ev))}
                           </p>
                           <p className="text-xs text-stone-500">
                             {formatLocalTime(ev.utc_time)}
@@ -2364,7 +2368,7 @@ export default function ScorecardWorkspace() {
                           }
                           className="min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                         >
-                          還原顯示
+                          {t("還原顯示")}
                         </button>
                       </li>
                     ))}
@@ -2381,7 +2385,7 @@ export default function ScorecardWorkspace() {
 
         {/* ==================== 視圖 4：看球場圖（無球局也能瀏覽） ==================== */}
         {authState === "authenticated" && activeView === "course_maps" && (
-          <section aria-label="球場圖瀏覽" className="space-y-4" data-testid="course-maps-view">
+          <section aria-label={t("球場圖瀏覽")} className="space-y-4" data-testid="course-maps-view">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -2389,7 +2393,7 @@ export default function ScorecardWorkspace() {
                 onClick={handleReturnToList}
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
               >
-                ← 球局清單
+                {t("← 球局清單")}
               </button>
 
               {browseCourseMap && browseActiveHole && (
@@ -2405,7 +2409,7 @@ export default function ScorecardWorkspace() {
                     }}
                     className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-white border border-stone-300 disabled:opacity-40 text-stone-900 text-xs font-bold cursor-pointer"
                   >
-                    上一洞
+                    {t("上一洞")}
                   </button>
                   <button
                     type="button"
@@ -2424,7 +2428,7 @@ export default function ScorecardWorkspace() {
                     }}
                     className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl bg-white border border-stone-300 disabled:opacity-40 text-stone-900 text-xs font-bold cursor-pointer"
                   >
-                    下一洞
+                    {t("下一洞")}
                   </button>
                 </div>
               )}
@@ -2435,7 +2439,7 @@ export default function ScorecardWorkspace() {
                 role="status"
                 className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700 font-semibold"
               >
-                正在載入可瀏覽的球場清單…
+                {t("正在載入可瀏覽的球場清單…")}
               </div>
             )}
 
@@ -2445,22 +2449,22 @@ export default function ScorecardWorkspace() {
                 data-testid="course-maps-list-error"
                 className="bg-white rounded-2xl p-5 border border-red-200 space-y-3"
               >
-                <h2 className="text-base font-bold text-red-900">無法讀取球場圖清單</h2>
-                <p className="text-sm text-stone-700">{courseMapsListError.message}</p>
+                <h2 className="text-base font-bold text-red-900">{t("無法讀取球場圖清單")}</h2>
+                <p className="text-sm text-stone-700">{t(courseMapsListError.message)}</p>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => void loadCourseMapsList()}
                     className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
                   >
-                    重新嘗試
+                    {t("重新嘗試")}
                   </button>
                   <button
                     type="button"
                     onClick={handleReturnToList}
                     className="flex-1 min-h-[44px] px-4 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm font-bold cursor-pointer"
                   >
-                    球局清單
+                    {t("球局清單")}
                   </button>
                 </div>
               </div>
@@ -2471,9 +2475,9 @@ export default function ScorecardWorkspace() {
                 data-testid="course-maps-empty"
                 className="bg-white rounded-2xl p-6 border border-stone-200 text-center space-y-2"
               >
-                <p className="text-base font-bold text-stone-900">目前沒有可瀏覽的球場圖</p>
+                <p className="text-base font-bold text-stone-900">{t("目前沒有可瀏覽的球場圖")}</p>
                 <p className="text-sm text-stone-600">
-                  匯入含球道圖外框的球場資料後，就可以在這裡直接翻看每一洞的球道圖。
+                  {t("匯入含球道圖外框的球場資料後，就可以在這裡直接翻看每一洞的球道圖。")}
                 </p>
               </div>
             )}
@@ -2486,7 +2490,7 @@ export default function ScorecardWorkspace() {
                   {/* 球場選擇器 */}
                   <div className="bg-white rounded-2xl p-3.5 border border-stone-200 space-y-2">
                     <p className="text-xs font-bold text-stone-600">
-                      選擇球場（僅列出有球道圖的球場）
+                      {t("選擇球場（僅列出有球道圖的球場）")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {courseMapsList.map((course) => {
@@ -2506,7 +2510,7 @@ export default function ScorecardWorkspace() {
                           >
                             {course.name.includes(`${course.hole_count} 洞`)
                               ? course.name
-                              : `${course.name}（${course.hole_count} 洞）`}
+                              : t("{name}（{n} 洞）", { name: course.name, n: course.hole_count })}
                           </button>
                         );
                       })}
@@ -2518,7 +2522,7 @@ export default function ScorecardWorkspace() {
                       role="status"
                       className="bg-white rounded-2xl p-5 border border-stone-200 text-sm text-stone-700 font-semibold"
                     >
-                      正在載入球道圖…
+                      {t("正在載入球道圖…")}
                     </div>
                   )}
 
@@ -2528,8 +2532,8 @@ export default function ScorecardWorkspace() {
                       data-testid="course-map-detail-error"
                       className="bg-white rounded-2xl p-5 border border-red-200 space-y-3"
                     >
-                      <h2 className="text-base font-bold text-red-900">無法讀取球道圖</h2>
-                      <p className="text-sm text-stone-700">{browseCourseMapEntry.message}</p>
+                      <h2 className="text-base font-bold text-red-900">{t("無法讀取球道圖")}</h2>
+                      <p className="text-sm text-stone-700">{t(browseCourseMapEntry.message)}</p>
                       <button
                         type="button"
                         onClick={() =>
@@ -2537,7 +2541,7 @@ export default function ScorecardWorkspace() {
                         }
                         className="min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer"
                       >
-                        重新嘗試
+                        {t("重新嘗試")}
                       </button>
                     </div>
                   )}
@@ -2553,13 +2557,13 @@ export default function ScorecardWorkspace() {
                             data-testid="course-map-hole-heading"
                             className="text-xl font-extrabold text-stone-950"
                           >
-                            第 {browseActiveHole.hole} 洞 · 標準桿 {browseActiveHole.par}
+                            {t("第 {n} 洞 · 標準桿 {par}", { n: browseActiveHole.hole, par: browseActiveHole.par })}
                           </h2>
                         </div>
                         <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
-                          <span>跳至球洞</span>
+                          <span>{t("跳至球洞")}</span>
                           <select
-                            aria-label="選擇要瀏覽的洞號"
+                            aria-label={t("選擇要瀏覽的洞號")}
                             data-testid="course-map-hole-select"
                             value={browseActiveHole.hole}
                             onChange={(e) => {
@@ -2572,7 +2576,7 @@ export default function ScorecardWorkspace() {
                           >
                             {browseCourseMap.holes.map((h) => (
                               <option key={h.hole} value={h.hole}>
-                                第 {h.hole} 洞（Par {h.par}）
+                                {t("第 {n} 洞（Par {par}）", { n: h.hole, par: h.par })}
                               </option>
                             ))}
                           </select>
@@ -2604,7 +2608,7 @@ export default function ScorecardWorkspace() {
           className="pt-2 pb-6 text-center text-xs text-stone-500 space-y-1"
         >
           <p>
-            球場路線與圖資來源：{OSM_ATTRIBUTION}
+            {t("球場路線與圖資來源：")}{t(OSM_ATTRIBUTION)}
             {!(browseCourseMap ?? scorecard?.course)?.attribution.includes("ODbL") &&
               ` · ${PHOTO2_ATTRIBUTION}`}
           </p>

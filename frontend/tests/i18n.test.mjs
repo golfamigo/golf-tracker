@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { getLang, setLang, translate } from "../lib/i18n.mjs";
 import { EN } from "../lib/i18n-en.mjs";
 
-const SCREENS = ["TapRecorder", "ClubPad", "ClubAdvice", "StatsWorkspace", "CoachCards", "UnitToggle"];
+const SCREENS = ["TapRecorder", "ClubPad", "ClubAdvice", "StatsWorkspace", "CoachCards", "UnitToggle", "ScorecardWorkspace", "HoleMapPanel"];
 
 test("every Chinese phrase on the main screens has an English version", () => {
   const missing = [];

@@ -14,6 +14,7 @@ import {
   OUTLINE_LEGEND_META,
   PHOTO2_ATTRIBUTION,
 } from "../lib/scorecard-logic.mjs";
+import { useLang } from "./useLang";
 
 export type HoleMapHoleInput = Pick<
   ScorecardHole,
@@ -54,6 +55,7 @@ export default function HoleMapPanel({
   browseOnly = false,
   revealCount = null,
 }: HoleMapPanelProps) {
+  const { t } = useLang();
   const outlineProjection = useMemo(
     () =>
       computeHoleOutlineProjection(hole as ScorecardHole, holeOutlines, holeEvents, {
@@ -83,7 +85,7 @@ export default function HoleMapPanel({
   if (!activeProjection) {
     return (
       <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-600 space-y-2">
-        <p>這一洞目前沒有路線或定位點可繪製地圖。</p>
+        <p>{t("這一洞目前沒有路線或定位點可繪製地圖。")}</p>
         <p className="text-xs text-stone-500">{courseAttribution ?? OSM_ATTRIBUTION}</p>
       </div>
     );
@@ -121,11 +123,11 @@ export default function HoleMapPanel({
   const gridPatternId = `fairwayGrid-${hole.hole_number}`;
   const headingText = isOutlineMode
     ? browseOnly
-      ? `第 ${hole.hole_number} 洞球道圖`
-      : `第 ${hole.hole_number} 洞球道圖與落點`
+      ? t("第 {n} 洞球道圖", { n: hole.hole_number })
+      : t("第 {n} 洞球道圖與落點", { n: hole.hole_number })
     : browseOnly
-      ? `第 ${hole.hole_number} 洞路線示意圖`
-      : `第 ${hole.hole_number} 洞路線與落點示意圖`;
+      ? t("第 {n} 洞路線示意圖", { n: hole.hole_number })
+      : t("第 {n} 洞路線與落點示意圖", { n: hole.hole_number });
 
   return (
     <div
@@ -141,14 +143,14 @@ export default function HoleMapPanel({
               data-testid="hole-map-selected-badge"
               className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 font-extrabold"
             >
-              已選：#{selectedShot.order} {getShotDisplayName(selectedShot.event)}
+              {t("已選：#{n} {name}", { n: selectedShot.order, name: t(getShotDisplayName(selectedShot.event)) })}
             </span>
           ) : activeProjection.shotPoints.length > 0 ? (
-            <span>點擊桿次標記可檢視</span>
+            <span>{t("點擊桿次標記可檢視")}</span>
           ) : null)}
         {browseOnly && (
           <span className="text-emerald-200/90">
-            {isOutlineMode ? "發球台在下 · 果嶺在上" : "此洞暫無外框，顯示路線示意圖"}
+            {t(isOutlineMode ? "發球台在下 · 果嶺在上" : "此洞暫無外框，顯示路線示意圖")}
           </span>
         )}
       </div>
@@ -160,8 +162,8 @@ export default function HoleMapPanel({
           role="img"
           aria-label={
             isOutlineMode
-              ? `第 ${hole.hole_number} 洞球道圖${activeProjection.shotPoints.length > 0 ? "與每一桿落點" : ""}`
-              : `第 ${hole.hole_number} 洞路線與每一桿落點圖`
+              ? t(activeProjection.shotPoints.length > 0 ? "第 {n} 洞球道圖與每一桿落點" : "第 {n} 洞球道圖", { n: hole.hole_number })
+              : t("第 {n} 洞路線與每一桿落點圖", { n: hole.hole_number })
           }
           data-testid="hole-map-svg"
           data-map-mode={isOutlineMode ? "outline" : "schematic"}
@@ -313,7 +315,7 @@ export default function HoleMapPanel({
                       strokeWidth="2.8"
                       paintOrder="stroke"
                     >
-                      {g.label === "left" ? "左" : g.label === "right" ? "右" : "主"}
+                      {t(g.label === "left" ? "左" : g.label === "right" ? "右" : "主")}
                     </text>
                   )}
                 </g>
@@ -510,7 +512,7 @@ export default function HoleMapPanel({
                 className="cursor-pointer"
                 role="button"
                 tabIndex={0}
-                aria-label={`第 ${pt.order} 筆：${getShotDisplayName(pt.event)}`}
+                aria-label={t("第 {n} 筆：{name}", { n: pt.order, name: t(getShotDisplayName(pt.event)) })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -569,9 +571,7 @@ export default function HoleMapPanel({
           data-testid="hole-map-cluster-note"
           className="px-3.5 py-1.5 bg-emerald-900/90 border-t border-emerald-800/70 text-[11px] text-amber-200 font-semibold"
         >
-          近距離桿次已自動錯開顯示（
-          {activeProjection.clusters.map((c) => formatClusterOrders(c.orders)).join("、")}
-          ），每桿皆可直接點選
+          {t("近距離桿次已自動錯開顯示（{list}），每桿皆可直接點選", { list: activeProjection.clusters.map((c) => formatClusterOrders(c.orders)).join("、") })}
         </div>
       )}
 
@@ -580,7 +580,7 @@ export default function HoleMapPanel({
           data-testid="hole-map-fallback-note"
           className="px-3.5 py-1.5 bg-amber-950/70 border-t border-amber-700/60 text-[11px] text-amber-200 font-semibold"
         >
-          球道圖暫時無法讀取，已改顯示路線示意圖，成績與點選照常可用。
+          {t("球道圖暫時無法讀取，已改顯示路線示意圖，成績與點選照常可用。")}
         </div>
       )}
 
@@ -610,7 +610,7 @@ export default function HoleMapPanel({
           </div>
           {!browseOnly && outlineProjection.shotPoints.length > 0 && (
             <p className="text-emerald-200/90">
-              深圈 球桿 · 紅圈 罰桿 · 橘圈 已選取
+              {t("深圈 球桿 · 紅圈 罰桿 · 橘圈 已選取")}
             </p>
           )}
         </div>
@@ -621,7 +621,7 @@ export default function HoleMapPanel({
         className="px-3.5 py-2 bg-emerald-950/90 border-t border-emerald-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/90"
       >
         {!isOutlineMode && !browseOnly && (
-          <span>T 發球台 · G/L/R 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 橘圈 已選取</span>
+          <span>{t("T 發球台 · G/L/R 果嶺 · 白圈 球桿 · 紅圈 罰桿 · 橘圈 已選取")}</span>
         )}
         <span>
           <a
