@@ -1027,7 +1027,7 @@ def test_db_locate_course_uses_stored_course_then_openstreetmap(configured_step5
         loaded = _req("POST", "/api/v1/courses/locate", headers=hdrs, json=body)
         assert loaded.status_code == 200
         _validate_endpoint_response("course_locate", loaded.json())
-        assert loaded.json()["courses"] == [{"course_id": "osm-701", "name": "OpenStreetMap 球場"}]
+        assert [(c["course_id"], c["name"]) for c in loaded.json()["courses"]] == [("osm-701", "OpenStreetMap 球場")]
     assert len(calls) == 1
 
     assert _req("POST", "/api/v1/courses/locate", headers=hdrs, json={"lat": 91, "lon": 0}).status_code == 400

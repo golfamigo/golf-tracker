@@ -253,7 +253,7 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
                     rel="noreferrer"
                     className="underline"
                   >
-                    © OpenStreetMap 貢獻者
+                    {located.courses[0]?.attribution ?? "© OpenStreetMap 貢獻者"}
                   </a>
                   ）
                 </>
@@ -299,9 +299,10 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
                   type="button"
                   onClick={() => press(type.uid, type.name)}
                   disabled={!ready}
-                  className="min-h-[48px] rounded-2xl border border-rose-600 text-rose-800 text-base font-bold cursor-pointer touch-manipulation"
+                  className="min-h-[56px] px-2 py-1.5 rounded-2xl border border-rose-600 text-rose-800 text-base font-bold leading-tight cursor-pointer touch-manipulation"
                 >
-                  {type.name}（前方拋球）
+                  {type.name}
+                  <span className="block text-sm font-semibold">前方拋球</span>
                 </button>
               ))}
             </div>

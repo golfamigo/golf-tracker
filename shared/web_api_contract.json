@@ -2413,7 +2413,7 @@
       "method": "POST",
       "path": "/api/v1/courses/locate",
       "auth": "Requires valid web session cookie and allowed Origin; hardware API keys return HTTP 401.",
-      "description": "Finds courses within 800 m of a position. If none is stored, queries OpenStreetMap once (position rounded to 2 decimals, rate limited, daily cap), stores complete 9/18-hole courses as new course_revisions rows (ODbL attribution) and returns them. status: ready, not_found (no complete hole map in OpenStreetMap), unavailable (try later).",
+      "description": "Finds courses within 800 m of a position. Unless a stored course has a hole within 250 m, queries OpenStreetMap (position rounded to 2 decimals, rate limited, daily cap, one query per rounded cell per day) and stores as new course_revisions rows (ODbL attribution) only the complete 9/18-hole courses near the position that are not already stored (compared by hole route positions). status: ready, not_found (no complete hole map in OpenStreetMap), unavailable (try later).",
       "request": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2458,13 +2458,17 @@
               "additionalProperties": false,
               "required": [
                 "course_id",
-                "name"
+                "name",
+                "attribution"
               ],
               "properties": {
                 "course_id": {
                   "type": "string"
                 },
                 "name": {
+                  "type": "string"
+                },
+                "attribution": {
                   "type": "string"
                 }
               }

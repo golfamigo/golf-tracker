@@ -1,5 +1,6 @@
 """OpenStreetMap 球場解析（虛構的 Null Island 座標，不連線）。"""
 
+import http.client
 import json
 
 import pytest
@@ -11,6 +12,7 @@ from osm_courses import (
     QueryGate,
     build_query,
     fetch_overpass,
+    locate_course,
     nearby_courses,
     parse_overpass,
 )
@@ -114,7 +116,7 @@ def test_query_only_carries_rounded_position():
     assert "0.12,0.99" in query and "0.1234" not in query
 
 
-def test_gate_limits_rate_and_remembers_missing(monkeypatch):
+def test_gate_limits_rate_and_caches_a_cell_for_a_day(monkeypatch):
     now = [1_000.0]
     gate = QueryGate(clock=lambda: now[0])
     monkeypatch.setenv("OSM_DAILY_LIMIT", "2")
@@ -123,10 +125,87 @@ def test_gate_limits_rate_and_remembers_missing(monkeypatch):
     assert gate.acquire()
     now[0] += 5
     assert not gate.acquire()
-    gate.remember_missing(0.001, 0.001)
-    assert gate.known_missing(0.002, 0.002)
+    gate.remember(0.001, 0.001, [])
+    assert gate.cached(0.002, 0.002) == []
     now[0] += 90_000
-    assert not gate.known_missing(0.002, 0.002)
+    assert gate.cached(0.002, 0.002) is None
+
+
+class _Store:
+    """假的球場資料表：只能追加。"""
+
+    def __init__(self, *courses):
+        self.courses = list(courses)
+        self.saved = []
+
+    def load(self):
+        return [(c["course_id"], c["name"], [h["route"] for h in c["holes"]], c["attribution"]) for c in self.courses]
+
+    def save(self, courses):
+        self.saved.extend(c["course_id"] for c in courses)
+        self.courses.extend(courses)
+
+
+def _locate(store, lat, lon, elements, gate, calls):
+    def fetch(query):
+        calls.append(query)
+        return {"elements": elements}
+
+    return locate_course(lat, lon, load_routes=store.load, save_courses=store.save, gate=gate, fetch=fetch)
+
+
+def test_a_stored_course_is_not_saved_again_from_next_door():
+    # 甲場已匯入（自己的編號與來源）；查詢回來的是甲場（略有偏差）和東邊約 700 公尺的乙場
+    [stored] = _parse(_nine(1000, 0.0))
+    stored = {**stored, "course_id": "jia-9", "name": "甲場", "attribution": "虛構來源"}
+    elements = _nine(3000, 0.00008) + _nine(2000, 0.0115)
+    store, gate, calls = _Store(stored), QueryGate(min_interval_s=0), []
+
+    result = _locate(store, 0.0015, 0.0115, elements, gate, calls)
+
+    assert result["status"] == "ready"
+    assert store.saved == ["osm-2000"], "只寫入還沒有的乙場"
+    assert result["courses"][0]["course_id"] == "osm-2000"
+    for hole in stored["holes"]:
+        lat, lon = hole["route"][0]
+        assert nearby_courses(store.load(), lat, lon)[0] == {
+            "course_id": "jia-9",
+            "name": "甲場",
+            "attribution": "虛構來源",
+        }
+    # 在甲場上：直接用資料庫，不對外查
+    assert _locate(store, 0.001, 0.0006, elements, QueryGate(min_interval_s=0), calls)["status"] == "ready"
+    assert len(calls) == 1 and store.saved == ["osm-2000"]
+
+
+def test_only_courses_near_the_position_are_saved_and_walking_in_finds_them():
+    elements = _nine(2000, 0.0)
+    store, gate, calls = _Store(), QueryGate(min_interval_s=0), []
+
+    # 第 1 洞西邊約 900 公尺：太遠，不寫入
+    assert _locate(store, 0.001, -0.0078, elements, gate, calls)["status"] == "not_found"
+    assert store.saved == []
+    # 走近（同一格查詢結果）：寫入，不用再查一次
+    assert _locate(store, 0.001, -0.006, elements, gate, calls)["status"] == "ready"
+    assert store.saved == ["osm-2000"] and len(calls) == 1
+
+
+def test_broken_connection_is_reported_as_unavailable():
+    def broken(request, timeout):
+        raise http.client.IncompleteRead(b"partial")
+
+    with pytest.raises(OsmUnavailable):
+        fetch_overpass("q", opener=broken)
+    store = _Store()
+    result = locate_course(
+        0.0,
+        0.0,
+        load_routes=store.load,
+        save_courses=store.save,
+        gate=QueryGate(min_interval_s=0),
+        fetch=lambda query: fetch_overpass(query, opener=broken),
+    )
+    assert result == {"status": "unavailable", "courses": []}
 
 
 class _Response:

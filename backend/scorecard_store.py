@@ -1453,10 +1453,12 @@ def _load_active_courses(conn: Connection) -> list[LoadedCourse]:
     return courses
 
 
-def list_course_routes_in_tx(conn: Connection) -> list[tuple[str, str, list[list[tuple[float, float]]]]]:
-    """現行球場的 (course_id, 名稱, 各洞路線)。"""
+def list_course_routes_in_tx(
+    conn: Connection,
+) -> list[tuple[str, str, list[list[tuple[float, float]]], str]]:
+    """現行球場的 (course_id, 名稱, 各洞路線, 來源標示)。"""
     return [
-        (c.course_id, c.name, [h["route"] for h in c.raw_holes.values()])
+        (c.course_id, c.name, [h["route"] for h in c.raw_holes.values()], c.attribution)
         for c in _load_active_courses(conn)
     ]
 

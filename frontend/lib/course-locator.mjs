@@ -1,17 +1,18 @@
 /**
  * 依位置請伺服器載入球場（資料來自 OpenStreetMap）。
- * 同一塊約 1 公里的範圍只問一次；本機只記約略格子與球場名稱。
+ * 走超過約 100 公尺才重新問伺服器；本機只記格子、球場名稱與來源標示。
  */
 
 import { fetchWithTimeout } from "./uploader.mjs";
 
 export const COURSE_CELLS_KEY = "golf-tracker-course-cells-v1";
 export const LOCATE_TIMEOUT_MS = 35_000;
-const KEEP_MS = { ready: 7 * 86_400_000, not_found: 86_400_000 };
-const MAX_CELLS = 50;
+// 「查無」只記一下子：走進球場或資料剛載入後要能再問到
+const KEEP_MS = { ready: 7 * 86_400_000, not_found: 10 * 60_000 };
+const MAX_CELLS = 200;
 
 export function cellKey(lat, lon) {
-  return `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  return `${lat.toFixed(3)},${lon.toFixed(3)}`;
 }
 
 function readCells(storage) {

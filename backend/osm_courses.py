@@ -17,6 +17,7 @@ import re
 import threading
 import time
 from datetime import datetime, timezone
+from http.client import HTTPException
 from typing import Any, Mapping, Sequence
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -33,6 +34,12 @@ DEFAULT_COURSE_NAME = "OpenStreetMap 球場"
 
 QUERY_RADIUS_M = 2500
 NEARBY_M = 800
+# 離某座已存球場的球洞這麼近，視為就在那座球場上，不再對外查
+ON_SITE_M = 250
+# 兩個球洞過半的點相距在此之內視為同一洞；三分之一以上的洞相同就是同一座球場
+SAME_HOLE_M = 40.0
+SAMPLE_STEP_M = 30.0
+MAX_CACHED_CELLS = 50
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 FETCH_TIMEOUT_S = 25
 
@@ -93,7 +100,7 @@ def fetch_overpass(query: str, *, opener=urlopen) -> dict[str, Any]:
         if len(raw) > MAX_RESPONSE_BYTES:
             raise OsmUnavailable("response too large")
         payload = json.loads(raw.decode("utf-8"))
-    except (URLError, OSError, UnicodeDecodeError, ValueError) as exc:
+    except (URLError, OSError, HTTPException, UnicodeDecodeError, ValueError) as exc:
         raise OsmUnavailable("overpass request failed") from exc
     # 逾時或記憶體不足時 Overpass 仍回 200，錯誤寫在 remark
     if not isinstance(payload, dict) or "error" in str(payload.get("remark", "")):
@@ -102,26 +109,30 @@ def fetch_overpass(query: str, *, opener=urlopen) -> dict[str, Any]:
 
 
 class QueryGate:
-    """限制對外查詢：最短間隔、每日上限、查無結果一天內不重查。僅存於記憶體。"""
+    """限制對外查詢：最短間隔、每日上限、同一格一天內只查一次。僅存於記憶體。"""
 
-    def __init__(self, *, min_interval_s: float = 2.0, not_found_ttl_s: float = 86_400.0, clock=time.time):
+    def __init__(self, *, min_interval_s: float = 2.0, cache_ttl_s: float = 86_400.0, clock=time.time):
         self.min_interval_s = min_interval_s
-        self.not_found_ttl_s = not_found_ttl_s
+        self.cache_ttl_s = cache_ttl_s
         self.clock = clock
         self.lock = threading.Lock()
+        self.save_lock = threading.Lock()
         self._last = 0.0
         self._day = ""
         self._count = 0
-        self._not_found: dict[Point, float] = {}
+        self._cells: dict[Point, tuple[float, list[dict[str, Any]]]] = {}
 
-    def known_missing(self, lat: float, lon: float) -> bool:
-        expires = self._not_found.get(query_point(lat, lon))
-        return expires is not None and expires > self.clock()
+    def cached(self, lat: float, lon: float) -> list[dict[str, Any]] | None:
+        """這一格查過的球場（可能是空清單）；沒查過或過期回傳 None。"""
+        entry = self._cells.get(query_point(lat, lon))
+        return entry[1] if entry is not None and entry[0] > self.clock() else None
 
-    def remember_missing(self, lat: float, lon: float) -> None:
-        if len(self._not_found) >= 5_000:
-            self._not_found.clear()
-        self._not_found[query_point(lat, lon)] = self.clock() + self.not_found_ttl_s
+    def remember(self, lat: float, lon: float, courses: list[dict[str, Any]]) -> None:
+        key = query_point(lat, lon)
+        self._cells.pop(key, None)
+        while len(self._cells) >= MAX_CACHED_CELLS:
+            self._cells.pop(next(iter(self._cells)))
+        self._cells[key] = (self.clock() + self.cache_ttl_s, courses)
 
     def acquire(self) -> bool:
         """呼叫端須持有 lock。超過頻率或每日上限回傳 False。"""
@@ -435,11 +446,11 @@ def parse_overpass(payload: Mapping[str, Any], *, fetched_on: str) -> list[dict[
 
 
 def nearby_courses(
-    courses: Sequence[tuple[str, str, Sequence[Sequence[Point]]]], lat: float, lon: float
+    courses: Sequence[Sequence[Any]], lat: float, lon: float, *, within_m: float = NEARBY_M
 ) -> list[dict[str, str]]:
-    """courses 為 (course_id, name, 各洞路線)；回傳 NEARBY_M 內者，近的在前。"""
+    """courses 為 (course_id, name, 各洞路線[, 來源標示])；回傳 within_m 內者，近的在前。"""
     found = []
-    for course_id, name, routes in courses:
+    for course_id, name, routes, *rest in courses:
         distance = min(
             (
                 _distance_to_route_m((lat, lon), route)
@@ -449,9 +460,67 @@ def nearby_courses(
             ),
             default=float("inf"),
         )
-        if distance <= NEARBY_M:
-            found.append((distance, course_id, name))
-    return [{"course_id": cid, "name": name} for _, cid, name in sorted(found)]
+        if distance <= within_m:
+            found.append((distance, course_id, name, rest[0] if rest else ATTRIBUTION))
+    return [{"course_id": cid, "name": name, "attribution": by} for _, cid, name, by in sorted(found)]
+
+
+def _dense(route: Sequence[Point]) -> list[Point]:
+    """沿路線每隔約 SAMPLE_STEP_M 取一點。"""
+    points = [route[0]]
+    for a, b in zip(route, route[1:]):
+        steps = max(1, math.ceil(spherical_distance_meters(*a, *b) / SAMPLE_STEP_M))
+        points.extend(
+            (a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps)
+            for i in range(1, steps + 1)
+        )
+    return points
+
+
+def _already_stored(course: Mapping[str, Any], stored: Sequence[Sequence[Any]]) -> bool:
+    """資料庫是否已有同一座球場：比球洞路線的位置，不看名稱。"""
+    holes = [[(p[0], p[1]) for p in h["route"]] for h in course["holes"]]
+    lat = holes[0][0][0]
+    existing = [
+        route
+        for _, _, routes, *_ in stored
+        for route in routes
+        if len(route) >= 2 and abs(route[0][0] - lat) < 0.1
+    ]
+    matched = 0
+    for hole in holes:
+        samples = _dense(hole)
+        matched += any(
+            sum(_distance_to_route_m(p, other) <= SAME_HOLE_M for p in samples) * 2 > len(samples)
+            for other in existing
+        )
+    return matched * 3 >= len(holes)
+
+
+def _query_courses(lat: float, lon: float, gate: QueryGate, fetch) -> list[dict[str, Any]] | None:
+    """向 OpenStreetMap 查這一格的完整球場；暫時查不到回傳 None。"""
+    cached = gate.cached(lat, lon)
+    if cached is not None:
+        return cached
+    if not gate.lock.acquire(blocking=False):
+        return None
+    try:
+        if not gate.acquire():
+            return None
+        payload = fetch(build_query(lat, lon))
+        today = datetime.now(timezone.utc).date().isoformat()
+        valid: list[dict[str, Any]] = []
+        for course in parse_overpass(payload, fetched_on=today):
+            try:
+                valid.extend(validate_course_bundle({"schema_version": "1.1", "courses": [course]}))
+            except CourseImportError:
+                continue
+        gate.remember(lat, lon, valid)
+        return valid
+    except OsmUnavailable:
+        return None
+    finally:
+        gate.lock.release()
 
 
 def locate_course(
@@ -463,37 +532,31 @@ def locate_course(
     gate: QueryGate,
     fetch=fetch_overpass,
 ) -> dict[str, Any]:
-    """先找資料庫已有的球場；沒有才向 OpenStreetMap 查一次並存起來。
+    """先找資料庫已有的球場；不在任何一座上面才向 OpenStreetMap 查。
 
+    只寫入目前位置附近、而且資料庫還沒有的球場（球場版本只能追加，存錯刪不掉）。
     回傳 status：ready（附近球場清單）、not_found（OSM 沒有完整球洞圖）、
     unavailable（暫時查不到，可稍後再試）。
     """
-    courses = nearby_courses(load_routes(), lat, lon)
-    if courses:
+    stored = load_routes()
+    courses = nearby_courses(stored, lat, lon)
+    if nearby_courses(stored, lat, lon, within_m=ON_SITE_M):
         return {"status": "ready", "courses": courses}
-    if gate.known_missing(lat, lon):
-        return {"status": "not_found", "courses": []}
-    if not gate.lock.acquire(blocking=False):
-        return {"status": "unavailable", "courses": []}
-    try:
-        if not gate.acquire():
-            return {"status": "unavailable", "courses": []}
-        payload = fetch(build_query(lat, lon))
-        today = datetime.now(timezone.utc).date().isoformat()
-        valid: list[dict[str, Any]] = []
-        for course in parse_overpass(payload, fetched_on=today):
-            try:
-                valid.extend(validate_course_bundle({"schema_version": "1.1", "courses": [course]}))
-            except CourseImportError:
-                continue
-        if valid:
-            save_courses(valid)
-            courses = nearby_courses(load_routes(), lat, lon)
-        if not courses:
-            gate.remember_missing(lat, lon)
-            return {"status": "not_found", "courses": []}
-        return {"status": "ready", "courses": courses}
-    except OsmUnavailable:
-        return {"status": "unavailable", "courses": []}
-    finally:
-        gate.lock.release()
+    found = _query_courses(lat, lon, gate, fetch)
+    if found is None:
+        return {"status": "ready" if courses else "unavailable", "courses": courses}
+    with gate.save_lock:
+        stored = load_routes()
+        fresh = [
+            course
+            for course in found
+            if nearby_courses(
+                [(course["course_id"], course["name"], [h["route"] for h in course["holes"]])], lat, lon
+            )
+            and not _already_stored(course, stored)
+        ]
+        if fresh:
+            save_courses(fresh)
+            stored = load_routes()
+    courses = nearby_courses(stored, lat, lon)
+    return {"status": "ready" if courses else "not_found", "courses": courses}

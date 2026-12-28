@@ -1,6 +1,6 @@
 export interface LocatedCourses {
   status: "ready" | "not_found" | "unavailable";
-  courses: { course_id: string; name: string }[];
+  courses: { course_id: string; name: string; attribution?: string }[];
 }
 
 export const COURSE_CELLS_KEY: string;
