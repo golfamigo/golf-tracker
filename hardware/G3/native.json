@@ -6,7 +6,7 @@
     "totalCount": 0,
     "failedItems": 0,
     "violations": [],
-    "checkedAt": 1797524535386,
+    "checkedAt": 1797566575441,
     "groups": [
       {
         "name": "Clearance Error",
@@ -47,7 +47,7 @@
     "totalCount": 0,
     "failedItems": 0,
     "violations": [],
-    "checkedAt": 1797524539737,
+    "checkedAt": 1797566577431,
     "groups": [
       {
         "name": "Clearance Error",
@@ -92,13 +92,15 @@
   },
   "sha256": {
     "BOM.csv": "38bbc30b173ff6d0216fd1b5723d3cf2a97bc86c47597d8c015ce20161491b2a",
-    "CPL.csv": "9fdc20a73a3fab26b1cc923e790be40e74afac148b74718c1d0440601ecf9290",
-    "envelopes.csv": "2c302bc9f5b0f3c872ba4179f0b80c89650fab7841f41c37e5e8101ba8f27edd",
-    "Gerber-Drill.zip": "5d6144dac7e839854207ecc9a8a0f3b21b04daa38408af34b9e4f0e7491f2b90",
-    "GolfRev1-C.epro2": "47a258b44f638ac6147723966cccafeb2fd70d55b67d30d3bd6c8cf07d6592dd",
-    "Layout.pdf": "3c72fe3e8fe2fbed641c15d7f64fd32905bcfc67b9d603c052d5c57d308d2295",
-    "ME2-envelope.step": "0c110d271b982beea3fe0087315087cdef4b3b7c3f53184a9c87ec142d7475fe",
-    "probe.csv": "ec3d8aa1729e520f74caaf184a69890244db34ca8e1ff31a3552cb3ab69c0664"
+    "CPL.csv": "aaabfce3646dc26c015dc61e9a70092aefe6bd8d05e64ffa188a9291ad4e72df",
+    "envelopes.csv": "0e09b615e304ed4419049b51915032e4f48bdf58b79fcaf76e4381eefc7987ef",
+    "Gerber-Drill.zip": "c9c201272b094928470f60adfff66f8f9e5822f51189b14690fd29ada9b319f1",
+    "GolfRev1-C.epro2": "864d32754e4270f56cd19f3706a57314e02346ca63167e78b69140143a02fa10",
+    "Layout.pdf": "872f1b62716543d16365bcb81992ed58c854d5fe24d7b85084a92ccd270226b0",
+    "ME2-envelope.step": "9327aa76edd574d4136448f9208ff3faddd48ab7643651ff19ccae4603583fae",
+    "probe.csv": "ec3d8aa1729e520f74caaf184a69890244db34ca8e1ff31a3552cb3ab69c0664",
+    "body-limits.csv": "b10d5931e98ffb6bea65905850aced8818e31d0f974caca2b2622e2a8284d831",
+    "spacing-exceptions.csv": "e31df509ca2765166ce69a336116bc86b1ffc25b9f6d403a1bad0c6265644ab0"
   },
   "schematic": {
     "source_sha256": "3d9601193badb28e1eb46b1bcd9277ab06f9b9ca993bc121adb859421603f761",

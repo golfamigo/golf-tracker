@@ -1,20 +1,32 @@
-# HW-6 自查及會審紀錄
+# HW-8 自查及會審紀錄
 
-2026-12-18。基準 `main@137b154`，enclosure_dims 2.1.0、hardware_pins 2.0.0。以下為軟體核對與規格書估算，未實測。**靜態預算有條件成立，尚未放行。**
+2026-12-18，`main@2b12b8a`，enclosure_dims 2.1.0、hardware_pins 2.0.0。僅規格書估算及軟體檢查，未實測。**裝配尚未放行。**
+
+## HW-8 重跑結果
+
+| 核對 | 結果 |
+|---|---|
+| [本體間距](SPACING.md) | 14,325 對中無接觸或重疊，Q2/Q3 0.405 mm。46 對實裝及 3 對含 DNP 待裁決。[清單](spacing-exceptions.csv) 已逐對註明，無核准。另列 QFN 週邊風險 |
+| [電源](STACKUP.md)及續航 | 電芯 3.55 V 場上 U5 3.023111 V，偏置故障 2.997620 V。6 h 無休息 619.41 mAh，按可用 704 mAh 留 12.0%。若 RF 時間增至五倍、常駐增加 10 mA 或效率降到 80%，均不保 10% |
+| 過孔 | 0.15/0.35 為 0/524，0.20/0.45 同孔心試算 423/524 觸發。未改孔徑 |
+| [機構](../../cad/check_interference.py) | 22 顆移位，28 顆本體框修訂，合計 41 列異動，Z 不變。OCCT 回讀 209 實體，Python 3.13 唯讀 55/55。J3 最近 1.050，正面 TP4/Q8 0.258，背面 TP19/R78 0.444 mm。注入 J2 增高 1.50，正確攔截 70.35 mm³。機構仍需複核 |
+| 專案差異 | 非 PCB 文件及庫相同。NET、PAD_NET、鋪銅邊界不變，重建 5 區鋪銅。22 顆僅改位置與從屬標註，9 孔移位。原生表核 289 座標，電路及用料相同，兩份 BOM 沿用 |
+
+記憶體反例組測試已拒絕基準座標的接觸、缺尺寸列、缺例外、變更 U7 角度與錯料號。0.400 mm 臨界、角對角距離和跨面排除均通過。`spacing.py --strict` 如預期回報 HOLD。
 
 ## 軟體檢查
 
 | 檢查 | 結果及證據 |
 |---|---|
-| G2 原理圖 | 獨立專案及 G3 內嵌十頁各跑嚴格 DRC，均為 0 錯、1 組 ATTRMATCHCODE，詳下節。289 位號、682 腳、653 接線端、29 NC、133 網、25 GPIO。實體焊盤含 U7.41 九個地格，多 8 個圖元 |
-| G3 專案 | 用 EasyEDA Pro 4.1.128 匯入原始檔。兩份 epru 均以官方 format validate 驗證，0 錯、0 警告。板框 44 × 68 mm，銅層 ID 1、15、16、2 |
-| 原生 PCB DRC | [兩次結果](native.json)。重鋪後先跑 pcb_Drc.checkDetailed，重鋪 5 區銅、儲存後跑 check(true,false,true) 及 checkDetailed。兩次 passed、totalCount=0、failedItems=0。嚴格清單空，**0 錯誤、無回報警告**，無豁免列。間距、同封裝、物理、差分、連接、網表、拼板干涉及爬電均為 0。原生規則不涵蓋產品負載、熱、實際阻抗或整殼干涉 |
-| 網表 | 兩份原生原理圖的 Protel2 和 JSON components 分別相同。原生 PCB 與原理圖網表 JSON 按 Unique ID 比對，289 個 Device、封裝、位號及 682 腳網名全同。早期 Drawing Value 差異已消除。腳本另以板檔中的每個 PAD_NET 對 [pins.csv](../G2/pins.csv) 驗證 690 個焊盤。U7 保留原生 USB、16 MB、LPCD、GNSS 備份、IMU、PWM、軟開關及 VBUS 喚醒 |
+| G2 原理圖 | 原理圖未改，重跑 G2/check.py 及 G3 內嵌十頁原生嚴格 DRC，後者為 0 錯、1 組 ATTRMATCHCODE，詳下節。289 位號、682 腳、653 接線端、29 NC、133 網、25 GPIO。實體焊盤含 U7.41 九個地格，多 8 個圖元 |
+| G3 專案 | 使用 EasyEDA Pro 4.1.128 本機資料夾專案，PCB 以 format validate 驗證，0 錯、0 警告。板框 44 × 68 mm，銅層 ID 1、15、16、2 |
+| 原生 PCB DRC | [兩次結果](native.json)。重鋪 5 區後跑 pcb_Drc.checkDetailed、check(true,false,true)、checkDetailed，再儲存與匯出。兩次 passed、totalCount=0、failedItems=0。嚴格清單空，**0 錯誤、無回報警告**，無豁免列。間距、同封裝、物理、差分、連接、網表、拼板干涉及爬電均為 0。原生規則不涵蓋產品負載、熱、實際阻抗或整殼干涉 |
+| 網表 | 原生 PCB 與原理圖網表 JSON 按 Unique ID 比對，289 個 Device、封裝、位號及 682 腳網名全同。早期 Drawing Value 差異已消除。腳本另以板檔中的每個 PAD_NET 對 [pins.csv](../G2/pins.csv) 驗證 690 個焊盤。U7 保留原生 USB、16 MB、LPCD、GNSS 備份、IMU、PWM、軟開關及 VBUS 喚醒 |
 | 製程 | [疊構與估算](STACKUP.md)。524 個全通孔，4 個 RT PTH、4 個 J1 PTH 槽、4 個 NPTH 定位孔。94 個探測及手焊接點均有阻焊開窗，中心沒有錫膏 flash。初次匯出曾有 TP/J3/J4 鋼網誤開與背面字超界，修改後重新匯出核對。J2.4 與 U7.26 早版間隙約 0.075，調整 U7 後該對約 0.185，符合 DRC。仍需核阻焊橋、絲印與貼裝鋼網 |
 | 資料清潔 | 重新封裝原生 Gerber 及完整鑽檔，排除重複孔、飛針 JSON 與下單說明。解包專案與製造 ZIP，連同 STEP、CSV、PDF 檢查本機路徑、帳號及信箱，未發現。SHA-256 見 native.json |
 | 未執行 | 沒有板或殼，未做實測、報價、投板、下單、付款、板廠 DFM、眼圖、阻抗試片、熱像、實際裝殼、整機 T1–T9 或實測續航。未修改其他角色或共用合約 |
 
-## HW-6 變更核對
+## HW-6 歷史紀錄（變更前，警告及焊接風險延續）
 
 - [原理圖](../G2/GolfRev1.epro2)、[板檔](GolfRev1-C.epro2) 只換 Q1/Q2、R8/R34、R27。確認 Q7、其他 0 Ω、R14 均保留。R27 沿用 R69 的 C25819。兩份 BOM 逐位號與原生料號交叉核對，G2 另核 R26–31 與估算。2026-12-18 查 JLCPCB 公開頁可供量，[C110499](https://jlcpcb.com/partdetail/DiodesIncorporated-DMP2035U7/C110499) 150742、[C2095758](https://jlcpcb.com/partdetail/VishayIntertech-WSLP08055L000FEA18/C2095758) 5793。既用料保留原查詢日，無保留庫存。
 - **原理圖唯一警告**。原生 sch_Drc.check(true,false,true) 報 Q1、Q2 同一組 ATTRMATCHCODE。C110499 庫建議 SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR。本板按 [Diodes DS31830 第 1、6 頁](https://www.diodes.com/datasheet/download/DMP2035U.pdf) 核實 1 G、2 S、3 D，保留既有 SOT-23_L2.9-W1.3-P1.90-LS2.4-BR，庫表列 CUSTOM。腳距 1.90 在 1.78…2.05 內，跨腳 2.25…2.55。板上橫向焊盤長 1.00、寬 0.60、對邊中心距 2.30，覆蓋距中線 0.65…1.65。腳寬最大 0.51。兩側有焊接重疊，但端腳偏移時側緣餘量小，與原廠建議焊盤不同。保留警告，貼裝偏差、鋼網和焊接須 DFM 與首件檢查，禁止自動換封裝。未放寬原生規則。
@@ -50,6 +62,8 @@
 ```powershell
 python -B hardware/G2/check.py
 python -B hardware/G3/check.py
+python -B hardware/G3/spacing.py
+python -B hardware/G3/via_screen.py
 python -B hardware/G3/estimate.py
 python -B hardware/G2/estimates.py
 python -B hardware/energy.py

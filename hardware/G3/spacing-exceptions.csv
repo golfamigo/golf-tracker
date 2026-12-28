@@ -1,0 +1,50 @@
+﻿A,B,Gap_mm,Population,Reference_mm,Reason,Status
+C67,U12,0.18500,DNP,DNP,GNSS 模組端匹配位初裝不貼。改貼前核 U12 屏蔽罩、公差與返修熱風空間。,PENDING
+Q5,R24,0.20500,installed,SOT/chip 0.20,保留 W_OK 上拉和 UV_BAD 開關間的 BAT_OK 扇出。擴距會逼近 R28。,PENDING
+R19,U3,0.20500,installed,SOT/chip 0.20,在 U3 溫窗輸入與 R21 之間分配空間，避免拉長 NTC_TOP。,PENDING
+R29,U10,0.20500,installed,SOT/chip 0.20,保留 U10 上方 TS2 過孔與 UV_P 分壓回路，首件核焊腳側。,PENDING
+R57,U9,0.20500,installed,SOT/chip 0.20,HOLD 啟用線與 I_ON 過孔並行，往上移會壓到過孔與 SCL。,PENDING
+R60,U10,0.20500,installed,SOT/chip 0.20,G_IN 斷點靠近負載開關輸入，反側有 UV_FB。首件試拆 R60。,PENDING
+R61,U10,0.20500,installed,SOT/chip 0.20,G_ON 串阻受 EN_LOCK 換層限制，保留 EN_LOCK 小迴路。,PENDING
+R56,U9,0.21000,installed,SOT/chip 0.20,I_IN 可拆電流斷點靠近輸入，與 C27 分攤淨距。首件試拆 R56。,PENDING
+R20,U4,0.21000,installed,SOT/chip 0.20,TS2 與 NTC_TOP 夾在兩比較器之間，外移會逼近 U3 接腳與 TS2 孔。,PENDING
+R25,U8,0.21200,installed,SOT/chip 0.20,保留 W_OK 下拉旁的 BAT_OK 通道，避免重走 U8 電源。,PENDING
+R90,U14,0.21500,installed,SOT/chip 0.20,PWM_B 下拉貼近輸入，外側有 I 電源與按鍵走線。,PENDING
+R91,U14,0.21500,installed,SOT/chip 0.20,保持 DRV 到限流阻的短線，外移會碰 I_IN。,PENDING
+C27,R56,0.21500,installed,chip/chip 0.18,同一 I_IN 輸入旁路兼顧 U9 側間距，拆 R56 時遮蔽 C27。,PENDING
+R19,R21,0.22000,installed,chip/chip 0.18,從原間隙讓出空間給 U3，保留兩段溫窗分壓短線。,PENDING
+Q2,R45,0.23000,installed,SOT/chip 0.20,僅移 Q2 使其與 Q3 分離，保留 ADC 取樣串阻及 PAIR 雙孔。驗焊腳與探針。,PENDING
+C66,D4,0.23500,DNP,DNP,同軸端匹配位初裝不貼。改貼前核 ESD 接地端與烙鐵可達。,PENDING
+R87,U14,0.23500,installed,SOT/chip 0.20,U14 左移以避 R90 與 R91，保留 KEY 偏壓與 C70 位置。,PENDING
+J2,Q7,0.25000,installed,DFM,J2 為固定介面，塑膠座與 BAT 取樣開關使用保守佔位。保留阻斷，先核座體最大圖、卡扣、夾爪與拔插。,PENDING
+C48,C54,0.25000,installed,chip/chip 0.18,雙路 EMC 對地電容並排，維持兩側回流對稱。,PENDING
+R32,R6,0.27000,installed,chip/chip 0.18,兩顆一起讓出 Q3 的扇出，保留 PGATE 及 UV_BAD 分線。,PENDING
+R25,R60,0.28300,installed,chip/chip 0.18,兩列間保留 UV_FB 走線，拆 G_IN 斷點時隔熱保護 W_OK 下拉。,PENDING
+R14,R34,0.28800,installed,chip/chip 0.18,保持 SYS 量測斷點及雙孔位置，拆焊不得波及 TMR 阻值。,PENDING
+R24,R28,0.29500,installed,chip/chip 0.18,讓出 Q5 距離且保留 UV_P 回授分壓和 BAT_OK 通道。,PENDING
+C49,C50,0.30000,installed,chip/chip 0.18,同一 MAT1 串聯支路並接調值，避免延長高頻連線。,PENDING
+C51,C57,0.30000,installed,chip/chip 0.18,兩路 MAT 對地匹配並排，調值時兩側同時驗證封裝公差與對稱性。,PENDING
+C52,C53,0.30000,installed,chip/chip 0.18,保留 RFI1 分壓節點的短接線，首件確認兩顆值碼。,PENDING
+C54,C55,0.30000,installed,chip/chip 0.18,保留 EMC2 到串聯匹配的短路徑，避免發射路徑再加孔。,PENDING
+C55,C56,0.30000,installed,chip/chip 0.18,同一 MAT2 支路並接調值，維持與 MAT1 對應。,PENDING
+C58,C59,0.30000,installed,chip/chip 0.18,維持 RFI2 分壓與 RFI1 對稱，調整時防止鄰件移位。,PENDING
+C71,D5,0.30000,installed,DFM,維持按鍵入口保護接地短路徑。SOD 與旁路電容需另核端帽外伸。,PENDING
+C13,C14,0.30000,installed,chip/chip 0.18,REG 電容同排並聯，維持短而寬的回流入口。,PENDING
+C14,C15,0.30000,installed,chip/chip 0.18,維持 REG 輸出電容組靠近穩壓器，首件查中間電容錫量。,PENDING
+C19,C20,0.30000,installed,chip/chip 0.18,同排 M 供電旁路，保留低阻電源入口與地孔。,PENDING
+Q7,R51,0.30000,installed,SOT/chip 0.20,電池取樣 MOS 與 STR46 偏壓相鄰，保留 J2 拔插區和啟動腳走線。,PENDING
+D2,D3,0.32000,installed,DFM,讓 D3 遠離 CC2 保護件，避免推動 D2 侵入 USB 差分線。另核 SOD 端帽與回焊偏移。,PENDING
+C10,U6,0.32500,installed,SOT/chip 0.20,保留 VINA 旁路短路徑並讓出 D3 間距。,PENDING
+C28,U9,0.32500,installed,SOT/chip 0.20,I_CT 緩啟電容靠近控制腳，避免增加耦合長度。,PENDING
+R27,U6,0.32500,installed,SOT/chip 0.20,保留 UV_A/B 遲滯網路原位，避免重走比較器區。,PENDING
+R3,R34,0.33800,installed,chip/chip 0.18,USB 與 SYS 兩斷點保留寬銅出口。首件分別試拆並確認另一端未鬆動。,PENDING
+C48,C49,0.35000,installed,chip/chip 0.18,EMC1 對地與串聯匹配共節點，縮短射頻支線。,PENDING
+R75,R9,0.35000,installed,chip/chip 0.18,保留 RFBIAS 斷點及 CE_N 偏壓的背面通道，試拆時遮蔽 R9。,PENDING
+C1,R3,0.35000,installed,chip/chip 0.18,C1 緊鄰 USB_IN 斷點負載側，拆 R3 時避免加熱 C1。,PENDING
+C62,R74,0.35000,installed,chip/chip 0.18,GBAT 斷點負載側旁路，維持向備份域的短連接，試拆避開 C62。,PENDING
+R73,R74,0.35000,installed,chip/chip 0.18,GN_RUN 偏壓與備份斷點共用背面狹帶，保留探針方向。,PENDING
+C71,R88,0.35000,installed,chip/chip 0.18,BZ 供電斷點與負載側電容相鄰，拆焊時保護 C71。,PENDING
+C66,L4,0.35500,DNP,DNP,COAX 調諧位初裝不貼。改貼前核扼流圈公差與同軸頭返修空間。,PENDING
+C10,D3,0.36000,installed,DFM,在 VINA 旁路和 VBUS 箝位間折衷，避免拉遠 C10。另核 SOD 端帽。,PENDING
+C70,U14,0.36173,installed,SOT/chip 0.20,U14 左移後只在角落接近按鍵濾波件，保持 KEY 線與 PWM_B 分離。,PENDING
+C59,Q8,0.38000,installed,SOT/chip 0.20,保留 RFI2 回流與 ADC_GATE 開關位置，避免高阻感測線繞行。,PENDING

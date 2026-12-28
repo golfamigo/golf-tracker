@@ -1,4 +1,16 @@
-# HW-6 交接單 ｜ Rev.1 C 案電源鏈
+# HW-8 交接單 ｜ Rev.1 C 案裝配間距
+
+2026-12-18，硬體開發交審核工作者 jctixtw-star，請機構複核。硬體獨立 Worktree、`role/hardware` 由 HW-7 合併後 `main@2b12b8a` 同步。enclosure_dims 2.1.0、hardware_pins 2.0.0 均未改。
+
+- **待審，不可投板。** Q2/Q3 最大本體估 0.405 mm。改動 22 個位置及局部扇出，重建 [專案與製造資料](G3/README.md)。G2、BOM、介面件、板框、層數未改。僅提交 hardware/，臨時匯出檔不入庫。
+- [軟體證據](G3/CHECKS.md) 由 Windows、EasyEDA Pro 4.1.128、Python 3.12/3.13 產生。原生 PCB DRC 0 錯，原理圖保留 Q1/Q2 同一組警告。133 網、682 腳一致。新版 [包絡](G3/envelopes.csv) 41 列更新，高度不變。請機構以 [STEP](G3/ME2-envelope.step) 重驗。硬體唯讀檢查 55/55，未代簽。
+- [供電](G3/STACKUP.md) 及 [續航](POWER.md) 均為規格書估算，未實測。場上 U5 3.023111 V，無休息 6 h 餘 12.0%。尚無實板，未做 DFM、試裝或 T1–T9。未聯絡供應商、上傳製造服務、下單或付款。
+- 請裁決 [兩項問題](G3/ISSUES.md)。[49 對](G3/spacing-exceptions.csv) 均待審，含 3 對選裝。尚須核實 [暫估上限及 QFN 周圍](G3/SPACING.md)。嚴格模式會攔截。核准 PR 不代表放行製造。
+- 本次提交、PR、檢查及合併狀態以 GitHub 紀錄為準。送審時尚未合併，僅由自動化於有效核准及檢查通過後合併。
+
+---
+
+## HW-6 歷史交接單 ｜ Rev.1 C 案電源鏈
 
 2026-12-18，硬體開發交 jctixtw-star。硬體專屬 Worktree、`role/hardware` 從 `main@137b154` 同步。PR、提交與 CI 以 GitHub 送審紀錄為準。enclosure_dims 2.1.0、hardware_pins 2.0.0 未改。
 

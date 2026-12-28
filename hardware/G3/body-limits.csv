@@ -1,0 +1,67 @@
+﻿Refs,MPN,JLC,X0_mm,Y0_mm,RefRotation,DX_mm,DY_mm,Basis,Source
+J1,TYPE-C-31-M-12,C165948,9.14,7.56,90,1.42,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_2205251630_Korean-Hroparts-Elec-TYPE-C-31-M-12_C165948.pdf
+R1 R2 R28,0603WAF5101T5E,C23186,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+D1 D2 D4 D5,PESD5V0X1UB-P,C2890108,1.3,0.9,,0,0,max,https://datasheet.lcsc.com/datasheet/pdf/fc5ceb4518d33d86cfeb51ef4e386920.pdf?productCode=C2890108
+F1,ASMD1206-075,C135339,3.6,1.9,,0,0,max,https://www.jdtfuse.com/upload/PDF/ASMD1206.pdf#page=7
+D3,SMF5.0A,C19077497,2.85,1.90,,0,0,max,https://datasheet.lcsc.com/datasheet/pdf/fa41ee376507916bceb7512729759974.pdf?productCode=C19077497#page=2
+R8 R34,WSLP08055L000FEA18,C2095758,2.286,1.524,,0,0,max,https://www.vishay.com/docs/30298/wslp18.pdf#page=2
+R3 R41 R47 R52 R56 R60 R74 R75 R88,0805W8F0000T5E,C17477,2.15,1.4,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+C1 C39 C41 C43,CL10A225KO8NNNC,C23630,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10A225KO8NNN.do
+U1,USBLC6-2SC6,C7519,3.05,1.75,,0,0,max,https://www.st.com/resource/en/datasheet/usblc6-2.pdf#page=12
+R4 R5 R15 R17 R33 R35 R53 R57 R61 R64 R65 R66 R67 R68 R76 R77 R78 R80 R82 R84 R89,0603WAF0000T5E,C21189,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+C2 C3 C66 C67,0402CG2R2C500NT,C1559,1.05,0.55,,0,0,family,https://www.fhcomp.com/zh-cn/product_page/?code=010121&page=196
+J2,2.0-2A-WT,C722680,10,9.38,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_CAX-2-0-2A-WT_C722680.pdf
+Q1 Q2,DMP2035U-7,C110499,1.4,3,,0,0,max,https://www.diodes.com/datasheet/download/DMP2035U.pdf#page=6
+Q7,AO3401A,C15127,1.8,3.1,,0,0,max,https://aosmd.com/sites/default/files/res/package/SOT23.pdf
+Q3 Q4 Q5 Q6 Q8,AO3400A,C20917,1.8,3.1,,0,0,max,https://aosmd.com/sites/default/files/res/package/SOT23.pdf
+R6 R7 R9 R10 R11 R16 R18 R24 R26 R29 R32 R37 R44 R54 R58 R62 R70 R79 R85 R87 R90,0603WAF1003T5E,C25803,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+C4 C5 C11 C12 C38 C60,CL10A106KP8NNNC,C19702,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10A106KP8NNN.do
+U2,BQ24074RGTR,C54313,3.1,3.1,,0,0,max,https://www.ti.com/lit/ds/symlink/bq24074.pdf#page=52
+RT1 RT2,MF52B 103F3435-100,C394020,3.74,1.2,,0,0,lead,https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/1912111437_Nanjing-Shiheng-Elec-MF52B-103F3435-100_C394020.pdf
+R12,0603WAF3901T5E,C23018,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R13,0603WAF3001T5E,C4211,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R14,0603WAF6802T5E,C23231,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+U3,TLV6700DDCR,C2868382,1.75,3.05,,0,0,max,https://www.ti.com/lit/ds/symlink/tlv6700.pdf#page=36
+C6 C7 C8 C10 C16 C18 C22 C35 C36 C37 C61 C62 C68 C69 C70 C71,CC0603KRX7R9BB104,C14663,1.7,0.9,,0,0,max,https://datasheet.octopart.com/CC0603KRX7R9BB104-Yageo-datasheet-178019014.pdf#page=1
+R19 R48 R49 R50 R51 R73,0603WAF1002T5E,C25804,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R20,0603WAF3301T5E,C22978,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R21,0603WAF3903T5E,C23150,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R22 R23 R45 R46,0603WAF2203T5E,C22961,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R25 R30 R36 R38,0603WAF1004T5E,C22935,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+U4 U6,TLV3012BIDBVR,C20345924,3.05,1.75,,0,0,max,https://www.ti.com/lit/ds/symlink/tlv3012.pdf#page=37
+C9 C17 C25 C28 C31,CL10B102KB8NNNC,C1588,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10B102KB8NNN.do
+R31 R40,0603WAF2003T5E,C25811,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+U5,TPS63020DSJR,C15483,4.1,3.1,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_1809200040_Texas-Instruments-TPS63020DSJR_C15483.pdf
+L1,YSMC0420V-1R5M,C19630740,4.3,4.5,,0,0,estimate,https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2312081752_YJYCOIN-YSMC0420V-1R5M_C19630740.pdf
+C13 C14 C15 C19 C20,CL21A226MAQNNNE,C45783,2.15,1.4,,0,0,max,https://product.samsungsem.com/mlcc/CL21A226MAQNNN.do
+R39,0603WAF1203T5E,C25808,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+R42,PTFR0603B270KP9,C351662,1.7,0.9,,0,0,estimate,https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2405061537_RESI-PTFR0603B270KP9_C351662.pdf
+R43,FRH0603B1003TS,C51048211,1.7,0.9,,0,0,estimate,https://jlcpcb.com/partdetail/C51048211
+U7,ESP32-S3-WROOM-1-N16,C2913199,18.2,25.7,180,0,3.45,max,https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf#page=42
+C21 C23 C24 C26 C27 C29 C30 C32 C45,CL10A105KB8NNNC,C15849,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10A105KB8NNN.do
+U8 U9 U10,TPS22918DBVR,C131941,1.75,3.05,,0,0,max,https://www.ti.com/lit/ds/symlink/tps22918.pdf#page=27
+R55 R59 R63,0603WAF1000T5E,C22775,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+U11,ST25R3916B-AQWT,C5267436,5.1,5.1,,0,0,estimate,https://www.st.com/resource/en/datasheet/st25r3916b.pdf#page=157
+Y1,SX32Y027120BC1T001,C337682,3.35,2.65,,0,0,estimate,https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2302131100_TKD-SX32Y027120BC1T001_C337682.pdf
+C33 C34,CL10C180JB8NNNC,C1647,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10C180JB8NNN.do
+C40 C42 C44 C46 C63,0603B103K500NT,C57112,1.7,0.9,,0,0,max,https://www.fhcomp.com/zh-cn/product_info/?prod_code=0603B103K500NT
+C47,CL10B223KB8NNNC,C21122,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10B223KB8NNN.do
+R27 R69,0603WAF4702T5E,C25819,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+L2 L3,YWIF1608-R27K,C22447676,1.9,1.25,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_2409271403_YJYCOIN-YWIF1608-R27K_C22447676.pdf
+C48 C54,CL10C331JB8NNNC,C1664,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10C331JB8NNN.do
+C49 C55,CL10C470JB8NNNC,C1671,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10C470JB8NNN.do
+C50 C56,0603CG4R7C500NT,C1669,1.7,0.9,,0,0,max,https://www.fhcomp.com/zh-cn/product_info/?prod_code=0603CG4R7C500NT
+C51 C57,0603CG221J101NT,C20616241,1.7,0.9,,0,0,family,https://www.fhcomp.com/zh-cn/product_page/?code=010121&page=196
+R71 R72,1206W4F100KT5E,C17928,3.25,1.7,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+C52 C58,CL10C100JB8NNNC,C1634,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10C100JB8NNN.do
+C53 C59 C64 C65,CL10C101JB8NNNC,C14858,1.7,0.9,,0,0,max,https://product.samsungsem.com/mlcc/CL10C101JB8NNN.do
+U12,ATGM336H-5N31,C90770,10.3,9.9,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_1810261521_ZHONGKEWEI-ATGM336H-5N31_C90770.pdf
+L4,LQW15AN47NJ00D,C192855,1.1,0.6,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Murata-Electronics-LQW15AN47NJ00D_C192855.pdf
+J5,U.FL-R-SMT-1(10),C88373,3.1,3.1,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_HRS-Hirose-U-FL-R-SMT-1-10_C88373.pdf
+U13,LIS2DW12TR,C189624,2.1,2.1,,0,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_1810010032_STMicroelectronics-LIS2DW12TR_C189624.pdf
+R81 R83,0603WAF4701T5E,C23162,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+SW1,EVQPUL02K,C79175,6.9,4.55,270,-0.475,0,estimate,https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_PANASONIC-EVQPUL02K_C79175.pdf
+R86,0603WAF1001T5E,C21190,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+U14,SN74LVC1G125DBVR,C23654,3.05,1.75,,0,0,max,https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf#page=26
+R91,0603WAF2200T5E,C22962,1.7,0.9,,0,0,max,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/06/2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F130KT5E_C17893.pdf#page=4
+BZ1,PKLCS1212E4001-R1,C113159,12.2,12.2,,0,0,max,https://www.murata.com/-/media/webrenewal/support/faqs/products/sound/sounder/char/sc0002/p37e.ashx?la=en-gb#page=22
