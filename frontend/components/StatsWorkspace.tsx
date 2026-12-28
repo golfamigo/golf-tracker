@@ -116,8 +116,8 @@ function AnalysisSummary({ analysis }: { analysis: RoundAnalysis }) {
           value={fairway.total ? `${fairway.hit}/${fairway.total}` : t("無法判定")}
         />
         <Fact label={t("標準桿上果嶺")} value={gir.total ? `${gir.hit}/${gir.total}` : t("無法判定")} />
-        <Fact label={t("推桿")} value={`${analysis.putts}`} />
-        <Fact label={t("罰桿")} value={`${analysis.penalties}`} />
+        <Fact label={t("推桿#total")} value={`${analysis.putts}`} />
+        <Fact label={t("罰桿#total")} value={`${analysis.penalties}`} />
       </div>
       {(fairway.miss_left > 0 || fairway.miss_right > 0) && (
         <p className="text-sm text-stone-800">

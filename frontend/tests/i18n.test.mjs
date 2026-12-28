@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { getLang, setLang, translate } from "../lib/i18n.mjs";
 import { EN } from "../lib/i18n-en.mjs";
+import { describeSuggestionPrompt } from "../lib/scorecard-logic.mjs";
 
 const SCREENS = ["TapRecorder", "ClubPad", "ClubAdvice", "StatsWorkspace", "CoachCards", "UnitToggle", "ScorecardWorkspace", "HoleMapPanel"];
 
@@ -54,4 +55,32 @@ test("messages built by the libraries are translated on the English screens", ()
   const dictionary = readFileSync(new URL("../lib/i18n-en.mjs", import.meta.url), "utf8");
   const keys = [...dictionary.matchAll(/^\s*"((?:[^"\\]|\\.)+)":/gm)].map((m) => m[1]);
   assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
+});
+
+test("the same Chinese word can have a different English form for totals", () => {
+  assert.equal(translate("en", "推桿"), "Putter");
+  assert.equal(translate("en", "推桿#total"), "Putts");
+  assert.equal(translate("en", "罰桿#total"), "Penalties");
+  assert.equal(translate("zh", "罰桿#column"), "罰桿");
+});
+
+test("suggestion buttons are translated and nothing prints a library label directly", () => {
+  const han = /[\u4e00-\u9fff]/;
+  const events = new Map([
+    [1, { id: 1, tag_name: "5 號木桿", tag_kind: "club" }],
+    [2, { id: 2, tag_name: "7 號鐵桿", tag_kind: "club" }],
+  ]);
+  for (const suggestion_type of ["club_switch", "provisional_ball"]) {
+    const prompt = describeSuggestionPrompt(
+      { suggestion_type, target_event_id: 1, paired_event_id: 2, hole_number: 2, time_diff_seconds: 7, distance_m: 2 },
+      events,
+    );
+    for (const text of [prompt.title, prompt.detail, prompt.acceptLabel, prompt.rejectLabel]) {
+      assert.ok(!han.test(translate("en", text)), `${text} => ${translate("en", text)}`);
+    }
+  }
+  for (const name of SCREENS) {
+    const source = readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /\{\s*\w*[Pp]rompt\.\w+\s*\}/, name);
+  }
 });

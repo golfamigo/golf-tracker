@@ -72,10 +72,13 @@ function buildPatterns() {
     .sort((a, b) => b.weight - a.weight);
 }
 
+// 同一個中文詞在英文有兩種說法時，鍵值加「#用途」區分；中文顯示時去掉
+const CONTEXT = /#[a-z]+$/;
+
 export function translate(lang, source, values) {
   if (source === null || source === undefined) return source;
-  if (lang === "zh") return fill(source, values);
-  const direct = EN[source];
+  if (lang === "zh") return fill(source.replace(CONTEXT, ""), values);
+  const direct = EN[source] ?? EN[source.replace(CONTEXT, "")];
   if (direct !== undefined) return fill(direct, values);
   // 「球桿・位置說明」這類組合訊息逐段翻譯
   if (source.includes("・")) {

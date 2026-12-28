@@ -48,7 +48,7 @@ function describeEntry(entry: RoundEntry): string {
 }
 
 export default function ClubPad({ state, controllerRef, undoState, setUndoState }: ClubPadProps) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [active, setActive] = useState(false);
   const [editing, setEditing] = useState(false);
   const [bag, setBag] = useState<string[]>([]);
@@ -208,11 +208,11 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
       className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 space-y-4"
     >
       <div className="flex items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-2xl font-bold text-stone-950">{t("按球桿記桿")}</h2>
           <p className="text-sm text-stone-600 mt-0.5">{t("iPhone、Android 都能用，不需要標籤")}</p>
         </div>
-        <p className="text-right shrink-0" aria-live="polite">
+        <p className="text-right max-w-[45%]" aria-live="polite">
           <span className="text-4xl font-extrabold text-emerald-900">{summary.strokes}</span>
           <span className="text-base font-semibold ml-1">{t("桿")}</span>
           <span className="block text-sm text-stone-600">
@@ -281,7 +281,7 @@ export default function ClubPad({ state, controllerRef, undoState, setUndoState 
 
           <fieldset className="space-y-2">
             <legend className="text-base font-bold text-stone-900">{t("罰桿（沙坑不罰桿）")}</legend>
-            <div className="grid grid-cols-4 gap-2 mt-1">
+            <div className={`grid gap-2 mt-1 ${lang === "zh" ? "grid-cols-4" : "grid-cols-2"}`}>
               {PENALTY_TYPES.filter((type) => type.strokes === 1).map((type) => (
                 <button
                   key={type.uid}

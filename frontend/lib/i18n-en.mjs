@@ -515,4 +515,27 @@ export const EN = {
   "伺服器回傳錯誤（HTTP {status}），請稍後再試。": "Server error (HTTP {status}). Try again later.",
   "連線逾時，請檢查網路狀態後重試。": "Timed out. Check your network and try again.",
   "無法連線至伺服器，請檢查網路狀態後重試。": "Cannot reach the server. Check your network and try again.",
+
+  // 同詞不同義：統計欄位
+  "推桿#total": "Putts",
+  "罰桿#total": "Penalties",
+  "罰桿#column": "Pen.",
+
+  // 示範資料
+  "{n} 號木桿": "{n}-wood",
+  "{n} 號鐵桿": "{n}-iron",
+  "劈起桿 PW": "PW",
+  "示範虛構高爾夫球場（{n} 洞）": "Demo course ({n} holes)",
+  "示範虛構 9 洞球場（兩圈示範）": "Demo 9-hole course (two loops)",
+  "虛構幾何資料（Null Island 0°,0° 合成座標，非真實球場）": "Fictional data with synthetic coordinates, not a real course",
+  "© OpenStreetMap 貢獻者（實地路線採用時標示）": "© OpenStreetMap contributors (when real routes are used)",
+  "© OpenStreetMap 貢獻者；內政部國土測繪中心 PHOTO2（示範虛構資料）": "© OpenStreetMap contributors; NLSC PHOTO2 (demo data)",
+  "相隔 {s} 秒、距離 {d} 公尺，可能是換桿": "{s} s and {d} m apart, possibly a club change",
+  "開球處相隔 {s} 秒、距離 {d} 公尺連刷同支球桿": "Same club twice on the tee, {s} s and {d} m apart",
+  "第 {n} 洞開球處相隔 {s} 秒、距離 {d} 公尺連刷同支球桿": "Hole {n}: same club twice on the tee, {s} s and {d} m apart",
+  "有 {n} 洞手動調整後不足 1 桿": "{n} holes are below 1 stroke after adjustment",
+  "找不到示範球局": "Demo round not found",
+  "找不到示範紀錄": "Demo record not found",
+  "洞號不屬於此示範球場": "That hole is not on this demo course",
+  "找不到目標紀錄": "Record not found",
 };

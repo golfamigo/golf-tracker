@@ -1491,13 +1491,13 @@ export default function ScorecardWorkspace() {
                   </p>
                 </div>
                 <div className="rounded-xl bg-stone-100 p-2">
-                  <p className="text-[11px] text-stone-600 font-semibold">{t("推桿")}</p>
+                  <p className="text-[11px] text-stone-600 font-semibold">{t("推桿#total")}</p>
                   <p className="text-xl font-extrabold text-stone-950">
                     {formatScoreCell(scorecard.summary.total.putts)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-stone-100 p-2">
-                  <p className="text-[11px] text-stone-600 font-semibold">{t("罰桿")}</p>
+                  <p className="text-[11px] text-stone-600 font-semibold">{t("罰桿#total")}</p>
                   <p className="text-xl font-extrabold text-stone-950">
                     {formatScoreCell(scorecard.summary.total.penalties)}
                   </p>
@@ -1554,7 +1554,7 @@ export default function ScorecardWorkspace() {
                     }
                     className="w-full min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
                   >
-                    {firstPendingPrompt.acceptLabel}
+                    {t(firstPendingPrompt.acceptLabel)}
                   </button>
                   <button
                     type="button"
@@ -1567,7 +1567,7 @@ export default function ScorecardWorkspace() {
                     }
                     className="w-full min-h-[44px] px-4 rounded-xl bg-white border border-stone-400 hover:bg-stone-100 disabled:opacity-60 text-stone-900 text-sm font-bold cursor-pointer"
                   >
-                    {firstPendingPrompt.rejectLabel}
+                    {t(firstPendingPrompt.rejectLabel)}
                   </button>
                 </div>
 
@@ -1719,8 +1719,8 @@ export default function ScorecardWorkspace() {
                     <th className="py-2.5 w-[18%]">{t("洞")}</th>
                     <th className="py-2.5 w-[15%]">Par</th>
                     <th className="py-2.5 w-[18%]">{t("桿數")}</th>
-                    <th className="py-2.5 w-[15%]">{t("推桿")}</th>
-                    <th className="py-2.5 w-[15%]">{t("罰桿")}</th>
+                    <th className="py-2.5 w-[15%]">{t("推桿#total")}</th>
+                    <th className="py-2.5 w-[15%]">{t("罰桿#column")}</th>
                     <th className="py-2.5 w-[19%]">{t("標準桿差")}</th>
                   </tr>
                 </thead>
